@@ -1291,6 +1291,17 @@
       "DECAY_DATE": "2006-03-24"
     }
   ],
+  "ARC-1": [
+    {
+      "OBJECT_NAME": "ARC-1",
+      "OBJECT_ID": "2015-058F",
+      "NORAD_CAT_ID": "40969",
+      "OBJECT_TYPE": "PAY",
+      "LAUNCH_DATE": "2015-10-08",
+      "LAUNCH_SITE": "AFWTR",
+      "DECAY_DATE": "2026-11-23"
+    }
+  ],
   "ARCCUBE 1 (RS25S)": [
     {
       "OBJECT_NAME": "ARCCUBE 1 (RS25S)",
@@ -21974,6 +21985,17 @@
       "DECAY_DATE": "2026-06-17"
     }
   ],
+  "DRAGON CRS-35": [
+    {
+      "OBJECT_NAME": "DRAGON CRS-35",
+      "OBJECT_ID": "2026-233A",
+      "NORAD_CAT_ID": "101031",
+      "OBJECT_TYPE": "PAY",
+      "LAUNCH_DATE": "2026-10-13",
+      "LAUNCH_SITE": "AFETR",
+      "DECAY_DATE": "2026-11-21"
+    }
+  ],
   "DRAGON CRS-4": [
     {
       "OBJECT_NAME": "DRAGON CRS-4",
@@ -30624,7 +30646,7 @@
       "OBJECT_TYPE": "PAY",
       "LAUNCH_DATE": "2020-09-03",
       "LAUNCH_SITE": "FRGUI",
-      "DECAY_DATE": "2026-11-13"
+      "DECAY_DATE": "2026-11-14"
     }
   ],
   "GHGSAT-D": [
@@ -34563,6 +34585,17 @@
       "LAUNCH_DATE": "2022-05-05",
       "LAUNCH_SITE": "TAISC",
       "DECAY_DATE": "2025-11-22"
+    }
+  ],
+  "JILIN-1 GAOFEN 3E": [
+    {
+      "OBJECT_NAME": "JILIN-1 GAOFEN 3E",
+      "OBJECT_ID": "2020-065D",
+      "NORAD_CAT_ID": "46457",
+      "OBJECT_TYPE": "PAY",
+      "LAUNCH_DATE": "2020-09-15",
+      "LAUNCH_SITE": "SEAL",
+      "DECAY_DATE": "2026-11-21"
     }
   ],
   "JILIN-1 GAOFEN 3G": [
@@ -52306,6 +52339,17 @@
       "DECAY_DATE": "1959-01-21"
     }
   ],
+  "SCOT-1 (SCOT)": [
+    {
+      "OBJECT_NAME": "SCOT-1 (SCOT)",
+      "OBJECT_ID": "2025-009J",
+      "NORAD_CAT_ID": "62617",
+      "OBJECT_TYPE": "PAY",
+      "LAUNCH_DATE": "2025-01-14",
+      "LAUNCH_SITE": "AFWTR",
+      "DECAY_DATE": "2026-11-22"
+    }
+  ],
   "SDSAT": [
     {
       "OBJECT_NAME": "SDSAT",
@@ -52689,6 +52733,17 @@
       "LAUNCH_DATE": "2025-11-25",
       "LAUNCH_SITE": "JSC",
       "DECAY_DATE": "2026-05-29"
+    }
+  ],
+  "SHENZHOU-23 (SZ-23)": [
+    {
+      "OBJECT_NAME": "SHENZHOU-23 (SZ-23)",
+      "OBJECT_ID": "2026-113A",
+      "NORAD_CAT_ID": "69180",
+      "OBJECT_TYPE": "PAY",
+      "LAUNCH_DATE": "2026-05-24",
+      "LAUNCH_SITE": "JSC",
+      "DECAY_DATE": "2026-11-30"
     }
   ],
   "SHENZHOU-3 (SZ-3)": [
@@ -59019,6 +59074,17 @@
       "DECAY_DATE": "2021-04-23"
     }
   ],
+  "STARLINK-1048": [
+    {
+      "OBJECT_NAME": "STARLINK-1048",
+      "OBJECT_ID": "2019-074AS",
+      "NORAD_CAT_ID": "44753",
+      "OBJECT_TYPE": "PAY",
+      "LAUNCH_DATE": "2019-11-11",
+      "LAUNCH_SITE": "AFETR",
+      "DECAY_DATE": "2026-11-29"
+    }
+  ],
   "STARLINK-1049": [
     {
       "OBJECT_NAME": "STARLINK-1049",
@@ -59743,6 +59809,17 @@
       "LAUNCH_DATE": "2020-01-07",
       "LAUNCH_SITE": "AFETR",
       "DECAY_DATE": "2024-09-21"
+    }
+  ],
+  "STARLINK-1114": [
+    {
+      "OBJECT_NAME": "STARLINK-1114",
+      "OBJECT_ID": "2020-001P",
+      "NORAD_CAT_ID": "44927",
+      "OBJECT_TYPE": "PAY",
+      "LAUNCH_DATE": "2020-01-07",
+      "LAUNCH_SITE": "AFETR",
+      "DECAY_DATE": "2026-11-23"
     }
   ],
   "STARLINK-11143 [DTC]": [
@@ -60636,6 +60713,17 @@
       "DECAY_DATE": "2023-10-06"
     }
   ],
+  "STARLINK-1193": [
+    {
+      "OBJECT_NAME": "STARLINK-1193",
+      "OBJECT_ID": "2020-006BJ",
+      "NORAD_CAT_ID": "45100",
+      "OBJECT_TYPE": "PAY",
+      "LAUNCH_DATE": "2020-01-29",
+      "LAUNCH_SITE": "AFETR",
+      "DECAY_DATE": "2026-11-26"
+    }
+  ],
   "STARLINK-1194": [
     {
       "OBJECT_NAME": "STARLINK-1194",
@@ -61175,6 +61263,17 @@
       "DECAY_DATE": "2020-11-19"
     }
   ],
+  "STARLINK-1270": [
+    {
+      "OBJECT_NAME": "STARLINK-1270",
+      "OBJECT_ID": "2020-012BM",
+      "NORAD_CAT_ID": "45237",
+      "OBJECT_TYPE": "PAY",
+      "LAUNCH_DATE": "2020-02-17",
+      "LAUNCH_SITE": "AFETR",
+      "DECAY_DATE": "2026-11-25"
+    }
+  ],
   "STARLINK-1272": [
     {
       "OBJECT_NAME": "STARLINK-1272",
@@ -61283,6 +61382,17 @@
       "LAUNCH_DATE": "2020-03-18",
       "LAUNCH_SITE": "AFETR",
       "DECAY_DATE": "2022-05-09"
+    }
+  ],
+  "STARLINK-1286": [
+    {
+      "OBJECT_NAME": "STARLINK-1286",
+      "OBJECT_ID": "2020-019BK",
+      "NORAD_CAT_ID": "45417",
+      "OBJECT_TYPE": "PAY",
+      "LAUNCH_DATE": "2020-03-18",
+      "LAUNCH_SITE": "AFETR",
+      "DECAY_DATE": "2026-11-22"
     }
   ],
   "STARLINK-1287": [
@@ -61560,6 +61670,17 @@
       "DECAY_DATE": "2026-08-01"
     }
   ],
+  "STARLINK-1321": [
+    {
+      "OBJECT_NAME": "STARLINK-1321",
+      "OBJECT_ID": "2020-025AU",
+      "NORAD_CAT_ID": "45573",
+      "OBJECT_TYPE": "PAY",
+      "LAUNCH_DATE": "2020-04-22",
+      "LAUNCH_SITE": "AFETR",
+      "DECAY_DATE": "2026-11-26"
+    }
+  ],
   "STARLINK-1322": [
     {
       "OBJECT_NAME": "STARLINK-1322",
@@ -61657,6 +61778,17 @@
       "LAUNCH_DATE": "2020-04-22",
       "LAUNCH_SITE": "AFETR",
       "DECAY_DATE": "2023-11-21"
+    }
+  ],
+  "STARLINK-1331": [
+    {
+      "OBJECT_NAME": "STARLINK-1331",
+      "OBJECT_ID": "2020-025AZ",
+      "NORAD_CAT_ID": "45578",
+      "OBJECT_TYPE": "PAY",
+      "LAUNCH_DATE": "2020-04-22",
+      "LAUNCH_SITE": "AFETR",
+      "DECAY_DATE": "2026-11-26"
     }
   ],
   "STARLINK-1332": [
@@ -61802,6 +61934,17 @@
       "DECAY_DATE": "2025-04-12"
     }
   ],
+  "STARLINK-1347": [
+    {
+      "OBJECT_NAME": "STARLINK-1347",
+      "OBJECT_ID": "2020-025BH",
+      "NORAD_CAT_ID": "45586",
+      "OBJECT_TYPE": "PAY",
+      "LAUNCH_DATE": "2020-04-22",
+      "LAUNCH_SITE": "AFETR",
+      "DECAY_DATE": "2026-11-25"
+    }
+  ],
   "STARLINK-1348": [
     {
       "OBJECT_NAME": "STARLINK-1348",
@@ -61901,6 +62044,17 @@
       "DECAY_DATE": "2025-12-31"
     }
   ],
+  "STARLINK-1361": [
+    {
+      "OBJECT_NAME": "STARLINK-1361",
+      "OBJECT_ID": "2020-025AN",
+      "NORAD_CAT_ID": "45567",
+      "OBJECT_TYPE": "PAY",
+      "LAUNCH_DATE": "2020-04-22",
+      "LAUNCH_SITE": "AFETR",
+      "DECAY_DATE": "2026-11-25"
+    }
+  ],
   "STARLINK-1363": [
     {
       "OBJECT_NAME": "STARLINK-1363",
@@ -61910,6 +62064,17 @@
       "LAUNCH_DATE": "2020-04-22",
       "LAUNCH_SITE": "AFETR",
       "DECAY_DATE": "2026-06-01"
+    }
+  ],
+  "STARLINK-1364": [
+    {
+      "OBJECT_NAME": "STARLINK-1364",
+      "OBJECT_ID": "2020-025BL",
+      "NORAD_CAT_ID": "45589",
+      "OBJECT_TYPE": "PAY",
+      "LAUNCH_DATE": "2020-04-22",
+      "LAUNCH_SITE": "AFETR",
+      "DECAY_DATE": "2026-11-24"
     }
   ],
   "STARLINK-1366": [
@@ -61954,6 +62119,28 @@
       "LAUNCH_DATE": "2020-06-04",
       "LAUNCH_SITE": "AFETR",
       "DECAY_DATE": "2024-07-27"
+    }
+  ],
+  "STARLINK-1371": [
+    {
+      "OBJECT_NAME": "STARLINK-1371",
+      "OBJECT_ID": "2020-025M",
+      "NORAD_CAT_ID": "45542",
+      "OBJECT_TYPE": "PAY",
+      "LAUNCH_DATE": "2020-04-22",
+      "LAUNCH_SITE": "AFETR",
+      "DECAY_DATE": "2026-11-28"
+    }
+  ],
+  "STARLINK-1373": [
+    {
+      "OBJECT_NAME": "STARLINK-1373",
+      "OBJECT_ID": "2020-025P",
+      "NORAD_CAT_ID": "45544",
+      "OBJECT_TYPE": "PAY",
+      "LAUNCH_DATE": "2020-04-22",
+      "LAUNCH_SITE": "AFETR",
+      "DECAY_DATE": "2026-11-20"
     }
   ],
   "STARLINK-1374": [
@@ -62286,6 +62473,17 @@
       "DECAY_DATE": "2024-08-29"
     }
   ],
+  "STARLINK-1423": [
+    {
+      "OBJECT_NAME": "STARLINK-1423",
+      "OBJECT_ID": "2020-035BF",
+      "NORAD_CAT_ID": "45710",
+      "OBJECT_TYPE": "PAY",
+      "LAUNCH_DATE": "2020-06-04",
+      "LAUNCH_SITE": "AFETR",
+      "DECAY_DATE": "2026-11-17"
+    }
+  ],
   "STARLINK-1433": [
     {
       "OBJECT_NAME": "STARLINK-1433",
@@ -62473,6 +62671,17 @@
       "DECAY_DATE": "2024-10-05"
     }
   ],
+  "STARLINK-1456": [
+    {
+      "OBJECT_NAME": "STARLINK-1456",
+      "OBJECT_ID": "2020-035S",
+      "NORAD_CAT_ID": "45673",
+      "OBJECT_TYPE": "PAY",
+      "LAUNCH_DATE": "2020-06-04",
+      "LAUNCH_SITE": "AFETR",
+      "DECAY_DATE": "2026-11-24"
+    }
+  ],
   "STARLINK-1457": [
     {
       "OBJECT_NAME": "STARLINK-1457",
@@ -62526,6 +62735,17 @@
       "LAUNCH_DATE": "2020-06-13",
       "LAUNCH_SITE": "AFETR",
       "DECAY_DATE": "2025-03-22"
+    }
+  ],
+  "STARLINK-1465": [
+    {
+      "OBJECT_NAME": "STARLINK-1465",
+      "OBJECT_ID": "2020-038B",
+      "NORAD_CAT_ID": "45731",
+      "OBJECT_TYPE": "PAY",
+      "LAUNCH_DATE": "2020-06-13",
+      "LAUNCH_SITE": "AFETR",
+      "DECAY_DATE": "2026-11-21"
     }
   ],
   "STARLINK-1466": [
@@ -63417,6 +63637,17 @@
       "LAUNCH_DATE": "2020-08-18",
       "LAUNCH_SITE": "AFETR",
       "DECAY_DATE": "2026-09-04"
+    }
+  ],
+  "STARLINK-1596": [
+    {
+      "OBJECT_NAME": "STARLINK-1596",
+      "OBJECT_ID": "2020-057AA",
+      "NORAD_CAT_ID": "46141",
+      "OBJECT_TYPE": "PAY",
+      "LAUNCH_DATE": "2020-08-18",
+      "LAUNCH_SITE": "AFETR",
+      "DECAY_DATE": "2026-11-25"
     }
   ],
   "STARLINK-1597": [
@@ -68710,6 +68941,17 @@
       "DECAY_DATE": "2026-09-05"
     }
   ],
+  "STARLINK-2160": [
+    {
+      "OBJECT_NAME": "STARLINK-2160",
+      "OBJECT_ID": "2021-017AA",
+      "NORAD_CAT_ID": "47746",
+      "OBJECT_TYPE": "PAY",
+      "LAUNCH_DATE": "2021-03-04",
+      "LAUNCH_SITE": "AFETR",
+      "DECAY_DATE": "2026-11-21"
+    }
+  ],
   "STARLINK-2162": [
     {
       "OBJECT_NAME": "STARLINK-2162",
@@ -72164,6 +72406,17 @@
       "DECAY_DATE": "2025-11-09"
     }
   ],
+  "STARLINK-30235": [
+    {
+      "OBJECT_NAME": "STARLINK-30235",
+      "OBJECT_ID": "2023-096E",
+      "NORAD_CAT_ID": "57294",
+      "OBJECT_TYPE": "PAY",
+      "LAUNCH_DATE": "2023-07-10",
+      "LAUNCH_SITE": "AFETR",
+      "DECAY_DATE": "2026-11-27"
+    }
+  ],
   "STARLINK-30236": [
     {
       "OBJECT_NAME": "STARLINK-30236",
@@ -73671,6 +73924,17 @@
       "DECAY_DATE": "2024-06-03"
     }
   ],
+  "STARLINK-31920": [
+    {
+      "OBJECT_NAME": "STARLINK-31920",
+      "OBJECT_ID": "2024-100Y",
+      "NORAD_CAT_ID": "59907",
+      "OBJECT_TYPE": "PAY",
+      "LAUNCH_DATE": "2024-05-28",
+      "LAUNCH_SITE": "AFETR",
+      "DECAY_DATE": "2026-11-22"
+    }
+  ],
   "STARLINK-31925": [
     {
       "OBJECT_NAME": "STARLINK-31925",
@@ -73680,6 +73944,17 @@
       "LAUNCH_DATE": "2024-05-23",
       "LAUNCH_SITE": "AFETR",
       "DECAY_DATE": "2026-01-13"
+    }
+  ],
+  "STARLINK-31943": [
+    {
+      "OBJECT_NAME": "STARLINK-31943",
+      "OBJECT_ID": "2024-098W",
+      "NORAD_CAT_ID": "59878",
+      "OBJECT_TYPE": "PAY",
+      "LAUNCH_DATE": "2024-05-24",
+      "LAUNCH_SITE": "AFETR",
+      "DECAY_DATE": "2026-11-21"
     }
   ],
   "STARLINK-31944": [
@@ -75420,6 +75695,17 @@
       "DECAY_DATE": "2020-09-18"
     }
   ],
+  "STARLINK-3901": [
+    {
+      "OBJECT_NAME": "STARLINK-3901",
+      "OBJECT_ID": "2022-051AQ",
+      "NORAD_CAT_ID": "52574",
+      "OBJECT_TYPE": "PAY",
+      "LAUNCH_DATE": "2022-05-13",
+      "LAUNCH_SITE": "AFWTR",
+      "DECAY_DATE": "2026-11-22"
+    }
+  ],
   "STARLINK-3905": [
     {
       "OBJECT_NAME": "STARLINK-3905",
@@ -75728,6 +76014,17 @@
       "DECAY_DATE": "2020-08-09"
     }
   ],
+  "STARLINK-4110": [
+    {
+      "OBJECT_NAME": "STARLINK-4110",
+      "OBJECT_ID": "2022-083AL",
+      "NORAD_CAT_ID": "53166",
+      "OBJECT_TYPE": "PAY",
+      "LAUNCH_DATE": "2022-07-17",
+      "LAUNCH_SITE": "AFETR",
+      "DECAY_DATE": "2026-11-28"
+    }
+  ],
   "STARLINK-4113": [
     {
       "OBJECT_NAME": "STARLINK-4113",
@@ -75992,6 +76289,17 @@
       "DECAY_DATE": "2025-09-01"
     }
   ],
+  "STARLINK-4334": [
+    {
+      "OBJECT_NAME": "STARLINK-4334",
+      "OBJECT_ID": "2022-105T",
+      "NORAD_CAT_ID": "53665",
+      "OBJECT_TYPE": "PAY",
+      "LAUNCH_DATE": "2022-08-31",
+      "LAUNCH_SITE": "AFWTR",
+      "DECAY_DATE": "2026-11-18"
+    }
+  ],
   "STARLINK-4349": [
     {
       "OBJECT_NAME": "STARLINK-4349",
@@ -76113,6 +76421,17 @@
       "DECAY_DATE": "2025-10-06"
     }
   ],
+  "STARLINK-4402": [
+    {
+      "OBJECT_NAME": "STARLINK-4402",
+      "OBJECT_ID": "2022-099AW",
+      "NORAD_CAT_ID": "53509",
+      "OBJECT_TYPE": "PAY",
+      "LAUNCH_DATE": "2022-08-12",
+      "LAUNCH_SITE": "AFWTR",
+      "DECAY_DATE": "2026-11-30"
+    }
+  ],
   "STARLINK-4404": [
     {
       "OBJECT_NAME": "STARLINK-4404",
@@ -76122,6 +76441,28 @@
       "LAUNCH_DATE": "2022-07-22",
       "LAUNCH_SITE": "AFWTR",
       "DECAY_DATE": "2026-04-03"
+    }
+  ],
+  "STARLINK-4405": [
+    {
+      "OBJECT_NAME": "STARLINK-4405",
+      "OBJECT_ID": "2022-084N",
+      "NORAD_CAT_ID": "53201",
+      "OBJECT_TYPE": "PAY",
+      "LAUNCH_DATE": "2022-07-22",
+      "LAUNCH_SITE": "AFWTR",
+      "DECAY_DATE": "2026-11-18"
+    }
+  ],
+  "STARLINK-4406": [
+    {
+      "OBJECT_NAME": "STARLINK-4406",
+      "OBJECT_ID": "2022-105V",
+      "NORAD_CAT_ID": "53667",
+      "OBJECT_TYPE": "PAY",
+      "LAUNCH_DATE": "2022-08-31",
+      "LAUNCH_SITE": "AFWTR",
+      "DECAY_DATE": "2026-11-30"
     }
   ],
   "STARLINK-4407": [
@@ -76188,6 +76529,17 @@
       "LAUNCH_DATE": "2022-08-31",
       "LAUNCH_SITE": "AFWTR",
       "DECAY_DATE": "2026-08-20"
+    }
+  ],
+  "STARLINK-4425": [
+    {
+      "OBJECT_NAME": "STARLINK-4425",
+      "OBJECT_ID": "2022-084V",
+      "NORAD_CAT_ID": "53208",
+      "OBJECT_TYPE": "PAY",
+      "LAUNCH_DATE": "2022-07-22",
+      "LAUNCH_SITE": "AFWTR",
+      "DECAY_DATE": "2026-11-27"
     }
   ],
   "STARLINK-4437": [
@@ -77387,6 +77739,17 @@
       "LAUNCH_DATE": "2022-10-05",
       "LAUNCH_SITE": "AFWTR",
       "DECAY_DATE": "2024-05-24"
+    }
+  ],
+  "STARLINK-5134": [
+    {
+      "OBJECT_NAME": "STARLINK-5134",
+      "OBJECT_ID": "2022-125N",
+      "NORAD_CAT_ID": "53976",
+      "OBJECT_TYPE": "PAY",
+      "LAUNCH_DATE": "2022-10-05",
+      "LAUNCH_SITE": "AFWTR",
+      "DECAY_DATE": "2026-11-27"
     }
   ],
   "STARLINK-5138": [
@@ -78940,17 +79303,6 @@
       "DECAY_DATE": "2003-01-21"
     }
   ],
-  "STARSHIP 15": [
-    {
-      "OBJECT_NAME": "STARSHIP 15",
-      "OBJECT_ID": "2026-256AC",
-      "NORAD_CAT_ID": "101384",
-      "OBJECT_TYPE": "PAY",
-      "LAUNCH_DATE": "2026-11-13",
-      "LAUNCH_SITE": "STARB",
-      "DECAY_DATE": "2026-11-14"
-    }
-  ],
   "STARSHIP-14": [
     {
       "OBJECT_NAME": "STARSHIP-14",
@@ -78960,6 +79312,17 @@
       "LAUNCH_DATE": "2026-09-28",
       "LAUNCH_SITE": "STARB",
       "DECAY_DATE": "2026-09-28"
+    }
+  ],
+  "STARSHIP-15": [
+    {
+      "OBJECT_NAME": "STARSHIP-15",
+      "OBJECT_ID": "2026-256AC",
+      "NORAD_CAT_ID": "101384",
+      "OBJECT_TYPE": "PAY",
+      "LAUNCH_DATE": "2026-11-13",
+      "LAUNCH_SITE": "STARB",
+      "DECAY_DATE": "2026-11-14"
     }
   ],
   "STEAMSAT-2": [
@@ -83826,6 +84189,28 @@
       "LAUNCH_DATE": "1989-03-24",
       "LAUNCH_SITE": "AFETR",
       "DECAY_DATE": "1992-06-23"
+    }
+  ],
+  "USA 485": [
+    {
+      "OBJECT_NAME": "USA 485",
+      "OBJECT_ID": "2025-014X",
+      "NORAD_CAT_ID": "62756",
+      "OBJECT_TYPE": "PAY",
+      "LAUNCH_DATE": "2025-01-21",
+      "LAUNCH_SITE": "AFETR",
+      "DECAY_DATE": "2026-11-26"
+    }
+  ],
+  "USA 486": [
+    {
+      "OBJECT_NAME": "USA 486",
+      "OBJECT_ID": "2025-014Y",
+      "NORAD_CAT_ID": "62757",
+      "OBJECT_TYPE": "PAY",
+      "LAUNCH_DATE": "2025-01-21",
+      "LAUNCH_SITE": "AFETR",
+      "DECAY_DATE": "2026-11-29"
     }
   ],
   "USERS REM": [
