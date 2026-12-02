@@ -256,8 +256,9 @@ export function resolveSatelliteModel(sat = {}, {
     const nonPayload = [sat.object_type, sat.objectType, sat.type, sat.meta?.object_type]
         .map(normalizeModelKey).some(type => ['deb', 'debris', 'rb', 'rocketbody', 'deployer'].includes(type)) ||
         names.some(name => /\b(?:deb(?:ris)?|r\/b|rocket body|deployer)\b/i.test(name));
-    if (indexed && (indexed.orbit === orbit || orbit === 'UNKNOWN' || orbitIndex.catalogOrbitClasses?.[normalizedNorad] === orbit) &&
-        (type === 'PAYLOAD' || (type === 'UNKNOWN' && !nonPayload))) {
+    // The platform belongs to the spacecraft across transfers and catalogue reclassifications.
+    if (indexed && (type === 'PAYLOAD' || (type === 'UNKNOWN' && !nonPayload &&
+        (indexed.orbit === orbit || orbit === 'UNKNOWN' || orbitIndex.catalogOrbitClasses?.[normalizedNorad] === orbit)))) {
         return foundModel(indexed.entry, 'NORAD ' + normalizedNorad + ' matched the ' + indexed.orbit + ' platform registry', objBase);
     }
     const satelliteIds = normalized(metadataValues(sat, ['satellite_id', 'satelliteId', 'id', 'app_satellite_id', 'appSatelliteId']));

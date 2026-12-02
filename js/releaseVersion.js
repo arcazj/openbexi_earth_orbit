@@ -2,14 +2,14 @@
 export const RELEASE_METADATA = Object.freeze({
   schemaVersion: 1,
   product: "openbexi-earth-orbit",
-  version: "2.6.1",
+  version: "2.7.0",
   baselineRuntimeVersion: "1.7.6",
-  channel: "stable",
-  publicationState: "released",
+  channel: "preview",
+  publicationState: "candidate",
   maturity: "experimental",
   safetyClass: "non-operational",
-  candidateAt: null,
-  releasedAt: "2026-11-26",
+  candidateAt: "2026-12-02",
+  releasedAt: null,
   runtimeVersionMigration: "complete"
 });
 

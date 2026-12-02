@@ -32,9 +32,13 @@
 !docs/SWAGGER.md
 !docs/THIRD_PARTY_NOTICES.md
 !docs/catalog-api.openapi.json
+!docs/*_MODEL_REVIEW.md
 !css/
 !css/**
 !data/
+!data/argos-hosts.json
+!data/spacecraft-facts.json
+!data/spacecraft-search-names.json
 !data/health/
 !data/health/policy.json
 !data/ephemeris/
@@ -43,6 +47,9 @@
 !data/stars/**
 !icons/
 !icons/**
+!images/
+!images/*.jpg
+!images/*.png
 !js/
 !js/**
 !json/

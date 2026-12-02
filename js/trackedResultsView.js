@@ -5,6 +5,7 @@ import {
 } from './trackedObjectCatalog.js';
 import { satelliteSearchText } from './satelliteSearchUtils.js';
 import { spaceStation } from './spaceStations.js';
+import { json2satrec, twoline2satrec, propagate } from '../vendor/satellite.js/7.1.0/satellite.es.js';
 
 export const TRACKED_RESULT_MODE = Object.freeze({
     ALL: 'ALL',
@@ -24,17 +25,49 @@ export const TRACKED_RESULT_SORT = Object.freeze({
 
 const collator = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' });
 
-export function trackedResultIsPositioned(record) {
-    return isTrackedRecordPropagatable(record) && !isHistoricalTrackedRecord(record);
+const preparedElements = new WeakMap();
+
+export function trackedResultIsPositioned(record, utc) {
+    if (!isTrackedRecordPropagatable(record) || isHistoricalTrackedRecord(record)) return false;
+    if (!utc) return true;
+    if (utc.getTime() < Date.parse(record.launch_date)) return false;
+    const elements = record.element_set;
+    const line1 = record.tle_line1 || elements?.line1;
+    const line2 = record.tle_line2 || elements?.line2;
+    let orbit = record.satrec;
+    if (!orbit && !elements?.omm && !(line1 && line2)) return true;
+    try {
+        if (!orbit) {
+            let cached = preparedElements.get(record);
+            if (!cached || cached.elements !== elements || cached.line1 !== line1 || cached.line2 !== line2) {
+                orbit = elements?.omm ? json2satrec(elements.omm) : twoline2satrec(line1, line2);
+                cached = {elements, line1, line2, orbit};
+                preparedElements.set(record, cached);
+            }
+            orbit = cached.orbit;
+        }
+        const position = propagate(orbit, utc)?.position;
+        return Boolean(position && Math.hypot(position.x, position.y, position.z) >= 6378.137);
+    } catch {
+        return false;
+    }
 }
 
-export function trackedResultRow(record) {
+export function trackedResultRow(record, utc) {
+    if (record.observatory) {
+        const item = record.observatory;
+        const availability = record.positioned ? 'Positioned' : 'Position unavailable';
+        return { record, name: item.name, norad: String(item.norad ?? ''), type: item.kind,
+            availability, positioned: record.positioned, summary: record.summary,
+            searchText: [item.name, item.id, item.aliases, item.norad, item.kind, record.summary,
+                availability, record.satellite && satelliteSearchText(record.satellite)].filter(Boolean).join(' ').toLowerCase() };
+    }
     const rawRcs = record?.rcs_m2;
     const rcs = rawRcs === null || rawRcs === undefined ||
         (typeof rawRcs === 'string' && rawRcs.trim() === '')
         ? null
         : Number(rawRcs);
-    const positioned = trackedResultIsPositioned(record);
+    const positioned = trackedResultIsPositioned(record, utc);
     const availability = positioned ? 'Positioned' : 'Position unavailable';
     return Object.freeze({
         record,
@@ -64,7 +97,7 @@ export function prepareTrackedResults(records = [], options = {}) {
         : TRACKED_RESULT_SORT.NAME;
     const direction = options.direction === 'desc' ? -1 : 1;
     return records
-        .map(trackedResultRow)
+        .map(record => trackedResultRow(record, options.utc))
         .filter(row => mode === TRACKED_RESULT_MODE.ALL ||
             (mode === TRACKED_RESULT_MODE.POSITIONED ? row.positioned : !row.positioned))
         .sort((a, b) => {

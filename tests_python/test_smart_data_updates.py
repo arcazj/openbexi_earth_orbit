@@ -17,6 +17,26 @@ from tests_python.test_satellite_data_scheduler import _omm
 
 
 class SmartDataUpdatesTests(unittest.TestCase):
+    def test_ledger_replace_retries_a_transient_windows_lock(self):
+        locked = PermissionError("The ledger is in use")
+        locked.winerror = 32
+        with tempfile.TemporaryDirectory() as directory:
+            ledger = Path(directory) / "provider-queries.json"
+            ProviderQueries.write(ledger, {"urls": {}})
+            replace = os.replace
+            attempts = []
+
+            def briefly_locked(source, destination):
+                attempts.append(source)
+                if len(attempts) == 1:
+                    raise locked
+                replace(source, destination)
+
+            with mock.patch.object(tools.os, "replace", briefly_locked):
+                ProviderQueries.write(ledger, {"urls": {"example": {}}})
+            self.assertEqual(attempts, [attempts[0], attempts[0]])
+            self.assertEqual(ProviderQueries.read(ledger)["urls"], {"example": {}})
+
     def test_damaged_provider_ledger_names_the_file_and_prevents_queries(self):
         with tempfile.TemporaryDirectory() as temporary:
             legacy = Path(temporary) / "provider-queries.json"

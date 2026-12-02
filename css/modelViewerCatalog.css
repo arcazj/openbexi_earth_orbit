@@ -45,7 +45,6 @@
 .viewer-filter-groups { padding: 10px; border: 1px solid #214d51; border-radius: 8px; background: #05171880; }
 .viewer-segments { gap: 1px; overflow: hidden; border: 1px solid #505657; border-radius: 5px; background: #505657; }
 #viewerOrbitFilter { grid-template-columns: repeat(6, 1fr); }
-#viewerOrbitFilter [value="SPACE_STATION"] { grid-column: 1 / -1; }
 #viewerTypeFilter { grid-template-columns: repeat(3, 1fr); margin-top: 14px; }
 #viewerMatchFilters .viewer-segments button {
     min-height: 37px; padding: 3px 1px; border: 0; border-radius: 0;
@@ -71,9 +70,6 @@
 #modelInformation .view-controls { grid-template-columns: repeat(2,minmax(0,1fr)); margin: 8px 0; }
 #modelLibraryDetails { margin-top: 10px; }
 #modelLibraryDetails .model-list { max-height: 30vh; }
-@media (min-width: 901px) {
-    .tracked-results-drawer { left: calc(var(--viewer-menu-width) + 30px); }
-}
 @media (max-width: 900px) {
     :root { --viewer-menu-height: 26dvh; --viewer-settings-height: 29dvh; }
     .pair-full-active { --viewer-menu-height: 18dvh; --viewer-settings-height: 24dvh; }
@@ -88,5 +84,5 @@
     .shell > .diagnostics { grid-row: 3; align-self: end; max-height: 100%; }
     .status-bar { position: fixed; bottom: calc(var(--viewer-settings-height) + 17px); margin: 0 8px; pointer-events: none; }
     .model-embed .status-bar { bottom: 0; }
-    .tracked-results-drawer { max-height: calc(100dvh - var(--viewer-menu-height) - 24px); min-height: 0; }
+    .diagnostics:has(.tracked-results-drawer:not([hidden])) { max-height: 48dvh; }
 }

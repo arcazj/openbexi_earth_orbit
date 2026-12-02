@@ -1,0 +1,66 @@
+.observatory-count { color: #d9ebef; font-variant-numeric: tabular-nums; }
+.observatory-count[hidden], #viewerMatchCount[hidden], #satelliteCountDisplay[hidden], #observatoryViewport[hidden], #observatorySelection [hidden], #observatoryViewOrbit[hidden], #observatoryViewport [hidden] { display: none !important; }
+#observatorySelection input[type="datetime-local"] { width: 100%; box-sizing: border-box; color-scheme: dark; }
+#observatorySelection button, #observatoryViewOrbit { color: #dceaf2; background: #233b48; border: 1px solid #4c6675; border-radius: 4px; padding: 5px 8px; cursor: pointer; }
+#observatoryViewOrbit, #observatoryFollowLink { display: inline-block; margin: 4px 8px 8px 0; }
+#observatoryFollowLink { color: #bde1f8; }
+#observatoryFollowLink[hidden] { display: none; }
+body.observatory-active {
+    --observatory-left: clamp(194px, 26vw, 380px);
+    --observatory-right: min(var(--catalog-panel-width, 300px), 25vw);
+}
+body.observatory-active #controlsContainer { width: var(--observatory-left); box-sizing: border-box; }
+body.observatory-active #catalogPanel { width: var(--observatory-right); }
+body.observatory-active #catalogPanel > :not(#observatorySelection):not(#selectedModelViewer) { display: none !important; }
+body.observatory-comet #selectedModelViewer, #observatorySelection, #observatoryDownload { display: none; }
+body.observatory-active #observatorySelection { display: block; }
+body.observatory-inspecting #observatoryDownload { display: inline-block; margin-left: .8em; }
+body.observatory-active > canvas, body.observatory-active :is(#gaiaViewport,#mercatorContainer,#selectedOrbitMarker,#selectedOrbitBar,#mapComparisonStageHost,#solarSystemPlanetHud,.earth-label) { visibility: hidden !important; }
+#observatoryViewport {
+    position: fixed; top: var(--catalog-panel-top, 52px); bottom: var(--data-status-height, 0px);
+    left: calc(var(--observatory-left) + 18px); right: calc(var(--observatory-right) + var(--catalog-panel-right, 16px) + 8px);
+    z-index: 910; display: flex; flex-direction: column; overflow: hidden;
+    color: #ecf4f8; background: radial-gradient(ellipse at 45% 50%,#102338,#050c17 80%);
+}
+#observatoryOrbitBar { justify-content: center; border: 1px solid #40556b; border-radius: .5rem; }
+#observatoryOrbitBar .pair-main-presets { width: auto; justify-content: center; }
+#observatorySky { position: relative; flex: 1; min-height: 0; overflow: hidden; }
+#observatorySky canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+.observatory-tools { color: #e3edf3; padding: 5px 3px 8px; text-align: left; font: 13px/1.4 Arial,sans-serif; }
+.observatory-heading,.observatory-actions { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.observatory-heading { justify-content: space-between; flex-wrap: nowrap; }
+.observatory-heading h2 { margin: 0; font: 600 17px/1.25 system-ui,sans-serif; }
+.observatory-actions { margin: 8px 0; }
+.observatory-tools p { margin: 6px 0; color: #bed9e7; }
+#observatorySelection label { margin: 7px 0 3px; color: #c9d7dd; }
+#observatorySelection input[type="datetime-local"] { display: inline-block; max-width: calc(100% - 44px); width: 195px; }
+#observatoryHistory { display: block; margin-top: 5px; }
+.observatory-tools details { margin-top: 8px; border-top: 1px solid #34495a; padding-top: 6px; }
+.observatory-tools summary { cursor: pointer; font-weight: 600; color: #a4d9ff; }
+.observatory-tools ul { margin: 2px 0 5px; padding-left: 16px; }
+.observatory-tools a { color: #a3dfff; }
+.observatory-facts { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 4px 8px; margin: 7px 0; }
+.observatory-facts dt { color: #b3c7d6; }
+.observatory-facts dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
+.observatory-marker { position: absolute; pointer-events: none; white-space: nowrap; padding-left: 10px; color: #cbdfed; font: 12px Arial,sans-serif; text-shadow: 0 1px 3px #000; }
+.observatory-marker::before { content: ""; position: absolute; left: -3px; top: -3px; height: 6px; width: 6px; border-radius: 50%; background: #8ac6ef; }
+.observatory-marker.target { color: #ffe5a0; }
+.observatory-marker.target::before { background: #ffe599; box-shadow: 0 0 0 3px #e9bb663d; }
+.observatory-marker.sun::before { background: #ffcb63; }
+.observatory-marker.l2::before { background: #cdacff; }
+.observatory-marker.offset { padding-top: 15px; }
+.observatory-marker.model-caption { transform: translateX(-50%); padding: 2px 6px; border-radius: 3px; background: #07101cc2; }
+.observatory-marker.model-caption::before { display: none; }
+@media(max-width:760px) {
+    body.observatory-active { --observatory-menu-height: clamp(78px,18dvh,148px); --observatory-panel-height: clamp(130px,27dvh,235px); }
+    body.observatory-active #ob_menu { inset: var(--catalog-panel-top,100px) 8px calc(var(--data-status-height,0px) + 5px); pointer-events: none; }
+    body.observatory-active #ob_menu #controlsContainer { width: 100%; max-height: var(--observatory-menu-height); flex: 0 0 auto; overflow-y: auto; pointer-events: auto; }
+    body.observatory-active #ob_menu #catalogPanel { width: 100%; height: var(--observatory-panel-height); max-height: var(--observatory-panel-height); pointer-events: auto; }
+    #observatoryViewport {
+        inset: calc(var(--catalog-panel-top,100px) + var(--observatory-menu-height) + 5px) 8px
+            calc(var(--data-status-height,0px) + var(--observatory-panel-height) + 10px);
+    }
+    #observatoryOrbitBar { gap: 3px; padding: 3px; }
+    #observatoryOrbitBar button { min-height: 32px; }
+    .observatory-heading h2 { font-size: 15px; }
+}

@@ -223,23 +223,20 @@ assert.equal(fixture.elements.count.textContent, '1 result');
 assert.equal(fixture.elements.rows.children[0].children[0].textContent, 'Zulu');
 
 fixture.modeButtons[0].click();
-fixture.sortButtons[0].click();
-assert.deepEqual(fixture.elements.rows.children.map(row => row.children[0].textContent), ['Zulu', 'Beta', 'Alpha']);
-assert.equal(fixture.sortButtons[0].dataset.sortDirection, 'descending');
-
+assert.deepEqual(fixture.elements.rows.children.map(row => row.children[0].textContent), ['Alpha', 'Beta', 'Zulu']);
+assert(fixture.elements.rows.children.every(row => row.children.length === 2), 'each option has a name and one compact detail line');
 fixture.elements.viewport.dispatch('keydown', { key: 'Home' });
 assert.equal(fixture.elements.viewport.getAttribute('aria-activedescendant'), 'tracked-result-0');
 fixture.elements.viewport.scrollTop = 460;
 fixture.elements.viewport.scrollLeft = 19;
 fixture.elements.viewport.dispatch('scroll');
 assert.equal(fixture.elements.viewport.getAttribute('aria-activedescendant'), null, 'manual scrolling never references an unrendered option');
-assert.equal(fixture.elements.columns.style.values.get('--tracked-results-scroll-x'), '19px');
 
 fixture.elements.viewport.scrollTop = 0;
 fixture.elements.viewport.dispatch('scroll');
 fixture.elements.viewport.dispatch('keydown', { key: 'Home' });
 fixture.elements.viewport.dispatch('keydown', { key: 'Enter' });
-assert.equal(selected[0].satellite_name, 'Zulu');
+assert.equal(selected[0].satellite_name, 'Alpha');
 assert.equal(controller.isOpen(), false);
 assert.equal(fixture.documentRef.activeElement, fixture.elements.openButton, 'selection closes and restores opener focus');
 
@@ -252,13 +249,12 @@ fixture.elements.openButton.click();
 assert.equal(search.value, '');
 assert.equal(fixture.modeButtons[1].getAttribute('aria-selected'), 'true');
 assert.equal(fixture.elements.count.textContent, '2 results');
-assert.equal(fixture.sortButtons[0].dataset.sortDirection, 'descending');
 controller.refresh([records[1]]);
 assert.equal(fixture.elements.count.textContent, '1 result', 'open drawers accept refreshed filter results');
 selectedNoradId = '3';
 controller.refresh([records[1]]);
 assert.equal(fixture.elements.rows.children[0].getAttribute('aria-selected'), 'true');
-fixture.sortButtons[1].focus();
+fixture.modeButtons[1].focus();
 fixture.sortButtons[1].dispatch('keydown', { key: 'Escape' });
 assert.equal(controller.isOpen(), false, 'Escape closes the drawer from controls outside the listbox');
 assert.equal(fixture.documentRef.activeElement, fixture.elements.openButton);

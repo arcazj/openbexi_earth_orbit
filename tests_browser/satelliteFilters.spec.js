@@ -558,6 +558,8 @@ async function routeJson(page, patterns, payload) {
 }
 
 async function routeTrackedCatalog(page, state) {
+  await page.route('**/data/ephemeris/observatories/catalog.json', route => route.fulfill({json:{telescopes:[],comets:[]}}));
+  await page.route('**/data/ephemeris/observatories/windows.json', route => route.fulfill({json:{}}));
   const serveManifest = async route => {
     state.trackedManifestRequests += 1;
     if (state.trackedManifestGate) await state.trackedManifestGate;
@@ -1249,23 +1251,20 @@ test('globe Browse starts in MEO and stays in sync with sidebar tags and object 
   }
   await bootFilterFixture(page, state);
   const left = page.locator('#satelliteSelectionContent');
-  const browse = left.getByRole('button', { name: 'Browse catalog results' });
+  const browse = page.locator('#catalogPanel').getByRole('button', { name: 'Browse catalog results' });
   const drawer = page.locator('#trackedResultsDrawer');
-  const tag = drawer.getByLabel('Catalog tag', { exact: true });
   const rows = drawer.getByRole('listbox').getByRole('option');
   const close = drawer.getByRole('button', { name: 'Close catalog results' });
-  const history = drawer.getByRole('checkbox', { name: 'Include history' });
+  const history = left.locator('#includeHistoricalTrackedObjects');
   const count = drawer.locator('#trackedResultsCount');
 
   expect(await pressedCategories(page)).toEqual(['MEO']);
-  expect(await browse.evaluate(button => button.getBoundingClientRect().bottom <=
-    document.getElementById('satelliteSearchInput').getBoundingClientRect().top)).toBe(true);
+  expect(await browse.evaluate(button => button.closest('#catalogPanel') !== null)).toBe(true);
   await expect(drawer).toBeHidden();
   await browse.click();
   await expect(drawer.getByRole('tab', { name: 'On map' })).toHaveAttribute('aria-selected', 'true');
   await expect(count).toHaveText('2 results');
-  await expect(rows.locator('span:nth-child(5)')).toHaveText(['MEO', 'MEO']);
-  await expect(tag.locator('option[value="INTELSAT"]')).toHaveCount(0);
+  await expect(rows.first().locator('span')).toHaveCount(2);
   await expect(left.locator('input[value="INTELSAT"]')).toHaveCount(0);
   await drawer.getByRole('tab', { name: 'All matches' }).click();
   await expect(count).toHaveText('3 results');
@@ -1274,14 +1273,12 @@ test('globe Browse starts in MEO and stays in sync with sidebar tags and object 
 
   await setCheckbox(page, '#companyFilter input[value="GPS-OPS"]', true);
   await expect(drawer).toBeVisible();
-  await expect(tag).toHaveValue('GPS-OPS');
+  await expect(left.locator('input[value="GPS-OPS"]')).toBeChecked();
   await expect(rows).toHaveCount(1);
   await expect(rows).toContainText('110002');
   await setCheckbox(page, '#companyFilter input[value="GEO"]', true);
   await expect(count).toHaveText('2 results');
-  await expect(tag.locator('option:checked')).toHaveText(/GPS/);
-  await expect(tag.locator('option:checked')).toHaveText(/Geosynchronous group/);
-  await tag.selectOption('GEO');
+  await setCheckbox(page, '#companyFilter input[value="GPS-OPS"]', false);
   await expect(left.locator('input[value="GPS-OPS"]')).not.toBeChecked();
   await expect(left.locator('input[value="GEO"]')).toBeChecked();
   await expect(rows).toHaveCount(1);
@@ -1289,12 +1286,10 @@ test('globe Browse starts in MEO and stays in sync with sidebar tags and object 
   await expect(drawer).toBeHidden();
   await expect(page.locator('#selectedSatelliteDetailPanel')).toContainText('110008');
   await browse.click();
-  await expect(tag).toHaveValue('GEO');
+  await expect(left.locator('input[value="GEO"]')).toBeChecked();
   await expect(rows).toContainText('110008');
 
   await clickObjectType(page, 'ROCKET_BODY');
-  await expect(tag).toHaveValue('');
-  await expect(tag.locator('option[value="GPS-OPS"]')).toHaveCount(0);
   await expect(count).toHaveText('0 results');
   await drawer.getByRole('tab', { name: 'All matches' }).click();
   await expect(rows).toHaveCount(1);
@@ -1312,7 +1307,7 @@ test('globe Browse starts in MEO and stays in sync with sidebar tags and object 
   await expect(count).toHaveText('0 results');
   await setCheckbox(page, '#companyFilter input[value="INTELSAT"]', true);
   await expect(drawer.getByRole('searchbox')).toHaveValue('');
-  await expect(tag).toHaveValue('INTELSAT');
+  await expect(left.locator('input[value="INTELSAT"]')).toBeChecked();
   await expect(rows).toContainText('110001');
 });
 
@@ -1334,7 +1329,7 @@ test('the globe keeps the left menu visible while applying new single-NORAD elem
   await expect(menu).not.toHaveAttribute('inert', '');
   const viewport = page.viewportSize();
   if (viewport.width <= 760) expect((await menu.boundingBox()).height).toBeLessThanOrEqual(viewport.height * .35 + 1);
-  const open = menu.getByRole('button', { name: 'Browse catalog results' });
+  const open = page.locator('#catalogPanel').getByRole('button', { name: 'Browse catalog results' });
   await open.click();
   const drawer = page.locator('#trackedResultsDrawer');
   await expect.poll(() => menu.evaluate(element => {
@@ -1382,14 +1377,16 @@ test('Model Viewer combines orbit and tag, includes inactive spacecraft and open
   await expect(rows).toContainText('110003');
   await drawer.getByRole('button', {name:'Close catalog results'}).click();
   await open.click();
-  await expect(drawer.locator('#trackedResultsCount')).toHaveText('9 results');
-  await drawer.getByLabel('Include history').check();
+  await expect(rows).toHaveCount(1);
+  await expect(rows).toContainText('110003');
+  await left.getByRole('button',{name:'Reset Filters'}).click();
+  await left.getByLabel('Include history').check();
   await expect(drawer.getByRole('tab', {name:'All matches'})).toHaveAttribute('aria-selected', 'true');
   await drawer.getByRole('searchbox').fill('620003');
   await rows.click();
   await expect(page.locator('#satelliteFactsGrid')).toContainText('1961-02-01');
-  await expect(left.getByRole('button', {name:'LEO', exact:true})).toHaveAttribute('aria-pressed', 'true');
-  await expect(left.getByLabel('Eutelsat', {exact:true})).toBeChecked();
+  await expect(left.getByRole('button', {name:'LEO', exact:true})).toHaveAttribute('aria-pressed', 'false');
+  await expect(left.getByLabel('All tags')).toBeChecked();
   await left.getByRole('button', {name:'Reset Filters'}).click();
   await expect(left.getByLabel('All tags')).toBeChecked();
   await expect(drawer.locator('#trackedResultsCount')).toHaveText('9 results');
@@ -1416,29 +1413,25 @@ test('Model Viewer tag choices follow orbit, object type and history in both pan
   const left = page.locator('#viewerSelectionPanel');
   const chip = name => left.getByRole('checkbox', {name, exact:true});
   const drawer = page.locator('#trackedResultsDrawer');
-  const tag = drawer.getByLabel('Catalog tag', {exact:true});
   const rows = drawer.getByRole('listbox').getByRole('option');
   const meo = left.getByRole('button', {name:'MEO', exact:true});
 
   await chip('Intelsat').check();
-  await expect(tag).toHaveValue('INTELSAT');
+  await expect(chip('Intelsat')).toBeChecked();
   await expect(rows).toContainText('110001');
   await meo.click();
   await expect(chip('Intelsat')).toHaveCount(0);
-  await expect(tag.locator('option[value="INTELSAT"]')).toHaveCount(0);
   await expect(chip('All tags')).toBeChecked();
-  await expect(tag).toHaveValue('');
-  await expect(left.locator('output')).toHaveText('3 / 12');
+  await expect(left.locator('#viewerMatchCount')).toHaveText('3 / 12');
   await expect(drawer.getByRole('tab', {name:'On map'})).toHaveAttribute('aria-selected', 'true');
   await expect(rows).toHaveCount(2);
 
-  await tag.selectOption('GPS-OPS');
+  await chip('GPS').check();
   await expect(chip('GPS')).toBeChecked();
   await expect(rows).toContainText('110002');
   await chip('Geosynchronous group').check();
-  await expect(tag.locator('option:checked')).toHaveText('GPS + Geosynchronous group');
   await expect(rows).toHaveCount(2);
-  await tag.selectOption('');
+  await chip('All tags').check();
   await expect(chip('All tags')).toBeChecked();
   await left.getByRole('button', {name:'Rocket Body'}).click();
   await expect(chip('GPS')).toHaveCount(0);
@@ -1448,20 +1441,19 @@ test('Model Viewer tag choices follow orbit, object type and history in both pan
 
   await drawer.getByRole('button', {name:'Close catalog results'}).click();
   await page.getByRole('button', {name:'Browse catalog results'}).click();
-  await tag.selectOption('INTELSAT');
-  await expect(rows).toContainText('110001');
+  await drawer.getByRole('tab', {name:'All matches'}).click();
+  await expect(rows).toContainText('620002');
   await expect(meo).toHaveAttribute('aria-pressed', 'true');
   await expect(chip('Intelsat')).toHaveCount(0);
 
   await left.getByRole('button', {name:'Reset Filters'}).click();
   await expect(chip('Archived Group')).toHaveCount(0);
-  await drawer.getByRole('checkbox', {name:'Include history'}).check();
+  await left.getByRole('checkbox', {name:'Include history'}).check();
   await chip('Archived Group').check();
-  await expect(tag).toHaveValue('ARCHIVED GROUP');
+  await expect(chip('Archived Group')).toBeChecked();
   await expect(rows).toContainText('620003');
-  await drawer.getByRole('checkbox', {name:'Include history'}).uncheck();
+  await left.getByRole('checkbox', {name:'Include history'}).uncheck();
   await expect(chip('Archived Group')).toHaveCount(0);
-  await expect(tag).toHaveValue('');
   await expect(chip('All tags')).toBeChecked();
 });
 
@@ -1474,14 +1466,14 @@ test('Browse catalog results retries an incomplete full catalog on reopen', asyn
   const count = drawer.locator('#trackedResultsCount');
   await open.click();
   await expect(count).toHaveText('9 results');
-  await drawer.getByLabel('Include history').check();
+  await page.locator('#includeHistoricalTrackedObjects').check();
   await expect(count).toContainText('Full catalog unavailable');
   await drawer.getByRole('searchbox').fill('110009');
   await expect(drawer.getByRole('listbox').getByRole('option')).toContainText('GOES 19');
   await drawer.getByRole('button', { name: 'Close catalog results' }).click();
   delete state.trackedChunkFailures['historical-debris.json'];
   await open.click();
-  await expect(drawer.getByLabel('Include history')).toBeChecked();
+  await expect(page.locator('#includeHistoricalTrackedObjects')).toBeChecked();
   await expect(count).toHaveText('13 results');
   await drawer.getByRole('searchbox').fill('620003');
   await expect(drawer.getByRole('listbox').getByRole('option')).toContainText('DECAYED TRACKED FRAGMENT');
@@ -1535,6 +1527,7 @@ test('selected object details and filters follow GP revisions', async ({ page },
   await clickCategory(page, 'LEO');
   expect(await page.evaluate(() => window.openbexiSimulation.snapshot().selectedNoradId)).toBe('110003');
   await expect(page.locator('#showOrbitToggle')).toBeChecked();
+  await page.locator('#closeTrackedResults').click();
   await expect(detailPanel).toBeVisible();
   await clickCategory(page, 'GEO');
   await clickCategory(page, 'LEO');
@@ -1764,6 +1757,7 @@ test('tracked catalog keeps orbit and object taxonomy independent and metadata-o
     '3 matches | 1 positioned | 2 position unavailable'
   );
   await expect(page.locator('#trackedCoverageHud')).toHaveCount(0);
+  await page.locator('#closeTrackedResults').click();
   await page.locator('#trackedRecordSummary > summary').click();
   await expect(page.locator('#trackedCountFiltered')).toHaveText('3');
   await expect(page.locator('#trackedCountPropagatable')).toHaveText('1');
@@ -1816,11 +1810,11 @@ test('tracked catalog keeps orbit and object taxonomy independent and metadata-o
   await page.locator('#openTrackedResults').click();
   await expect(page.locator('#trackedResultsDrawer')).toBeVisible();
   await expect(page.locator('#trackedResultsCount')).toHaveText('1 result');
-  await page.locator('#trackedResultsHistory').check();
+  await page.locator('#includeHistoricalTrackedObjects').check();
   await page.locator('#trackedResultsTabs [data-result-mode="UNAVAILABLE"]').click();
   await expect(page.locator('#trackedResultsCount')).toHaveText('3 results');
   await expect(page.locator('#trackedResultsRows')).toContainText('TINY TRACKED FRAGMENT');
-  const resultsSearch = page.getByRole('searchbox', { name: 'Filter results' });
+  const resultsSearch = page.locator('#trackedResultsSearch');
   await resultsSearch.fill('fragment tiny');
   await expect(page.locator('#trackedResultsCount')).toHaveText('1 result');
   await expect(page.locator('#trackedResultsRows [role="option"]')).toContainText('TINY TRACKED FRAGMENT');
@@ -2005,6 +1999,7 @@ test('tracked coverage and virtualized results remain usable on a narrow viewpor
   await expect(page.locator('#trackedCoverageHud')).toHaveCount(0);
   await expectCatalogClockAlignment(page);
   const summary = page.locator('#trackedRecordSummary');
+  await page.locator('#closeTrackedResults').click();
   await summary.locator('summary').click();
   await expect(summary.locator('#trackedCountFiltered')).toHaveText('3');
   await expect(summary.locator('#trackedCountPropagatable')).toHaveText('1');
@@ -2025,7 +2020,7 @@ test('tracked coverage and virtualized results remain usable on a narrow viewpor
   await page.locator('#trackedResultsTabs [data-result-mode="UNAVAILABLE"]').click();
   await expect(page.locator('#trackedResultsCount')).toHaveText('2 results');
   await page.setViewportSize({ width: 320, height: 720 });
-  const resultsSearch = page.getByRole('searchbox', { name: 'Filter results' });
+  const resultsSearch = page.locator('#trackedResultsSearch');
   const clearResults = page.getByRole('button', { name: 'Clear results filter' });
   await expect(resultsSearch).toBeInViewport({ ratio: 1 });
   await resultsSearch.fill('fragment tiny');
@@ -2047,10 +2042,10 @@ test('tracked coverage and virtualized results remain usable on a narrow viewpor
   expect(tabletDrawerBox).not.toBeNull();
   expect(tabletMenuBox).not.toBeNull();
   const menuRight = tabletMenuBox.x + tabletMenuBox.width;
+  const rightPanel = await page.locator('#catalogPanel').boundingBox();
   expect(tabletDrawerBox.x).toBeGreaterThanOrEqual(menuRight);
-  expect(tabletDrawerBox.x).toBeLessThanOrEqual(menuRight + 20);
-  expect(tabletDrawerBox.x + tabletDrawerBox.width).toBeGreaterThanOrEqual(752);
-  expect(tabletDrawerBox.x + tabletDrawerBox.width).toBeLessThanOrEqual(769);
+  expect(tabletDrawerBox.x).toBeGreaterThanOrEqual(rightPanel.x);
+  expect(tabletDrawerBox.x + tabletDrawerBox.width).toBeLessThanOrEqual(rightPanel.x + rightPanel.width + 1);
   await page.locator('#trackedResultsViewport').press('Escape');
   await expect(drawer).toBeHidden();
 
@@ -2639,7 +2634,7 @@ test('the right-hand comparison follows the primary selection and the main simul
   const main=page.getByRole('region',{name:'Main spacecraft comparison view'});
   await expect(main.locator('canvas')).toBeVisible();
   await expect(page.locator('#controlsContainer')).toBeInViewport();
-  await expect(page.locator('#satelliteSelectionContent').getByRole('button', {name:'Browse catalog results'})).toBeVisible();
+  await expect(page.locator('#catalogPanel').getByRole('button', {name:'Browse catalog results'})).toBeVisible();
   await expect.poll(() => main.evaluate(stage => {
     const menu = document.getElementById('controlsContainer').getBoundingClientRect();
     const view = stage.getBoundingClientRect();

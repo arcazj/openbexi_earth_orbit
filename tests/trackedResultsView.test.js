@@ -13,6 +13,9 @@ const records = [
 ];
 
 const all = prepareTrackedResults(records);
+const futureLaunch = {...records[1], launch_date:'2026-12-02'};
+assert.equal(prepareTrackedResults([futureLaunch], {utc:new Date('2026-12-01T23:59:59Z')})[0].positioned, false);
+assert.equal(prepareTrackedResults([futureLaunch], {utc:new Date('2026-12-02T00:00:00Z')})[0].positioned, true);
 assert.deepEqual(all.map(row => row.norad), ['3', '11', '20']);
 assert.deepEqual(
   prepareTrackedResults(records, { mode: TRACKED_RESULT_MODE.POSITIONED }).map(row => row.norad),

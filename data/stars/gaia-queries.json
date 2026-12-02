@@ -1,0 +1,34 @@
+{
+  "services": {
+    "gaia": "https://gea.esac.esa.int/tap-server/tap/sync",
+    "simbad": "https://simbad.cfa.harvard.edu/simbad/sim-tap/sync",
+    "nasa": "https://exoplanetarchive.ipac.caltech.edu/TAP/sync"
+  },
+  "columns": ["source_id", "ra", "dec", "phot_g_mean_mag", "parallax", "parallax_error", "ruwe", "designation", "bp_rp", "pmra", "pmdec", "radial_velocity"],
+  "operations": {
+    "schema": {
+      "service": "gaia", "limit": 40,
+      "query": "SELECT TOP 40 table_name,column_name FROM TAP_SCHEMA.columns WHERE (table_name='gaiadr4.gaia_source' AND column_name IN ('source_id','ra','dec','phot_g_mean_mag','parallax','parallax_error','ruwe','designation','bp_rp','pmra','pmdec','radial_velocity')) OR (table_name='gaiadr4.galaxy_candidates' AND column_name='source_id')"
+    },
+    "field": {
+      "service": "gaia", "limit": 400,
+      "query": "SELECT TOP 400 {columns} FROM gaiadr4.gaia_source WHERE 1=CONTAINS(POINT('ICRS',ra,dec),CIRCLE('ICRS',{ra},{dec},{radius})) AND phot_g_mean_mag<={magnitude}"
+    },
+    "source": {
+      "service": "gaia", "limit": 1,
+      "query": "SELECT TOP 1 {columns} FROM gaiadr4.gaia_source WHERE source_id={source_id}"
+    },
+    "galaxy": {
+      "service": "gaia", "limit": 1,
+      "query": "SELECT TOP 1 source_id FROM gaiadr4.galaxy_candidates WHERE source_id={source_id}"
+    },
+    "identity": {
+      "service": "simbad", "limit": 1,
+      "query": "SELECT TOP 1 b.main_id,b.otype,b.sp_type,d.ids FROM basic AS b JOIN ident AS i ON i.oidref=b.oid JOIN ids AS d ON d.oidref=b.oid WHERE i.id='{identifier}'"
+    },
+    "planets": {
+      "service": "nasa", "limit": 32,
+      "query": "SELECT TOP 32 pl_name,hostname FROM pscomppars WHERE {host_column}='{identifier}'"
+    }
+  }
+}

@@ -70,7 +70,7 @@ function monitorBrowserErrors(page) {
   const consoleErrors = [];
   page.on('pageerror', error => pageErrors.push(error.message));
   page.on('console', message => {
-    if (message.type() === 'error') consoleErrors.push(message.text());
+    if (message.type() === 'error') consoleErrors.push([message.location().url, message.text()].filter(Boolean).join(' '));
   });
   return { pageErrors, consoleErrors };
 }
@@ -672,10 +672,13 @@ test('selected satellite screening runs in a Worker and renders a conjunction ev
   console.log(`[v2-browser-evidence] ${JSON.stringify(evidence)}`);
 });
 
-test('mobile conjunction workflow screens, renders, and fits without horizontal overflow', async ({ page }, testInfo) => {
-  test.skip(testInfo.project.name !== 'mobile-chromium', 'This workflow targets the mobile profile.');
-  test.setTimeout(180_000);
-  const browserErrors = monitorBrowserErrors(page);
+async function bootConjunctionLayoutFixture(page) {
+  // The layout journey uses a local fixture and should not depend on health-poll latency.
+  for (const endpoint of ['/api/health', '/api/version']) {
+    const response = await page.request.get(endpoint);
+    expect(response.ok()).toBe(true);
+    await page.route('**' + endpoint, route => route.fulfill({response}));
+  }
   await page.route('**/obj/leo/ISS.glb', route => route.fulfill({
     contentType: 'model/gltf-binary',
     path: LIGHTWEIGHT_DETAILED_MODEL_FIXTURE
@@ -684,6 +687,13 @@ test('mobile conjunction workflow screens, renders, and fits without horizontal 
     catalogFixture: MOBILE_CONJUNCTION_CATALOG,
     initialOrbitSelection: ['MEO', 'LEO']
   });
+}
+
+test('mobile conjunction workflow screens, renders, and fits without horizontal overflow', async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== 'mobile-chromium', 'This workflow targets the mobile profile.');
+  test.setTimeout(180_000);
+  const browserErrors = monitorBrowserErrors(page);
+  await bootConjunctionLayoutFixture(page);
   const issShortcut = await expectIssShortcutForInitialLeoSelection(page);
   await issShortcut.click();
   await expect(page.locator('#conjunctionAccordionHeader')).toBeVisible();
@@ -746,10 +756,7 @@ test('conjunction workspace reflows at named CSS widths', async ({ page }, testI
   test.setTimeout(120_000);
   const browserErrors = monitorBrowserErrors(page);
   await page.setViewportSize({ width: 768, height: 1024 });
-  await bootWithLocalDependencies(page, {
-    catalogFixture: MOBILE_CONJUNCTION_CATALOG,
-    initialOrbitSelection: ['MEO', 'LEO']
-  });
+  await bootConjunctionLayoutFixture(page);
   const issShortcut = await expectIssShortcutForInitialLeoSelection(page);
   await issShortcut.click();
   await page.locator('#conjunctionAccordionHeader').click();

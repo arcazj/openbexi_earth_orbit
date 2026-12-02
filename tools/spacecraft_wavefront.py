@@ -8,11 +8,11 @@ import zipfile
 
 if __package__:
     from . import mep
-    from .spacecraft_textures import blanket_maps
+    from .spacecraft_textures import blanket_maps, observatory_foil
     from .build_orbit_models import DATA, ROOT, WAVEFRONT_EXPORTS, Glb, cross, model, write_if_changed
 else:
     import mep
-    from spacecraft_textures import blanket_maps
+    from spacecraft_textures import blanket_maps, observatory_foil
     from build_orbit_models import DATA, ROOT, WAVEFRONT_EXPORTS, Glb, cross, model, write_if_changed
 
 
@@ -32,6 +32,9 @@ def wavefront(name, glb):
     length = struct.unpack_from("<I", glb, 12)[0]
     doc = json.loads(glb[20:20+length])
     binary = memoryview(glb)[28+length:]
+    telescope = name.startswith("telescope-")
+    if telescope:
+        name = name.removeprefix("telescope-")
 
     def view(index):
         item = doc["bufferViews"][index]
@@ -69,6 +72,10 @@ def wavefront(name, glb):
                 texture_paths[digest] = path
                 files[path] = data
             materials.append(field+" "+texture_paths[digest])
+        if mat["name"] in ("Observatory silver blanket", "Sunshield silicon coating"):
+            path = "textures/blanket-specular.png"
+            files[path] = observatory_foil(specular=True)
+            materials.append("map_Ks "+path)
         materials.append("")
     vertex_base = uv_base = 1
     for node_id in doc["scenes"][doc["scene"]]["nodes"]:
@@ -101,8 +108,13 @@ def wavefront(name, glb):
     files[name+".obj"] = out.getvalue().encode()
     files[name+".mtl"] = "\n".join(materials).encode()
     extras = doc["extras"]
+    if telescope and name == "hubble":
+        extras = {"dimensionNote":"Existing OpenBEXI deployed exterior. Proportions and hardware details are approximate.",
+                  "visualReferences":["https://science.nasa.gov/mission/hubble/",doc["extras"]["source"]],
+                  "catalogCredit":doc["extras"]["catalogCredit"]}
     files["model-notes.txt"] = ("OpenBEXI original model and textures. Coordinates in metres.\n"
-        +extras["dimensionNote"]+"\nVisual references\n"+"\n".join(extras["visualReferences"])+"\n").encode()
+        +extras["dimensionNote"]+"\n"+(extras["catalogCredit"]+"\n" if telescope and extras.get("catalogCredit") else "")
+        +"Visual references\n"+"\n".join(extras["visualReferences"])+"\n").encode()
     result = io.BytesIO()
     with zipfile.ZipFile(result, "w") as archive:
         for path, content in sorted(files.items()):

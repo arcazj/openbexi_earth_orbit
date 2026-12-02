@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
+import { routeTimeCatalog } from './fixtures/timeCatalog.js';
 
 const snapshot = page => page.evaluate(() => window.openbexiSimulation.snapshot());
 const fixedUtc = new Date('2026-11-08T12:00:00Z');
@@ -116,6 +117,7 @@ async function verifySolarToolbar(page, standalone) {
 
 test('Live UTC, true 1×, accelerated units and Solar System return preserve clock intent', async ({ page }) => {
     test.setTimeout(150000);
+    await routeTimeCatalog(page);
     await installUtc(page);
     await page.goto('/index.html', { waitUntil: 'domcontentloaded' });
     await page.waitForFunction(() => !!window.openbexiSimulation);

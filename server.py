@@ -29,7 +29,7 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer as _Thread
 from pathlib import Path, PurePosixPath
 from urllib.parse import quote, unquote, urlparse
 
-from services import catalog_api
+from services import catalog_api, gaia_archive, observatory_orbits
 from services.selected_elements import SelectedElements
 from services.catalog_models import model_library
 from services.v21.security import ApiProblem
@@ -114,6 +114,7 @@ STATIC_JSON_FILE_ALLOWLIST = frozenset(
         ("data", "spacecraft-facts.json"),
         ("data", "spacecraft-search-names.json"),
         ("data", "argos-hosts.json"),
+        ("data", "stars", "gaia-queries.json"),
         ("json", "decayed", "decayed.json"),
         ("json", "gp", "gp.json"),
         ("json", "gp", "gp.meta.json"),
@@ -3461,7 +3462,7 @@ class OpenBexiHandler(SimpleHTTPRequestHandler):
                 "Access-Control-Allow-Headers",
                 "Accept,Authorization,Content-Type,Idempotency-Key,If-None-Match,Last-Event-ID",
             )
-            self.send_header("Access-Control-Expose-Headers", "ETag")
+            self.send_header("Access-Control-Expose-Headers", "ETag, Retry-After")
             self.send_header("Access-Control-Max-Age", "600")
         self.send_header("Cache-Control", cache_control_for_path(self.path, self._response_status))
         self.send_header("X-Content-Type-Options", "nosniff")
@@ -3750,6 +3751,12 @@ class OpenBexiHandler(SimpleHTTPRequestHandler):
         path = parsed.path.rstrip("/") or "/"
         host = safe_request_host(self.headers.get("Host"), self.server.server_port)
 
+        if path == "/api/gaia/tap":
+            gaia_archive.serve(self, parsed.query)
+            return True
+        if path == "/api/observatory/orbit":
+            observatory_orbits.serve(self, parsed.query)
+            return True
         if self._handle_catalog_resource(parsed, head_only=head_only):
             return True
         if path.startswith("/api/v1"):

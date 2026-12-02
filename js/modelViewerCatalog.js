@@ -12,25 +12,25 @@ import {
 const labels = { HEO: 'HRO', OTHER: 'Others', ROCKET_BODY: 'Rocket Body', MISSION_RELATED: 'Mission', [SPACE_STATION_FILTER]: 'Space station' };
 
 function buildSegments(group, values, toggle, onChange) {
+    const buttons = [];
     for (const value of ['ALL', ...values]) {
         const button = document.createElement('button');
         button.type = 'button';
         button.value = value;
         button.textContent = labels[value] ?? TRACKED_OBJECT_VISUALS[value]?.label ?? value;
         group.append(button);
+        buttons.push(button);
+        button.addEventListener('click', () => {
+            set(toggle(selection, value));
+            onChange(button);
+        });
     }
     let selection;
     function set(values) {
         selection = values;
-        for (const button of group.children) button.setAttribute('aria-pressed', String(values.includes(button.value)));
+        for (const button of buttons) button.setAttribute('aria-pressed', String(values.includes(button.value)));
     }
     set(['ALL']);
-    group.addEventListener('click', event => {
-        const button = event.target.closest('button');
-        if (!button) return;
-        set(toggle(selection, button.value));
-        onChange(button);
-    });
     return { reset: () => set(['ALL']), get values() { return selection; } };
 }
 
@@ -47,26 +47,16 @@ export function mountModelViewerCatalog({ onSelect, getSelectedNoradId }) {
     const selectedElements = new Map();
     const orbit = buildSegments(byId('viewerOrbitFilter'), [...TRACKED_ORBIT_CLASS_OPTIONS, SPACE_STATION_FILTER], toggleTrackedOrbitSelection, filtersChanged);
     const type = buildSegments(byId('viewerTypeFilter'), TRACKED_OBJECT_TYPE_OPTIONS, toggleTrackedObjectTypeSelection, filtersChanged);
+    byId('viewerTypeFilter').append(byId('viewerOrbitFilter').querySelector('[value="SPACE_STATION"]'));
 
     const results = createTrackedResultsController({
         getRecords: () => scoped ? matches : all,
-        getSelectedNoradId, onSelect, isTagOption: isCatalogTagOption, tagLabel: formatCompanyLabel,
-        getScopedTags: () => ({ available: availableTags, selected: [...selectedTags] }),
-        onScopedTagChange(tag) {
-            selectedTags.clear();
-            if (tag) selectedTags.add(tag);
-            updateMatches();
-        },
+        getOpenContext: () => ({scoped: true, includeHistory: history.checked}),
+        includeObservatories: () => orbit.values.includes('ALL') && type.values.includes('ALL') && !selectedTags.size,
+        getSelectedNoradId, onSelect,
         onOpen(context) {
             scoped = Boolean(context.scoped);
             void load(context.includeHistory);
-        },
-        onHistoryChange(value) {
-            if (scoped) {
-                history.checked = value;
-                updateEligibility();
-            }
-            void load(value);
         }
     });
 
@@ -203,6 +193,8 @@ export function mountModelViewerCatalog({ onSelect, getSelectedNoradId }) {
     updateScope();
     void load();
     return {
+        results,
+        closeResults() { results.setOpen(false); },
         async find(id) {
             await load();
             const current = all.find(record => record.norad_id === id);

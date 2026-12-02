@@ -546,6 +546,7 @@
         @media (max-width: 900px) { .shell > .diagnostics { grid-column: 1; } }
     </style>
     <link rel="stylesheet" href="css/modelViewerCatalog.css">
+    <link rel="stylesheet" href="css/observatories.css">
     <script src="./js/dependencyBootstrap.js"></script>
 </head>
 <body>
@@ -577,6 +578,8 @@
             <section aria-labelledby="catalogBrowseHeading">
                 <h2 id="catalogBrowseHeading" class="catalog-browse-heading">Tracked Objects</h2>
                 <button id="openTrackedResults" class="tracked-results-open" type="button" aria-controls="trackedResultsDrawer" disabled>Browse catalog results</button>
+                <button id="backTrackedResults" class="tracked-results-open" type="button" hidden>Back to results</button>
+                <section id="trackedResultsDrawer" class="tracked-results-drawer" aria-labelledby="trackedResultsTitle" hidden></section>
             </section>
             <h2 id="modelDisplayHeading">Display Options</h2>
         </header>
@@ -670,7 +673,6 @@
         </div>
     </aside>
 </main>
-<section id="trackedResultsDrawer" class="tracked-results-drawer" aria-labelledby="trackedResultsTitle" hidden></section>
 
 <section id="comparisonStageHost" aria-label="Main spacecraft comparison view"></section>
 <div id="serviceCaption" hidden></div>
@@ -683,6 +685,7 @@
     import * as THREE from 'three';
     import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
     import { mountModelViewerCatalog } from './js/modelViewerCatalog.js';
+    import {mountObservatoryViewer} from './js/observatoryViewer.js';
     import { spaceStation } from './js/spaceStations.js';
     import { requestSelectedElements } from './js/selectedElements.js';
     import { isHistoricalTrackedRecord, isTrackedRecordPropagatable } from './js/trackedObjectCatalog.js';
@@ -892,6 +895,7 @@
         onSelect: record => openNorad(String(record.norad_id), record),
         getSelectedNoradId: () => state.selectedMember?.norad
     });
+    let observatoryViewer;
     const initialComparisonUrl = new URL(location.href);
     let singleEarthPreference = false;
     const comparison = !embedded && mountSpacecraftComparison(document.getElementById('viewerComparison'), {
@@ -1994,6 +1998,7 @@
 
     async function loadModel(entry, member = null, reload = false, togglePair = false) {
         if (!entry) return;
+        observatoryViewer?.modelChanged(entry.id);
         const params = new URLSearchParams(window.location.search);
         const norad = member?.norad || uniqueModelNorad(entry);
         const key = norad || 'model:'+entry.id;
@@ -2281,6 +2286,14 @@
             warnings: []
         });
         await loadModelManifest();
+        if (!embedded) observatoryViewer = mountObservatoryViewer({
+            loadModel:id=>loadSelectedModel(id), results:viewerCatalog.results,
+            clearModel:name=>{
+                state.loadingManager=null;clearCurrentModel();state.selectedEntry=state.selectedMember=null;
+                state.lastDiagnostics=null;clearServicePanel();updateSatelliteFacts(null,null,null);
+                dom.diagnosticsGrid.replaceChildren();setStatus('success','Comet',escapeHtml(name));
+            }
+        });
         document.getElementById('openTrackedResults').disabled = false;
         dom.catalogScope.disabled = false;
         const params = new URLSearchParams(window.location.search);

@@ -195,7 +195,7 @@ test('Amazon Leo aliases and Kuiper prototypes open their own facts, cameras and
   ]) {
     await page.getByRole('button',{name:'Browse catalog results'}).click();
     await drawer.getByRole('tab',{name:'All matches'}).click();
-    if (archive==='kuiper-protoflight') await drawer.getByLabel('Include history').check();
+    if (archive==='kuiper-protoflight') await page.locator('#viewerHistoryFilter').check();
     await drawer.getByRole('searchbox').fill(query);
     await drawer.locator('[data-norad-id="'+norad+'"]').click();
     await expect(page.locator('#wavefrontDownload')).toHaveAttribute('href','obj/exports/'+archive+'.zip');

@@ -1,0 +1,25 @@
+{
+  "telescopes": [
+    {"id":"hubble","name":"Hubble Space Telescope","aliases":"HST","frame":"earth","norad":20580,"target":"-48","launch":"1990-04-24","model":"leo/hubble.glb","source":"https://science.nasa.gov/mission/hubble/"},
+    {"id":"webb","norad":50463,"name":"James Webb Space Telescope","aliases":"JWST Webb","frame":"sun","target":"-170","launch":"2021-12-25","l2":["2022-01-24T19:00:00Z"],"source":"https://science.nasa.gov/mission/webb/orbit/"},
+    {"id":"gaia","norad":39479,"name":"Gaia","aliases":"ESA Gaia observatory","frame":"sun","target":"-139479","launch":"2013-12-19","l2":["2014-01-08","2025-03-28"],"scienceEnd":"2025-01-15","missionDate":"2020-06-01","source":"https://science.nasa.gov/mission/gaia/"},
+    {"id":"hipparcos","name":"Hipparcos","aliases":"High Precision Parallax Collecting Satellite","frame":"earth","norad":20169,"launch":"1989-08-08","scienceEnd":"1993-03-01","missionDate":"1991-03-09","model":"meo/ref-hipparcos-20169.glb","source":"https://science.nasa.gov/mission/hipparcos/"},
+    {"id":"euclid","norad":57209,"name":"Euclid","aliases":"ESA Euclid observatory","frame":"sun","target":"-680","launch":"2023-07-01","l2":["2023-07-28"],"source":"https://science.nasa.gov/mission/euclid/"},
+    {"id":"chandra","name":"Chandra X-ray Observatory","aliases":"CXO AXAF Advanced X-ray Astrophysics Facility","frame":"earth","norad":25867,"target":"-151","periodDays":2.65,"launch":"1999-07-23","source":"https://science.nasa.gov/mission/chandra/"},
+    {"id":"xmm-newton","name":"XMM-Newton","aliases":"X-ray Multi-Mirror Mission XMM Newton","frame":"earth","norad":25989,"target":"-125989","periodDays":2,"launch":"1999-12-10","source":"https://science.nasa.gov/mission/xmm-newton/"},
+    {"id":"fermi","name":"Fermi Gamma-ray Space Telescope","aliases":"GLAST FGRST Gamma-ray Large Area Space Telescope","frame":"earth","norad":33053,"launch":"2008-06-11","source":"https://science.nasa.gov/mission/fermi/"},
+    {"id":"kepler","norad":34380,"name":"Kepler / K2","aliases":"Kepler Space Telescope K2","frame":"sun","target":"-227","launch":"2009-03-07","scienceEnd":"2018-10-30","missionDate":"2017-06-01","source":"https://science.nasa.gov/mission/kepler/"},
+    {"id":"tess","name":"Transiting Exoplanet Survey Satellite","aliases":"TESS","frame":"earth","norad":43435,"target":"-95","periodDays":13.7,"launch":"2018-04-18","source":"https://science.nasa.gov/mission/tess/"},
+    {"id":"spitzer","norad":27871,"name":"Spitzer Space Telescope","aliases":"SIRTF Space Infrared Telescope Facility SST","frame":"sun","target":"-79","launch":"2003-08-25","scienceEnd":"2020-01-30","missionDate":"2017-06-01","source":"https://science.nasa.gov/mission/spitzer/"},
+    {"id":"wise","name":"WISE / NEOWISE","aliases":"Wide-field Infrared Survey Explorer NEOWISE","frame":"earth","norad":36119,"target":"-163","launch":"2009-12-14","scienceEnd":"2024-07-31","ended":"2024-11-02T00:49:00Z","missionDate":"2017-06-01","source":"https://science.nasa.gov/mission/neowise/"},
+    {"id":"spherex","name":"SPHEREx","aliases":"Spectro-Photometer for the History of the Universe Epoch of Reionization and Ices Explorer MIDEX 9","frame":"earth","norad":63182,"target":"-163182","launch":"2025-03-12","model":"leo/ref-spherex-63182.glb","source":"https://science.nasa.gov/mission/spherex/"},
+    {"id":"herschel","norad":34937,"name":"Herschel Space Observatory","aliases":"FIRST Far Infrared and Submillimetre Telescope","frame":"sun","target":"-486","launch":"2009-05-14","l2":["2009-07-17","2013-05-13"],"scienceEnd":"2013-04-29","missionDate":"2011-06-01","source":"https://www.jpl.nasa.gov/missions/herschel-space-observatory/"},
+    {"id":"planck","norad":34938,"name":"Planck","aliases":"COBRAS SAMBA","frame":"sun","target":"-489","launch":"2009-05-14","l2":["2009-07-03","2013-08-14"],"scienceEnd":"2013-10-03","missionDate":"2011-06-01","source":"https://science.nasa.gov/mission/planck/"}
+  ],
+  "comets": [
+    {"id":"1P","name":"1P/Halley"},
+    {"id":"2P","name":"2P/Encke"},
+    {"id":"67P","name":"67P/Churyumov–Gerasimenko"},
+    {"id":"C/1995 O1","name":"C/1995 O1 (Hale–Bopp)"}
+  ]
+}

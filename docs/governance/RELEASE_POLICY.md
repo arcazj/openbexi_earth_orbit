@@ -1,5 +1,7 @@
 # Release policy
 
+The 2.7.0 preview is a release candidate prepared on December 2, 2026. The latest published stable version is 2.6.1.
+
 `release/version.json` is authoritative for version, channel, publication state, scientific maturity and safety class. Generate browser metadata with `npm run version:sync`. Package/lock, API docs and flags must agree.
 
 Version **2.6.1** was released on November 26, 2026. The public stable channel retains its experimental, non-operational scientific classification. The official tag is `2.6.1`. The preceding stable release is tagged `2.6.0`, and `v2.6.0` identifies the earlier prerelease source. [GitHub release](https://github.com/arcazj/openbexi_earth_orbit/releases/tag/2.6.1) · [Publication scope](../../release/publication-v2.6.1.json) · [Prerelease source](https://github.com/arcazj/openbexi_earth_orbit/tree/v2.6.0)

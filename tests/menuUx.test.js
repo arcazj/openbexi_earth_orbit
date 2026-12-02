@@ -67,6 +67,7 @@ function run() {
   assert(html.includes('Views &amp; Time'), 'View section is renamed to Views & Time');
 
   const viewContent = indexOfOrFail(html, 'id="viewContent"', 'View content exists');
+  const gaiaToggle = indexOfOrFail(html, 'id="gaiaExplorerToggle"', 'Gaia explorer toggle exists');
   const solarSystemToggle = indexOfOrFail(html, 'id="solarSystemOverviewToggle"', 'Solar System toggle exists');
   const starsMilkyWayToggle = indexOfOrFail(html, 'id="starsMilkyWayToggle"', 'Stars & Milky Way toggle exists');
   const globeToggle = indexOfOrFail(html, 'id="view3DToggle"', 'Globe toggle exists');
@@ -81,12 +82,12 @@ function run() {
   const starAtmosphereToggle = indexOfOrFail(html, 'id="showStarAtmosphereToggle"', 'Atmosphere toggle exists');
   const starCatalogSummary = indexOfOrFail(html, 'id="starCatalogSummary"', 'bundled star catalog summary exists');
   assert(
-    viewContent < solarSystemToggle && solarSystemToggle < starsMilkyWayToggle && starsMilkyWayToggle < globeToggle &&
+    viewContent < gaiaToggle && gaiaToggle < solarSystemToggle && solarSystemToggle < starsMilkyWayToggle && starsMilkyWayToggle < globeToggle &&
       globeToggle < highDefToggle && highDefToggle < axesToggle && axesToggle < mercatorToggle &&
       mercatorToggle < dayNightToggle && dayNightToggle < solarOptions && solarOptions < starOptions && starOptions < raDecGridToggle &&
       raDecGridToggle < brightStarLabelsToggle && brightStarLabelsToggle < starAtmosphereToggle &&
       starAtmosphereToggle < starCatalogSummary,
-    'Views & Time menu order is Solar/Stars, Globe/HighDef/ECEF, Mercator/Day-Night, then mode sub-controls'
+    'Views & Time starts with Gaia, Solar System and Stars & Milky Way'
   );
   assert(!html.includes('Use the time slider at the top of the screen to control simulation speed.'), 'old Views & Time slider guidance is removed');
   assert(!html.includes('menu-time-warp-control'), 'Views & Time menu Time x slider is removed');
@@ -94,8 +95,8 @@ function run() {
   assert(!html.includes('menuTimeWarpVal'), 'menu Time x value is removed');
   assert(html.includes('class="view-checkbox-table"'), 'View menu uses a 3x3 checkbox table for alignment');
   assert(html.includes('aria-label="Views and time display controls"'), 'View checkbox table has an accessible group name');
-  assert((html.match(/class="view-checkbox-cell"/g) || []).length === 7, 'View checkbox table has seven visible checkbox cells');
-  assert((html.match(/class="view-checkbox-cell view-checkbox-empty"/g) || []).length === 2, 'View checkbox table has two empty cells to preserve the 3x3 layout');
+  assert((html.match(/class="view-checkbox-cell"/g) || []).length === 8, 'View checkbox table has eight visible checkbox cells');
+  assert((html.match(/class="view-checkbox-cell view-checkbox-empty"/g) || []).length === 1, 'One empty cell completes the 3x3 layout');
   assert(html.includes('<label><input type="checkbox" id="solarSystemOverviewToggle">Solar System</label>'), 'Solar System is unchecked by default');
   assert(html.includes('<label><input type="checkbox" id="starsMilkyWayToggle" checked>Stars &amp; Milky Way</label>'), 'Stars & Milky Way is checked by default');
   assert(html.includes('<label><input type="checkbox" id="view3DToggle" checked>Globe</label>'), 'Globe remains checked by default');
@@ -244,14 +245,14 @@ function run() {
   const objectFilter = indexOfOrFail(html, 'id="objectTypeFilter"', 'object filter exists');
   const companyFilter = indexOfOrFail(html, 'id="companyFilter"', 'tag filter exists');
   assert(
-    satelliteSelection < browse && browse < searchInput && searchInput < clearSearch && clearSearch < resetFilters &&
+    satelliteSelection < searchInput && searchInput < clearSearch && clearSearch < resetFilters &&
       resetFilters < satelliteShortcutRow && satelliteShortcutRow < starlinkShortcut &&
       starlinkShortcut < issShortcut && issShortcut < satelliteFilterPanel && satelliteFilterPanel < orbitFilter &&
       orbitFilter < objectFilter && objectFilter < companyFilter && companyFilter < html.indexOf('id="conjunctionAccordionSection"'),
     'search, Clear, Reset Filters, shortcuts, and filters appear inside Satellite Selection in the required order'
   );
   const catalogPanel = html.slice(indexOfOrFail(html, 'id="catalogPanel"', 'the catalog panel exists'));
-  assert(!catalogPanel.includes('id="openTrackedResults"'), 'the globe has one Browse control in the left menu');
+  assert(browse > companyFilter && catalogPanel.includes('id="openTrackedResults"'), 'Browse belongs to the right-hand catalog panel');
   const panelOrder = ['selectedSatelliteControls', 'yprSlidersRow', 'selectedModelViewer', 'selectedSatelliteDetailPanel', 'trackedRecordSummary'];
   let previous = -1;
   for (const id of panelOrder) {
@@ -372,7 +373,7 @@ function run() {
   assert(html.includes('id="openTrackedResults"'), 'tracked-object selection exposes the virtualized catalog browser');
   assert(!indexHtml.includes('id="trackedCoverageHud"'), 'the standalone tracked coverage panel is removed');
   assert(catalogPanel.includes('id="trackedCatalogCounts"'), 'the catalog panel contains the tracked record counts');
-  assert(indexHtml.includes('id="trackedResultsDrawer"') && trackedResultsController.includes('role="listbox"'), 'catalog results use a keyboard-navigable virtualized list');
+  assert(catalogPanel.includes('id="trackedResultsDrawer"') && trackedResultsController.includes('role="listbox"'), 'catalog results use a keyboard-navigable virtualized list');
   assert(indexHtml.includes('pickSatellitePoint') && indexHtml.includes('pickMercatorSatellite'), 'Globe and Mercator markers share the canonical selection path');
   assert(indexHtml.includes('function isDebrisFacetContext()'), 'debris facets remain available within any selected orbit scope');
   assert(css.includes('grid-template-columns: minmax(0, 1fr) auto auto'), 'search row styles search, Clear, and Reset Filters on one row');

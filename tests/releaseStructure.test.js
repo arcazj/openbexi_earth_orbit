@@ -155,14 +155,14 @@ function run() {
 
   assert(promptHistory.startsWith('# Prompt History'), 'PROMPT_History.md starts with Prompt History');
 
-  assert.strictEqual(release.version, '2.6.1');
-  assert.strictEqual(release.channel, 'stable');
-  assert.strictEqual(release.publicationState, 'released');
-  const publication = JSON.parse(read(`release/publication-v${release.version}.json`));
-  assert.equal(publication.tag, release.version);
-  assert.equal(publication.previousTag, '2.6.0');
-  assert.match(release.releasedAt, /^\d{4}-\d{2}-\d{2}$/);
-  assert.equal(release.releasedAt, publication.releasedAt);
+  assert.strictEqual(release.version, '2.7.0');
+  assert.strictEqual(release.channel, 'preview');
+  assert.strictEqual(release.publicationState, 'candidate');
+  assert.match(release.candidateAt, /^\d{4}-\d{2}-\d{2}$/);
+  assert.equal(release.releasedAt, null);
+  const previous = JSON.parse(read('release/publication-v2.6.1.json'));
+  assert.equal(previous.tag, '2.6.1');
+  assert.equal(previous.previousTag, '2.6.0');
   assert.strictEqual(release.maturity, 'experimental', 'scientific maturity remains experimental');
   assert.strictEqual(release.safetyClass, 'non-operational', 'release remains non-operational');
   assert.strictEqual(packageJson.version, release.version, 'package version matches release metadata');

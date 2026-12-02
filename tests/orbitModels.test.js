@@ -71,11 +71,16 @@ for (const orbit of ['leo', 'meo', 'geo']) {
 for (const family of Object.values(extensionFamilies)) {
   if (family.model) meshPaths(models.get(family.model)).forEach(file => assignedFiles.add(file));
 }
+for (const mission of read('data/ephemeris/observatories/catalog.json').telescopes) {
+  const asset = mission.model || 'telescopes/'+mission.id+'.glb';
+  meshPaths(models.get(asset)).forEach(file => assignedFiles.add(file));
+}
 assert.deepEqual(assignedFiles, physicalFiles, 'Every published mesh belongs to a catalog payload or a documented mission family');
 let records = 0;
 for (const chunk of [...tracked.chunks, ...tracked.history_chunks].filter(c => c.object_type === 'PAYLOAD')) {
+  // A change of orbital regime preserves the spacecraft's published model and NORAD identity.
   for (const record of read(chunk.path).records.filter(r => ['LEO', 'MEO', 'GEO'].includes(r.orbit_class) ||
-    catalogOrbitClasses[r.norad_id] === r.orbit_class)) {
+    catalogOrbitClasses[r.norad_id] === r.orbit_class || profiles.has(Number(r.norad_id)))) {
     const result = resolveSatelliteModel(record);
     assert(result.found && models.has(result.assetId), record.satellite_name);
     if (/^STARLINK\b/i.test(record.satellite_name)) {
@@ -327,7 +332,9 @@ for (const asset of ['leo/kuiper-production.glb','leo/ref-kuiper-58013.glb']) {
   assert.equal(mesh('OpenBEXIPreview')[0].extras.fitToMeshes, true);
   for (const norad_id of family.norad) assert.equal(pathFor(norad_id),'obj/'+asset);
 }
-const recentKuiper = {norad_id:'101486', satellite_name:'KUIPER-00714', object_type:'PAYLOAD', orbit_class:'LEO'};
+// An unassigned identifier exercises name matching separately from the explicit registry above.
+const recentKuiper = {norad_id:'999998', satellite_name:'KUIPER-00714', object_type:'PAYLOAD', orbit_class:'LEO'};
+assert(!profiles.has(Number(recentKuiper.norad_id)));
 assert.equal(resolveSatelliteModel(recentKuiper).assetId,'leo/kuiper-production.glb');
 assert.equal(resolveSatelliteModel({...recentKuiper,satellite_name:'AMAZON LEO-00714'}).assetId,'leo/kuiper-production.glb');
 for (const other of [{object_type:'DEBRIS'}, {orbit_class:'GEO'}, {satellite_name:'KUIPER-00714 R/B'}]) {

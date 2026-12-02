@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "releaseVersion": "2.6.1",
+  "releaseVersion": "2.7.0",
   "flags": [
     {
       "id": "experimental_conjunction_screening",
@@ -28,6 +28,7 @@
       "enabled": true,
       "enabledChannels": [
         "development",
+        "preview",
         "stable"
       ],
       "scope": "server",
@@ -47,6 +48,7 @@
       "enabled": true,
       "enabledChannels": [
         "development",
+        "preview",
         "stable"
       ],
       "scope": "browser",

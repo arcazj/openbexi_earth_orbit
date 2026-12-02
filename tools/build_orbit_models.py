@@ -20,7 +20,7 @@ if __package__:
     from .geo_fleet_geometry import fleet_spacecraft
     from .horizons_3e import engine_bell, gantry_plate, petal_frame
     from .intelsat_40e import spectrometer_enclosure
-    from .spacecraft_textures import blanket_maps, blue_solar_cells, four_string_laminate, horizons_solar_cells, pod_solar_cells, radiator_mosaic, reflector_composite
+    from .spacecraft_textures import blanket_maps, blue_solar_cells, four_string_laminate, horizons_solar_cells, observatory_foil, pod_solar_cells, radiator_mosaic, reflector_composite
 else:
     import beidou
     import communications_exteriors
@@ -38,12 +38,15 @@ else:
     from geo_fleet_geometry import fleet_spacecraft
     from horizons_3e import engine_bell, gantry_plate, petal_frame
     from intelsat_40e import spectrometer_enclosure
-    from spacecraft_textures import blanket_maps, blue_solar_cells, four_string_laminate, horizons_solar_cells, pod_solar_cells, radiator_mosaic, reflector_composite
+    from spacecraft_textures import blanket_maps, blue_solar_cells, four_string_laminate, horizons_solar_cells, observatory_foil, pod_solar_cells, radiator_mosaic, reflector_composite
 
 ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / "json/satellites"
 MANIFEST = ROOT / "json/display_satellite_models.json"
 WAVEFRONT_EXPORTS = {
+    "leo/hubble.glb": "telescope-hubble",
+    "meo/ref-hipparcos-20169.glb": "telescope-hipparcos",
+    "leo/ref-spherex-63182.glb": "telescope-spherex",
     **beidou.EXPORTS,
     **galileo.EXPORTS,
     **argos.EXPORTS,
@@ -60,6 +63,12 @@ WAVEFRONT_EXPORTS = {
 TAU = 2 * math.pi
 # Linear RGB, metallic and roughness factors for original schematic surfaces.
 SURFACES = {
+    "Observatory silver blanket": ([.86,.88,.90], .89, .38),
+    "Sunshield silicon coating": ([.70,.48,.58], .75, .44),
+    "Polished instrument alloy": ([.80,.82,.84], .84, .21),
+    "Webb gold mirror": ([1,.73,.31], .98, .095),
+    "Gold mirror": ([.94, .62, .18], .70, .16),
+    "Optical glass": ([.035, .12, .18], .55, .12),
     "Gravitas photovoltaic laminate": ([1,1,1], .15, .44),
     "Dark deck composite": ([.37,.42,.48], .20, .49),
     "Anodized baffle": ([.020,.025,.031], .48, .44),
@@ -256,6 +265,23 @@ def primitive(kind, sides=24):
             axis = ((3*i//sides)+.5)*TAU/3
             normal = unit((.36*math.cos(axis),.36*math.sin(axis),1))
             s.face([(0,0,-.35),a,b],[normal]*3)
+    elif kind in ("sunshield upper face", "sunshield lower face"):
+        outline = [(0,-.5),(.44,-.29),(.5,.17),(0,.5),(-.5,.17),(-.44,-.29)]
+        edge = [(x,y,.28 if i in (0,3) else .08) for i,(x,y) in enumerate(outline)]
+        for i, start in enumerate(edge):
+            end = edge[(i+1) % len(edge)]
+            ridge = ((start[0]+end[0])*.48, (start[1]+end[1])*.48, -.12)
+            for triangle in [[start,ridge,(0,0,-.45)], [ridge,end,(0,0,-.45)]]:
+                if kind == "sunshield lower face":
+                    triangle = [(x,y,z-.015) for x,y,z in reversed(triangle)]
+                s.face(triangle, uvs=[(x+.5,y+.5) for x,y,z in triangle])
+    elif kind == "open telescope cone":
+        bottom, top = ring(sides,.26,-.5), ring(sides,.5,.5)
+        for i in range(sides):
+            j = (i+1) % sides
+            face = [bottom[i],bottom[j],top[j],top[i]]
+            s.face(face)
+            s.face(face[::-1])
     elif kind == "delta":
         low = [(-.5,-.5,-.5),(.5,-.5,-.5),(0,.5,-.5)]
         high = [(x,y,.5) for x,y,z in low]
@@ -497,7 +523,9 @@ class Glb:
                     "Dark deck composite":reflector_composite}
             if name in maps:
                 pbr["baseColorTexture"] = self.texture(maps[name](),panel=True)
-            if name in ("Gold multilayer insulation", "Silver multilayer insulation", "Black multilayer insulation", "Charcoal thermal blanket", "Pewter thermal foil", "Reflector thermal foil"):
+            if name in ("Observatory silver blanket", "Sunshield silicon coating"):
+                pbr["baseColorTexture"] = self.texture(observatory_foil(), panel=True)
+            if name in ("Gold multilayer insulation", "Silver multilayer insulation", "Black multilayer insulation", "Charcoal thermal blanket", "Pewter thermal foil", "Reflector thermal foil", "Observatory silver blanket", "Sunshield silicon coating"):
                 normals, roughness = blanket_maps()
                 strength = {"Charcoal thermal blanket": .30, "Pewter thermal foil": .40}.get(name, .60)
                 material["normalTexture"] = {**self.texture(normals, panel=True), "scale":strength}
@@ -862,13 +890,22 @@ def mission_model(g, p, length, width, span):
                    (x*width,-length*.42,z*width),aim_z((0,1,0)))
         return
     if design=="telescope":
-        g.part("Optical telescope assembly","cylinder","Equipment panels",(width,width,length),sides=48)
-        g.part("Entrance aperture","cylinder","Graphite",(width*.91,width*.91,width*.025),(0,0,length*.505),sides=48)
-        g.part("Open aperture door","cylinder","Equipment panels",(width*.92,width*.92,.08),
-               (0,width*.61,length*.57),aim_z((0,-.83,.55)),sides=32)
-        for z in (-.38,-.22,.26):
-            g.part("Equipment collar","cylinder","Structural alloy",(width*1.04,width*1.04,length*.04),(0,0,z*length))
-        wings(g,2,width,span,length*.27,2)
+        for start,end,diameter in [(-.50,-.29,1),(-.29,-.09,.96),(-.09,.16,.80),(.16,.34,.80),(.34,.5,.80)]:
+            g.part("Silver thermal blanket","station hull","Observatory silver blanket",
+                   (width*diameter,width*diameter,length*(end-start)),(0,0,length*(start+end)/2),sides=64)
+            g.part("Blanket retaining band","cylinder","Polished instrument alloy",
+                   (width*(diameter+.012),width*(diameter+.012),length*.009),(0,0,length*start),sides=64)
+        g.part("Entrance aperture","cylinder","Anodized baffle",(width*.78,width*.78,.04),(0,0,length*.503),sides=64)
+        g.part("Open aperture door","cylinder","Polished instrument alloy",(width*.81,width*.81,.08),
+               (0,width*.54,length*.59),aim_z((0,-.91,.42)),sides=64)
+        wing=(span-width)*.47
+        turn=aim_z((0,-1,0))
+        for sign in (-1,1):
+            x=sign*(span/2-wing/2)
+            g.rod("Array drive",(sign*width*.44,0,0),(x,0,0),width*.06)
+            g.part("Solar wing frame","box","Structural alloy",(wing,length*.48,.08),(x,0,0),turn)
+            g.part("Blue solar cells","panel","Blue photovoltaic cells",(wing*.98,length*.47,.01),(x,-.046,0),turn)
+            g.part("Solar panel backing","panel","Indigo photovoltaic cells",(wing*.98,length*.47,.01),(x,.046,0),aim_z((0,1,0)))
         return
     if design=="capsule":
         g.part("Trunk","cylinder","Equipment panels",(width,width,length*.48),(0,0,-length*.23))
@@ -919,6 +956,12 @@ def mission_model(g, p, length, width, span):
 
 
 def model(profile):
+    if profile["name"] in ("HIPPARCOS", "SPHEREX (MIDEX 9)"):
+        if __package__:
+            from .observatory_models import mission_glb
+        else:
+            from observatory_models import mission_glb
+        return mission_glb("hipparcos" if profile["name"] == "HIPPARCOS" else "spherex")
     g = Glb(profile)
     shape = profile["meta"]["geometry"]
     length,width,span = (shape.get(key,1) for key in ("body_length_m","body_width_m","span_m"))

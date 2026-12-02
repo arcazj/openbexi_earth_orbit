@@ -32,11 +32,45 @@ export async function loadObjMtl(entry, manager, warnings, basePath = 'obj/') {
     return root;
 }
 
+// Broad illumination from the planet or sunshield gives polished surfaces
+// something to reflect while leaving the orbit scene's background visible.
+function telescopeReflection(earthOrbit) {
+    const width = 128, height = 64;
+    const pixels = new Float32Array(width * height * 4);
+    for (let y = 0; y < height; y++) {
+        const latitude = Math.PI * ((y + .5) / height - .5);
+        for (let x = 0; x < width; x++) {
+            const longitude = 2 * Math.PI * ((x + .5) / width - .5);
+            const light = Math.cos(latitude) * Math.cos(longitude - .7);
+            const reflected = Math.max(0, -.6 * Math.sin(latitude) + .35 * light);
+            const edge = Math.sin(latitude) + .3 * Math.cos(longitude + .45);
+            const band = (earthOrbit ? .7 : 1.3) * Math.exp(-9 * edge * edge);
+            const sun = 4 * Math.pow(Math.max(0, .9 * light + .42 * Math.sin(latitude)), 36);
+            const i = (y * width + x) * 4;
+            pixels[i] = .15 + band + sun + reflected * (earthOrbit ? .42 : .92);
+            pixels[i+1] = .15 + band + sun + reflected * (earthOrbit ? .65 : .81);
+            pixels[i+2] = .17 + band + sun + reflected * (earthOrbit ? 1 : .78);
+            pixels[i+3] = 1;
+        }
+    }
+    const map = new THREE.DataTexture(pixels, width, height, THREE.RGBAFormat, THREE.FloatType);
+    map.mapping = THREE.EquirectangularReflectionMapping;
+    map.needsUpdate = true;
+    return map;
+}
+
 export async function loadGlb(entry, manager, basePath = 'obj/') {
     const loader = new GLTFLoader(manager);
     loader.setPath(basePath);
     const gltf = await loader.loadAsync(entry.files.glb);
     const root = gltf.scene || gltf.scenes?.[0] || new THREE.Group();
+    const file = entry.files.glb;
+    if (file === 'leo/hubble.glb' || file === 'telescopes/webb.glb') {
+        const reflection = telescopeReflection(file === 'leo/hubble.glb');
+        root.traverse(mesh => {
+            if (mesh.material?.isMeshStandardMaterial) mesh.material.envMap = reflection;
+        });
+    }
     const { dimensionNote, visualReferences, referenceStatus, sources } = gltf.userData || {};
     if (typeof dimensionNote === 'string') root.userData.dimensionNote = dimensionNote;
     if (Array.isArray(visualReferences)) root.userData.visualReferences = visualReferences;

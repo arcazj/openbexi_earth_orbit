@@ -316,7 +316,7 @@ test('OMM selection and static catalog revisions refresh both timelines without 
   await bootTimelineFixture(page, state);
 
   const catalogPanel = page.locator('#catalogPanel');
-  const browse = page.locator('#satelliteSelectionContent').getByRole('button', { name: 'Browse catalog results' });
+  const browse = page.locator('#catalogPanel').getByRole('button', { name: 'Browse catalog results' });
   const recordSummary = catalogPanel.locator('#trackedRecordSummary');
   await expect(browse).toBeVisible();
   await expect(recordSummary).toHaveJSProperty('open', false);

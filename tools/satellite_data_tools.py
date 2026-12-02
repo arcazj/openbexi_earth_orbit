@@ -540,6 +540,18 @@ def _rotate_artifact_backups(path: Path, *, keep: int = BACKUP_RETENTION_PER_ART
             stale_path.unlink()
 
 
+def _replace_file(source: Path, destination: Path) -> None:
+    # A Windows reader or antivirus scanner can briefly deny the atomic rename.
+    for attempt in range(6):
+        try:
+            os.replace(source, destination)
+            return
+        except PermissionError as exc:
+            if getattr(exc, "winerror", None) not in (5, 32, 33) or attempt == 5:
+                raise
+            time.sleep(0.025 * 2 ** attempt)
+
+
 def atomic_write_text(path: Path, text: str, *, dry_run: bool = False, backup: bool = True,
                       durable: bool = False) -> None:
     if dry_run:
@@ -555,7 +567,7 @@ def atomic_write_text(path: Path, text: str, *, dry_run: bool = False, backup: b
             if durable:
                 handle.flush()
                 os.fsync(handle.fileno())
-        os.replace(temp_path, path)
+        _replace_file(temp_path, path)
         if backup:
             try:
                 _rotate_artifact_backups(path)
@@ -621,7 +633,7 @@ def _restore_bytes_snapshot(
         try:
             with os.fdopen(fd, "wb") as handle:
                 handle.write(original_bytes)
-            os.replace(temp_path, path)
+            _replace_file(temp_path, path)
         finally:
             with contextlib.suppress(FileNotFoundError):
                 temp_path.unlink()

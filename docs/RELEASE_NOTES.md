@@ -1,5 +1,14 @@
 # Release notes
 
+## v2.7.0 — December 2, 2026 release candidate
+
+- The default globe opens on Earth's sunlit hemisphere. Shared object views keep their own framing.
+- Browse satellites, space stations, telescopes, and comets in the right-hand Catalog panel. Search the list and switch among **All matches**, **On map**, and **Position unavailable** at the selected UTC.
+- Follow any of 15 space telescopes or four comet shortcuts in its Earth, Lagrange-point, or heliocentric orbit. Inspect the telescope models and download their OBJ packages. Hubble has reflective thermal blankets and blue solar arrays. Webb has gold mirror segments and layered sunshield coatings.
+- Explore the reference sky while the Gaia archive is busy. The HTTP 429 warning pulses for ten seconds, supports reduced motion, and respects the archive's retry time across panel close and reopen.
+- The model registry includes 112 additional payloads from the bundled catalogue. A spacecraft keeps its assigned model when its orbit classification changes.
+- Catalogue updates retry brief Windows file locks while atomically saving provider request history.
+
 ## v2.6.1 — November 26, 2026
 
 - Inspect revised spacecraft exteriors and download their textured Wavefront models. The flight inventories link NORAD IDs to the corresponding model and explain which dimensions or hardware positions are estimates. [SES](SES_MODEL_REVIEW.md) · [Galileo](GALILEO_MODEL_REVIEW.md) · [Argos and Kinéis](ARGOS_MODEL_REVIEW.md) · [Amazon Leo / Kuiper](KUIPER_MODEL_REVIEW.md)

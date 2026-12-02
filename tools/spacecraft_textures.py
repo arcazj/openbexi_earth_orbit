@@ -17,6 +17,20 @@ def rgb_png(size, pixels):
 
 
 @lru_cache(maxsize=1)
+def observatory_foil(specular=False):
+    """Tileable blanket overlaps. Fine creases come from the separate normal map."""
+    size = 256
+    pixels = bytearray()
+    for y in range(size):
+        for x in range(size):
+            seam = (x + (y // 128) * 32) % 64 < 2 or y % 128 < 2
+            grain = 3 * math.sin(x * math.tau / 8 + math.sin(y * math.tau / 32))
+            value = round((145 if seam else 224) + grain) if specular else round((185 if seam else 244) + grain)
+            pixels.extend((value, value, value))
+    return rgb_png(size, pixels)
+
+
+@lru_cache(maxsize=1)
 def station_solar_blanket():
     size = 256
     pixels = bytearray()

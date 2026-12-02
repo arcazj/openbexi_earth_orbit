@@ -18,12 +18,11 @@ COPY --from=build /app/dist/ /usr/share/nginx/html/
 WORKDIR /app
 COPY server.py /app/server.py
 COPY services /app/services
-COPY data/health /app/data/health
 COPY tools /app/tools
 COPY release/version.json /app/release/version.json
 COPY --from=build /app/dist/docs/catalog-api.openapi.json /app/docs/catalog-api.openapi.json
 COPY --from=build /app/dist/json/ /app/json/
-RUN ln -s /usr/share/nginx/html/obj /app/obj
+RUN ln -s /usr/share/nginx/html/obj /app/obj && ln -s /usr/share/nginx/html/data /app/data
 COPY json/satcat.csv json/satcat.meta.json /app/json/
 COPY deploy/cloud-run/start.sh /app/start.sh
 CMD ["/bin/sh", "/app/start.sh"]

@@ -1,18 +1,13 @@
 import {
     prepareTrackedResults,
     TRACKED_RESULT_MODE,
-    TRACKED_RESULT_SORT,
     trackedResultWindow
 } from './trackedResultsView.js';
-import { isCatalogResultEligible, trackedObjectTags, trackedTagOptions } from './trackedObjectCatalog.js';
+import { isCatalogResultEligible } from './trackedObjectCatalog.js';
 
 const DEFAULT_ROW_HEIGHT = 46;
 const RESULT_OVERSCAN = 5;
 const validModes = new Set(Object.values(TRACKED_RESULT_MODE));
-const columnLabels = {
-    name: 'Name', norad: 'NORAD', type: 'Type', owner: 'Owner',
-    orbit: 'Orbit', rcs: 'RCS m²', availability: 'Availability'
-};
 const DRAWER_MARKUP = `
     <header class="tracked-results-header">
         <div>
@@ -21,13 +16,8 @@ const DRAWER_MARKUP = `
         </div>
         <button id="closeTrackedResults" type="button" class="tracked-results-close" aria-label="Close catalog results" title="Close catalog results">&times;</button>
     </header>
-    <div class="tracked-results-tag">
-        <label for="trackedResultsTag">Catalog tag</label>
-        <select id="trackedResultsTag"><option value="">All tags</option></select>
-        <label><input id="trackedResultsHistory" type="checkbox"> Include history</label>
-    </div>
     <div class="tracked-results-search">
-        <label for="trackedResultsSearch">Filter results</label>
+        <label for="trackedResultsSearch">Search</label>
         <input id="trackedResultsSearch" type="search" placeholder="Name, NORAD ID, owner…" aria-controls="trackedResultsViewport" autocomplete="off">
         <button id="clearTrackedResultsSearch" type="button" class="search-clear-button" aria-label="Clear results filter" disabled>Clear</button>
     </div>
@@ -36,25 +26,16 @@ const DRAWER_MARKUP = `
         <button type="button" role="tab" data-result-mode="POSITIONED" aria-selected="true">On map</button>
         <button type="button" role="tab" data-result-mode="UNAVAILABLE" aria-selected="false" tabindex="-1">Position unavailable</button>
     </div>
-    <div id="trackedResultsColumns" class="tracked-results-columns">
-        ${Object.entries(columnLabels).map(([key, label]) =>
-            `<button type="button" data-result-sort="${key}">${label}</button>`).join('')}
-    </div>
     <div id="trackedResultsViewport" class="tracked-results-viewport" role="listbox" aria-label="Tracked-object catalog results" tabindex="0">
         <div id="trackedResultsSpacer" class="tracked-results-spacer" aria-hidden="true"></div>
         <div id="trackedResultsRows" class="tracked-results-rows"></div>
     </div>
-    <div id="trackedResultsEmpty" class="empty-state" hidden>No results in this availability view.</div>`;
+    <div id="trackedResultsEmpty" class="empty-state" hidden>No results in this availability view.</div>
+    <button id="observatoryLookup" type="button" hidden>Look up designation at JPL</button>`;
 
 function formatResultType(value) {
     return String(value || 'UNKNOWN').replaceAll('_', ' ').toLowerCase()
         .replace(/\b\w/g, character => character.toUpperCase());
-}
-
-function formatResultRcs(value) {
-    if (!Number.isFinite(value)) return 'Not reported';
-    if (value < 0.001) return value.toExponential(2);
-    return value.toLocaleString(undefined, { maximumFractionDigits: 3 });
 }
 
 function resolveElements(root) {
@@ -62,13 +43,11 @@ function resolveElements(root) {
     return Object.freeze({
         openButton: byId('openTrackedResults'),
         drawer: byId('trackedResultsDrawer'),
+        back: byId('backTrackedResults'),
         closeButton: byId('closeTrackedResults'),
         search: byId('trackedResultsSearch'),
-        tag: byId('trackedResultsTag'),
-        history: byId('trackedResultsHistory'),
         clearSearch: byId('clearTrackedResultsSearch'),
         tabs: byId('trackedResultsTabs'),
-        columns: byId('trackedResultsColumns'),
         viewport: byId('trackedResultsViewport'),
         spacer: byId('trackedResultsSpacer'),
         rows: byId('trackedResultsRows'),
@@ -98,12 +77,13 @@ export function createTrackedResultsController(options = {}) {
     let sourceRecords = [];
     let scoped = false;
     let opener;
+    let includeHistory = false;
+    let astronomy;
+    let savedList;
     let taggedRecords = [];
     let sortedRows = [];
     let preparedRows = [];
     let mode = TRACKED_RESULT_MODE.POSITIONED;
-    let sortKey = TRACKED_RESULT_SORT.NAME;
-    let sortDirection = 'asc';
     let activeIndex = -1;
     let catalogState = 'idle';
 
@@ -119,7 +99,7 @@ export function createTrackedResultsController(options = {}) {
             scrollTop: elements.viewport.scrollTop,
             viewportHeight: elements.viewport.clientHeight || 300,
             rowHeight,
-            overscan: RESULT_OVERSCAN
+            overscan: astronomy?.category ? 16 : RESULT_OVERSCAN
         });
         elements.spacer.style.height = `${view.totalHeight}px`;
         elements.rows.style.transform = `translateY(${view.start * view.rowHeight}px)`;
@@ -133,6 +113,7 @@ export function createTrackedResultsController(options = {}) {
             button.tabIndex = -1;
             button.dataset.resultIndex = String(index);
             button.dataset.noradId = row.norad;
+            if (row.record.observatory) button.dataset.object = row.record.observatory.id;
             button.setAttribute('role', 'option');
             button.setAttribute('aria-posinset', String(index + 1));
             button.setAttribute('aria-setsize', String(preparedRows.length));
@@ -140,18 +121,10 @@ export function createTrackedResultsController(options = {}) {
                 selectedNoradId !== null && selectedNoradId !== undefined && String(selectedNoradId) === row.norad
             ));
             if (index === activeIndex) button.classList.add('is-active');
-            [
-                row.name,
-                row.norad,
-                formatResultType(row.type),
-                row.owner,
-                row.orbit,
-                formatResultRcs(row.rcs),
-                row.availability
-            ].forEach((value, valueIndex) => {
+            const subtitle = row.summary || [row.norad && 'NORAD ' + row.norad, formatResultType(row.type)].filter(Boolean).join(' · ');
+            [row.name, row.positioned ? subtitle : subtitle + ' · Position unavailable'].forEach(value => {
                 const span = documentRef.createElement('span');
                 span.textContent = value;
-                if (valueIndex === 6) span.dataset.availability = row.positioned ? 'positioned' : 'unavailable';
                 button.appendChild(span);
             });
             return button;
@@ -170,36 +143,14 @@ export function createTrackedResultsController(options = {}) {
             return;
         }
         sourceRecords = Array.isArray(records) ? records : [];
-        if (elements.tag) {
-            const sidebar = scoped && options.getScopedTags?.();
-            if (sidebar?.includeHistory !== undefined) setHistory(sidebar.includeHistory);
-            const tags = sidebar ? sidebar.available : trackedTagOptions(sourceRecords, options.isTagOption);
-            const selected = sidebar ? sidebar.selected : [elements.tag.value].filter(tag => tags.includes(tag));
-            const label = options.tagLabel ?? (tag => tag);
-            elements.tag.replaceChildren(new Option('All tags', ''), ...tags.map(tag => new Option(label(tag), tag)));
-            if (selected.length > 1) {
-                const summary = new Option(selected.map(label).join(' + '));
-                summary.disabled = true;
-                elements.tag.add(summary);
-                summary.selected = true;
-            } else {
-                elements.tag.value = selected[0] ?? '';
-            }
-        }
         applyTag();
     }
 
     function applyTag() {
-        // Scoped rows already match the sidebar tags.
-        const tag = scoped && options.getScopedTags ? '' : elements.tag?.value;
-        taggedRecords = sourceRecords.filter(record =>
-            isCatalogResultEligible(record, elements.history?.checked) &&
-            (!tag || trackedObjectTags(record).includes(tag)));
-        sortRows();
-    }
-
-    function sortRows() {
-        sortedRows = prepareTrackedResults(taggedRecords, { mode, sortKey, direction: sortDirection });
+        const history = options.getOpenContext?.().includeHistory ?? includeHistory;
+        taggedRecords = astronomy?.category ? [] : sourceRecords.filter(record => isCatalogResultEligible(record, history));
+        if (astronomy) taggedRecords = astronomy.records(taggedRecords, options.includeObservatories?.());
+        sortedRows = prepareTrackedResults(taggedRecords, {utc: astronomy && new Date(astronomy.seconds() * 1000)});
         filterRows();
     }
 
@@ -212,6 +163,7 @@ export function createTrackedResultsController(options = {}) {
                 : partial ? `${count} · Full catalog unavailable` : count;
         }
         if (elements.empty) elements.empty.hidden = preparedRows.length > 0 || loading;
+        astronomy?.update(preparedRows.length, taggedRecords.length, elements.search?.value || '');
     }
 
     function setCatalogState(state) {
@@ -224,7 +176,9 @@ export function createTrackedResultsController(options = {}) {
     function filterRows() {
         const query = (elements.search?.value || '').trim().toLowerCase();
         const terms = query.split(/\s+/);
-        preparedRows = query ? sortedRows.filter(row => terms.every(term => row.searchText.includes(term))) : sortedRows;
+        preparedRows = sortedRows.filter(row =>
+            (mode === TRACKED_RESULT_MODE.ALL || row.positioned === (mode === TRACKED_RESULT_MODE.POSITIONED)) &&
+            (!query || terms.every(term => row.searchText.includes(term))));
         activeIndex = Math.min(activeIndex, preparedRows.length - 1);
         updateCount();
         if (elements.clearSearch) elements.clearSearch.disabled = !elements.search.value;
@@ -245,38 +199,36 @@ export function createTrackedResultsController(options = {}) {
         filterRows();
     }
 
-    function setHistory(include) {
-        if (!elements.history || elements.history.checked === include) return;
-        elements.history.checked = include;
-        if (include && mode === TRACKED_RESULT_MODE.POSITIONED) setMode(TRACKED_RESULT_MODE.ALL);
-    }
-
     function setOpen(open, context = {}) {
         if (!elements.drawer) return;
+        if (open && !context.resume && !context.featured) astronomy?.leaveDetails?.();
+        if (open && elements.back) elements.back.hidden = true;
         const continuing = open && scoped && context.scoped && isOpen() && !context.reset;
-        const historyChanged = Boolean(context.includeHistory) !== Boolean(elements.history?.checked);
+        const historyChanged = Boolean(context.includeHistory) !== includeHistory;
         elements.drawer.hidden = !open;
         elements.openButton?.setAttribute('aria-expanded', String(open));
         if (open) {
             const scopeChanged = scoped !== Boolean(context.scoped);
             scoped = Boolean(context.scoped);
-            opener = context.trigger ?? elements.openButton;
-            if (!continuing) {
-                if (elements.tag && !scoped) elements.tag.value = '';
+            if (!context.resume) opener = context.trigger ?? elements.openButton;
+            if (!continuing && !context.resume) {
                 if (elements.search) elements.search.value = '';
-                setMode(context.includeHistory ? TRACKED_RESULT_MODE.ALL : TRACKED_RESULT_MODE.POSITIONED);
+                setMode(astronomy?.category || context.includeHistory ? TRACKED_RESULT_MODE.ALL : TRACKED_RESULT_MODE.POSITIONED);
             }
-            setHistory(Boolean(context.includeHistory));
+            includeHistory = Boolean(context.includeHistory);
+            if (context.resume) setMode(context.mode);
+            else if (historyChanged && includeHistory && mode === TRACKED_RESULT_MODE.POSITIONED) setMode(TRACKED_RESULT_MODE.ALL);
             if (elements.search && context.query !== undefined) elements.search.value = context.query;
-            options.onOpen?.(context);
+            if (!astronomy?.category) options.onOpen?.(context);
+            astronomy?.load();
             const records = getRecords();
-            if (records !== sourceRecords || scopeChanged) refresh(records, scopeChanged);
+            if (records !== sourceRecords || scopeChanged || context.featured || context.resume) refresh(records, true);
             else if (continuing && !historyChanged) onQueryChange();
             else applyTag();
             const focusTarget = elements.viewport && !elements.viewport.hidden
                 ? elements.viewport
                 : tabs.find(tab => tab.dataset.resultMode === mode) ?? elements.closeButton;
-            if (!context.keepFocus) focusTarget?.focus({ preventScroll: true });
+            if (!context.keepFocus) (context.featured ? elements.search : focusTarget)?.focus({ preventScroll: true });
         } else {
             opener?.focus({ preventScroll: true });
         }
@@ -290,8 +242,24 @@ export function createTrackedResultsController(options = {}) {
         const row = preparedRows[index];
         if (!row) return;
         activeIndex = index;
-        onSelect(row.record);
+        showDetails(row.record);
+    }
+
+    function showDetails(record, date, view) {
+        savedList = {scroll:elements.viewport.scrollTop, index:activeIndex, query:elements.search?.value || '', mode, scoped, includeHistory};
         setOpen(false);
+        if (elements.back) elements.back.hidden = false;
+        if (record.observatory) return astronomy.select(record.observatory, date, view);
+        return onSelect(record);
+    }
+
+    function restore() {
+        if (!savedList) return;
+        astronomy?.leaveDetails?.();
+        setOpen(true, {...savedList, resume:true});
+        activeIndex = savedList.index;
+        elements.viewport.scrollTop = savedList.scroll;
+        renderWindow();
     }
 
     function handleViewportKeydown(event) {
@@ -330,56 +298,19 @@ export function createTrackedResultsController(options = {}) {
         activeIndex = -1;
     }
 
-    function selectSort(button) {
-        const nextKey = button?.dataset?.resultSort;
-        if (!Object.hasOwn(columnLabels, nextKey)) return;
-        sortDirection = sortKey === nextKey && sortDirection === 'asc' ? 'desc' : 'asc';
-        sortKey = nextKey;
-        updateSortHeaders();
-        sortRows();
-    }
-
-    function updateSortHeaders() {
-        elements.columns?.querySelectorAll('[data-result-sort]').forEach(column => {
-            const label = column.textContent.trim();
-            if (column.dataset.resultSort === sortKey) {
-                const direction = sortDirection === 'asc' ? 'ascending' : 'descending';
-                column.dataset.sortDirection = direction;
-                column.setAttribute('aria-label', `Sort by ${label}, ${direction}`);
-            } else {
-                delete column.dataset.sortDirection;
-                column.setAttribute('aria-label', `Sort by ${label}`);
-            }
-        });
-    }
-
-    updateSortHeaders();
     elements.openButton?.setAttribute('aria-controls', elements.drawer?.id || 'trackedResultsDrawer');
     elements.openButton?.setAttribute('aria-expanded', 'false');
-    listen(elements.openButton, 'click', () => setOpen(true, options.getOpenContext?.()));
+    listen(elements.openButton, 'click', () => setOpen(true, {...options.getOpenContext?.(), browse: true}));
     listen(elements.closeButton, 'click', () => setOpen(false));
+    listen(elements.back, 'click', restore);
     listen(elements.search, 'input', onQueryChange);
-    function updateFilteredRows() {
-        activeIndex = -1;
-        elements.viewport.scrollTop = 0;
-        if (scoped) refresh(getRecords(), true);
-        else applyTag();
-    }
-    listen(elements.history, 'change', () => {
-        if (elements.history.checked && mode === TRACKED_RESULT_MODE.POSITIONED) setMode(TRACKED_RESULT_MODE.ALL);
-        options.onHistoryChange?.(elements.history.checked);
-        updateFilteredRows();
-    });
-    listen(elements.tag, 'change', () => {
-        if (scoped) options.onScopedTagChange?.(elements.tag.value);
-        updateFilteredRows();
-    });
     listen(elements.clearSearch, 'click', () => {
         elements.search.value = '';
         onQueryChange();
         elements.search.focus();
     });
     listen(elements.search, 'keydown', event => {
+        if (event.key === 'Enter' && preparedRows.length) { event.preventDefault(); selectAt(0); return; }
         if (event.key === 'ArrowDown' && preparedRows.length) {
             elements.viewport.focus();
             handleViewportKeydown(event);
@@ -389,7 +320,7 @@ export function createTrackedResultsController(options = {}) {
         const button = event.target?.closest?.('[data-result-mode]');
         if (!button) return;
         setMode(button.dataset.resultMode);
-        sortRows();
+        filterRows();
     });
     listen(elements.tabs, 'keydown', event => {
         if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
@@ -404,11 +335,7 @@ export function createTrackedResultsController(options = {}) {
         tabs[nextIndex].focus();
         tabs[nextIndex].click();
     });
-    listen(elements.columns, 'click', event => selectSort(event.target?.closest?.('[data-result-sort]')));
-    listen(elements.viewport, 'scroll', () => {
-        elements.columns?.style.setProperty('--tracked-results-scroll-x', `${elements.viewport.scrollLeft}px`);
-        renderWindow();
-    }, { passive: true });
+    listen(elements.viewport, 'scroll', renderWindow, { passive: true });
     listen(elements.viewport, 'keydown', handleViewportKeydown);
     listen(elements.drawer, 'keydown', event => {
         if (event.key !== 'Escape') return;
@@ -429,6 +356,10 @@ export function createTrackedResultsController(options = {}) {
             removers.splice(0).forEach(remove => remove());
         },
         isOpen,
+        restore,
+        attachAstronomy(provider) { astronomy = provider; },
+        openObservatory(item, date, view) { return showDetails({observatory:item}, date, view); },
+        updateAvailability() { if (isOpen()) applyTag(); },
         refresh,
         setCatalogState,
         setOpen
