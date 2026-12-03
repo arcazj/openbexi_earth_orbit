@@ -84,8 +84,8 @@ jobs:
       - name: Install Chromium
         run: npx playwright install --with-deps chromium
 
-      - name: Browser smoke test
-        run: npm run test:browser
+      - name: Chromium browser tests
+        run: npm run test:browser -- --project=chromium
 
       - name: Dependency audit
         run: npm run audit:dependencies

@@ -50,7 +50,7 @@ function run() {
   const menuHtml = fs.readFileSync('js/SatelliteMenuLoader.js', 'utf8');
   const loader = fs.readFileSync('js/solarSystemOverviewLoader.js', 'utf8');
   const standalone = fs.readFileSync('js/solarSystemStandalone.js', 'utf8');
-  const readme = fs.readFileSync('README.md', 'utf8');
+  const guide = fs.readFileSync('docs/USER_GUIDE.md', 'utf8');
   const integration = fs.readFileSync('docs/TESTING.md', 'utf8');
 
   assert(html.includes('<title>OpenBEXI Solar System Overview</title>'), 'SolarSystemOverview.html has the expected title');
@@ -198,12 +198,12 @@ function run() {
   assert.strictEqual(release.version, '2.7.0', 'Solar System remains available in Version 2.7.0');
 
   assert(
-    readme.includes('bounded JPL-derived Solar System ephemeris'),
-    'README lists the current bounded Solar System ephemeris feature'
+    guide.includes('bounded JPL-derived Solar System ephemeris'),
+    'User guide lists the current bounded Solar System ephemeris feature'
   );
   assert(
-    readme.includes('[Solar System Ephemeris](docs/science/SOLAR_SYSTEM.md)'),
-    'README links the Solar System ephemeris documentation'
+    guide.includes('[Solar System Ephemeris](science/SOLAR_SYSTEM.md)'),
+    'User guide links the Solar System ephemeris documentation'
   );
   assert(integration.includes('Solar System precise/educational modes'), 'integration plan documents standalone Solar System Overview checks');
   assert(integration.includes('bounded playback'), 'integration plan documents integrated Solar System Overview checks');

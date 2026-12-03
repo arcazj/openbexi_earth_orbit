@@ -1,6 +1,6 @@
 # Release notes
 
-## v2.7.0 — December 2, 2026 release candidate
+## v2.7.0 — December 2, 2026
 
 - The default globe opens on Earth's sunlit hemisphere. Shared object views keep their own framing.
 - Browse satellites, space stations, telescopes, and comets in the right-hand Catalog panel. Search the list and switch among **All matches**, **On map**, and **Position unavailable** at the selected UTC.
@@ -8,6 +8,8 @@
 - Explore the reference sky while the Gaia archive is busy. The HTTP 429 warning pulses for ten seconds, supports reduced motion, and respects the archive's retry time across panel close and reopen.
 - The model registry includes 112 additional payloads from the bundled catalogue. A spacecraft keeps its assigned model when its orbit classification changes.
 - Catalogue updates retry brief Windows file locks while atomically saving provider request history.
+
+The ZIP and TAR.GZ contain the static app. The tagged source includes the Python server for live catalog updates. [Downloads and checksums](https://github.com/arcazj/openbexi_earth_orbit/releases/tag/v2.7.0) · [Tagged source](https://github.com/arcazj/openbexi_earth_orbit/tree/v2.7.0)
 
 ## v2.6.1 — November 26, 2026
 

@@ -118,7 +118,7 @@ body.pair-full-active > canvas { visibility: hidden; }
     }
     .map-pair-active #catalogPanel { position: fixed; left: 8px; right: 8px; top: auto;
         bottom: calc(var(--data-status-height,0px) + 7px); width: auto; height: var(--comparison-panel-height); max-height: none; }
-    .map-pair-active #catalogPanel > :not(#selectedComparison) { display: none; }
+    .map-pair-active #catalogPanel > :not(#selectedComparison, #openTrackedResults, #backTrackedResults, #trackedResultsDrawer) { display: none; }
     .map-pair-active #selectedComparison { border: 0; margin: 0; padding: 0; }
     .pair-camera-toolbar { gap: .3rem; padding: .35rem; }
     .pair-main-presets { width: 100%; }

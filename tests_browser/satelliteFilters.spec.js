@@ -2634,7 +2634,10 @@ test('the right-hand comparison follows the primary selection and the main simul
   const main=page.getByRole('region',{name:'Main spacecraft comparison view'});
   await expect(main.locator('canvas')).toBeVisible();
   await expect(page.locator('#controlsContainer')).toBeInViewport();
-  await expect(page.locator('#catalogPanel').getByRole('button', {name:'Browse catalog results'})).toBeVisible();
+  const browse = page.locator('#catalogPanel').getByRole('button', {name:'Browse catalog results'});
+  await browse.click();
+  await page.getByRole('button', {name:'Close catalog results'}).click();
+  await expect(panel).toBeVisible();
   await expect.poll(() => main.evaluate(stage => {
     const menu = document.getElementById('controlsContainer').getBoundingClientRect();
     const view = stage.getBoundingClientRect();

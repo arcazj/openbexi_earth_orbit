@@ -3,6 +3,9 @@ import { APP_VERSION } from '../js/releaseVersion.js';
 
 test('Kuiper flight inventory opens from packaged Help with its tables, image and model links', async ({page}) => {
     await page.goto('/markdown_viewer.html?source=README.md');
+    const guide = page.getByRole('link', {name: 'User guide', exact: true});
+    await page.goto(await guide.getAttribute('href'));
+    await expect(page.locator('#rawDocumentLink')).toHaveAttribute('href', 'docs/USER_GUIDE.md');
     const report = page.getByRole('link', {name:'Kuiper flight inventory', exact:true});
     const link = new URL(await report.getAttribute('href'));
     expect(link.origin).toBe(new URL(page.url()).origin);

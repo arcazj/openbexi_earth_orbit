@@ -3,7 +3,9 @@ import fs from 'fs';
 
 function run() {
   const serverPy = fs.readFileSync('server.py', 'utf8');
-  const readme = fs.readFileSync('README.md', 'utf8') + fs.readFileSync('docs/engineering/DATA_MAINTENANCE.md', 'utf8');
+  const readme = fs.readFileSync('README.md', 'utf8');
+  const guide = fs.readFileSync('docs/USER_GUIDE.md', 'utf8');
+  const maintenance = fs.readFileSync('docs/engineering/DATA_MAINTENANCE.md', 'utf8');
   const integration = fs.readFileSync('docs/TESTING.md', 'utf8');
   const markdownViewer = fs.readFileSync('markdown_viewer.html', 'utf8');
   const swagger = fs.readFileSync('docs/SWAGGER.md', 'utf8');
@@ -45,7 +47,7 @@ function run() {
     '--reconciliation-interval-hours'
   ]) {
     assert(serverPy.includes(intervalFlag), `server.py exposes ${intervalFlag}`);
-    assert(readme.includes(intervalFlag), `README documents ${intervalFlag}`);
+    assert(maintenance.includes(intervalFlag), `Data maintenance documents ${intervalFlag}`);
   }
   assert(serverPy.includes('maybe_update_satellite_data'), 'server.py imports the data tool function directly');
   assert(serverPy.includes('"data_revision": _composite_data_revision('), 'server.py exposes a deterministic composite data revision');
@@ -68,23 +70,23 @@ function run() {
     assert(fs.readFileSync(iconPath, 'utf8').includes('<svg'), `${iconPath} is an SVG icon`);
   });
   [
-    ['## API', 'README includes the compact API section'],
-    ['py server.py --host 127.0.0.1 --port 8000', 'README documents Python server startup'],
-    ['[Static Swagger UI](swagger.html)', 'README links the static Swagger UI'],
-    ['[API reference](docs/SWAGGER.md)', 'README links the static API reference'],
-    ['markdown_viewer.html?source=docs/SWAGGER.md&title=Swagger%20API', 'README links the rendered API reference'],
-    ['/api/gp', 'README documents the primary GP API'],
-    ['/api/gp-metadata', 'README documents GP metadata'],
-    ['/api/launches', 'README documents launch events'],
-    ['/api/data-update-status', 'README documents data health'],
-    ['/api/display-satellite-models', 'README documents the model manifest'],
-    ['Deprecated numeric/Alpha-5 TLE compatibility subset; not complete six-digit coverage', 'README labels the TLE API as deprecated and reduced coverage'],
-    ['tools/satellite_data_tools.py', 'README documents the Python data tool'],
-    ['--update-data-on-schedule', 'README documents the scheduled update compatibility flag']
-    ,['npm run serve:update', 'README documents the daily update server command']
+    ['## API', 'User guide includes the compact API section'],
+    ['py server.py --host 127.0.0.1 --port 8000', 'User guide documents Python server startup'],
+    ['[Static Swagger UI](../swagger.html)', 'User guide links the static Swagger UI'],
+    ['[API reference](SWAGGER.md)', 'User guide links the static API reference'],
+    ['markdown_viewer.html?source=docs/SWAGGER.md&title=Swagger%20API', 'User guide links the rendered API reference'],
+    ['/api/gp', 'User guide documents the primary GP API'],
+    ['/api/gp-metadata', 'User guide documents GP metadata'],
+    ['/api/launches', 'User guide documents launch events'],
+    ['/api/data-update-status', 'User guide documents data health'],
+    ['/api/display-satellite-models', 'User guide documents the model manifest'],
+    ['Deprecated numeric/Alpha-5 TLE compatibility subset; not complete six-digit coverage', 'User guide labels the TLE API as deprecated and reduced coverage'],
+    ['tools/satellite_data_tools.py', 'User guide documents the Python data tool'],
+    ['npm run serve:update', 'User guide documents the daily update server command']
   ].forEach(([text, message]) => {
-    assert(readme.includes(text), message);
+    assert(guide.includes(text), message);
   });
+  assert(maintenance.includes('--update-data-on-schedule'), 'Data maintenance documents the scheduled update flag');
   assert(readme.includes('LICENSE.md'), 'README documents the Markdown license file');
   assert(fs.existsSync('LICENSE.md'), 'LICENSE.md exists for the Help Licenses action');
   assert(markdownViewer.includes('ALLOWED_MARKDOWN_SOURCES'), 'Markdown viewer restricts renderable sources');

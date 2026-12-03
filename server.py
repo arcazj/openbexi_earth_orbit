@@ -69,6 +69,10 @@ STATIC_ROOT_FILE_ALLOWLIST = frozenset(
 STATIC_DOCUMENT_FILE_ALLOWLIST = frozenset(
     {
         ("docs", "release_notes.md"),
+        ("docs", "user_guide.md"),
+        ("images", "openbexi_earth_orbit_ex1.png"),
+        ("images", "openbexi_earth_orbit_starlink.png"),
+        ("images", "openbexi_earth_orbit_oneweb.png"),
         ("docs", "swagger.md"),
         ("docs", "catalog-api.openapi.json"),
         ("docs", "third_party_notices.md"),

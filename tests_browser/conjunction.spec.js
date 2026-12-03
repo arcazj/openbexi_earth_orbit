@@ -798,6 +798,7 @@ test('invalid catalog is rejected with an explicit non-runnable state', async ({
   await expect(page.locator('#selectIssButton')).toBeDisabled();
   expect(browserErrors.pageErrors).toEqual([]);
   expect(browserErrors.consoleErrors).toEqual([
-    'GP and TLE catalogs contain no usable records; preserving the last known good satellite catalog.'
+    new URL('js/satelliteTLELoader.js', page.url()).href +
+      ' GP and TLE catalogs contain no usable records; preserving the last known good satellite catalog.'
   ]);
 });

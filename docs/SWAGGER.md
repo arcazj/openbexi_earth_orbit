@@ -165,9 +165,9 @@ Example response:
   "app": "openbexi_earth_orbit",
   "data_health": { "schemaVersion": 1, "url": "/api/data-update-status", "clock": "wall-utc" },
   "version": "2.7.0",
-  "release_date": null,
+  "release_date": "2026-12-02",
   "candidate_date": "2026-12-02",
-  "publication_state": "candidate"
+  "publication_state": "released"
 }
 ```
 
@@ -184,10 +184,10 @@ Example response:
 {
   "app_version": "2.7.0",
   "api_version": "1.0.0",
-  "release_date": null,
+  "release_date": "2026-12-02",
   "candidate_date": "2026-12-02",
-  "publication_state": "candidate",
-  "release_channel": "preview",
+  "publication_state": "released",
+  "release_channel": "stable",
   "maturity": "experimental",
   "safety_class": "non-operational",
   "repository": "https://github.com/arcazj/openbexi_earth_orbit",

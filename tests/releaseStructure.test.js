@@ -2,26 +2,8 @@ import assert from 'assert';
 import fs from 'fs';
 import path from 'path';
 
-const README_H2_HEADINGS = [
-  'Live Demo',
-  'Features',
-  'Images',
-  'Requirements',
-  'Quick Start',
-  'API',
-  'Tools',
-  'Testing',
-  'All Project Documentation',
-  'License'
-];
-
 const LIVE_DEMO_URL = 'https://arcazj.github.io/openbexi_earth_orbit/index.html';
-const README_IMAGE_URLS = [
-  'https://arcazj.github.io/openbexi_earth_orbit/images/openbexi_earth_orbit_ex1.png',
-  'https://arcazj.github.io/openbexi_earth_orbit/images/openbexi_earth_orbit_STARLINK.PNG',
-  'https://arcazj.github.io/openbexi_earth_orbit/images/openbexi_earth_orbit_ONEWEB.PNG'
-];
-const README_IMAGE_PATHS = [
+const GUIDE_IMAGE_PATHS = [
   'images/openbexi_earth_orbit_ex1.png',
   'images/openbexi_earth_orbit_STARLINK.PNG',
   'images/openbexi_earth_orbit_ONEWEB.PNG'
@@ -156,13 +138,13 @@ function run() {
   assert(promptHistory.startsWith('# Prompt History'), 'PROMPT_History.md starts with Prompt History');
 
   assert.strictEqual(release.version, '2.7.0');
-  assert.strictEqual(release.channel, 'preview');
-  assert.strictEqual(release.publicationState, 'candidate');
-  assert.match(release.candidateAt, /^\d{4}-\d{2}-\d{2}$/);
-  assert.equal(release.releasedAt, null);
-  const previous = JSON.parse(read('release/publication-v2.6.1.json'));
-  assert.equal(previous.tag, '2.6.1');
-  assert.equal(previous.previousTag, '2.6.0');
+  assert.strictEqual(release.channel, 'stable');
+  assert.strictEqual(release.publicationState, 'released');
+  assert.match(release.releasedAt, /^\d{4}-\d{2}-\d{2}$/);
+  const publication = JSON.parse(read(`release/publication-v${release.version}.json`));
+  assert.equal(publication.tag, `v${release.version}`);
+  assert.equal(publication.releasedAt, release.releasedAt);
+  assert.equal(publication.previousTag, '2.6.1');
   assert.strictEqual(release.maturity, 'experimental', 'scientific maturity remains experimental');
   assert.strictEqual(release.safetyClass, 'non-operational', 'release remains non-operational');
   assert.strictEqual(packageJson.version, release.version, 'package version matches release metadata');
@@ -211,42 +193,36 @@ function run() {
   assert(fs.existsSync('js/dependencyBootstrap.js'), 'dependency bootstrap file exists');
 
   assert.match(readme, /^# OpenBEXI Earth Orbit\s*$/m, 'README has the project title');
-  const readmeSections = markdownSections(readme);
-  assert.deepStrictEqual(
-    readmeSections.map(section => section.heading),
-    README_H2_HEADINGS,
-    'README has exactly the required ordered H2 sections'
-  );
-  const sectionByHeading = new Map(readmeSections.map(section => [section.heading, section.content]));
+  assert(readme.includes(`[click here for a live demo](${LIVE_DEMO_URL})`), 'README links to the live demo');
+  const destinations = markdownDestinations(readme);
+  for (const target of [
+    'docs/USER_GUIDE.md', 'docs/README.md', 'docs/RELEASE_NOTES.md',
+    `https://github.com/arcazj/openbexi_earth_orbit/releases/tag/${publication.tag}`
+  ]) {
+    assert(destinations.includes(target), `README links to ${target}`);
+  }
+  const guideSections = new Map(markdownSections(read('docs/USER_GUIDE.md')).map(({ heading, content }) => [heading, content]));
 
-  const liveDemoDestinations = markdownDestinations(sectionByHeading.get('Live Demo'))
-    .filter(destination => /^https?:/i.test(destination));
-  assert.deepStrictEqual(
-    liveDemoDestinations,
-    [LIVE_DEMO_URL],
-    'README Live Demo has exactly the canonical public application URL'
-  );
-
-  const clickableImages = [...sectionByHeading.get('Images').matchAll(
+  const clickableImages = [...guideSections.get('Images').matchAll(
     /\[!\[([^\]]+)\]\(([^)\r\n]+)\)\]\(([^)\r\n]+)\)/g
   )].map(match => ({
     alt: match[1].trim(),
     source: match[2].trim(),
     target: match[3].trim()
   }));
-  assert.strictEqual(clickableImages.length, 3, 'README has exactly three clickable project images');
+  assert.strictEqual(clickableImages.length, 3, 'User guide has exactly three clickable project images');
   assert.deepStrictEqual(
     clickableImages.map(image => image.source),
-    README_IMAGE_URLS,
-    'README image sources use the exact canonical public URLs in the required order'
+    GUIDE_IMAGE_PATHS.map(imagePath => `../${imagePath}`),
+    'User guide image sources use the packaged images in the required order'
   );
   assert.deepStrictEqual(
     clickableImages.map(image => image.target),
-    README_IMAGE_URLS,
-    'README images link to their full-resolution canonical URLs'
+    GUIDE_IMAGE_PATHS.map(imagePath => `../${imagePath}`),
+    'User guide images link to their full-resolution files'
   );
   clickableImages.forEach((image, index) => {
-    assert(image.alt.length > 0, `README image ${index + 1} has nonempty alternative text`);
+    assert(image.alt.length > 0, `User guide image ${index + 1} has nonempty alternative text`);
   });
 
   const repositoryFiles = filesUnder('.', new Set([
@@ -263,19 +239,14 @@ function run() {
     'vendor'
   ]));
   const repositoryFileSet = new Set(repositoryFiles);
-  README_IMAGE_PATHS.forEach((imagePath, index) => {
-    assert(repositoryFileSet.has(imagePath), `README image ${index + 1} has exact-case local file ${imagePath}`);
-    assert(fs.statSync(imagePath).size > 0, `README image ${index + 1} local file is nonempty`);
-    assert.strictEqual(
-      README_IMAGE_URLS[index],
-      `https://arcazj.github.io/openbexi_earth_orbit/${imagePath}`,
-      `README image ${index + 1} public URL preserves the local path casing`
-    );
-  });
+  const staticFiles = JSON.parse(read('release/static-artifact.json')).files;
+  for (const imagePath of GUIDE_IMAGE_PATHS) {
+    assert(repositoryFileSet.has(imagePath), `User guide image exists with the correct case: ${imagePath}`);
+    assert(fs.statSync(imagePath).size > 0, `User guide image is nonempty: ${imagePath}`);
+    assert(staticFiles.includes(imagePath), `Static app includes ${imagePath}`);
+  }
 
-  assert(markdownDestinations(sectionByHeading.get('All Project Documentation')).includes('docs/README.md'), 'README links the maintained documentation index');
-
-  for (const destination of markdownDestinations(readme)) {
+  for (const destination of destinations) {
     const relativePath = localPathFromDestination(destination);
     if (relativePath === null) continue;
     assert(
@@ -284,11 +255,11 @@ function run() {
     );
   }
 
-  const apiSection = sectionByHeading.get('API');
+  const apiSection = guideSections.get('API');
   assert.match(
     apiSection,
     /^\|\s*Endpoint\s*\|\s*Purpose\s*\|\s*Authentication\s*\|\s*$/m,
-    'README API table declares endpoint, purpose, and authentication columns'
+    'User guide API table declares endpoint, purpose, and authentication columns'
   );
   for (const route of [
     '/api/health',
@@ -310,13 +281,13 @@ function run() {
     '/conjunction-events',
     '/api/v1/screening-jobs/{job_id}/stream'
   ]) {
-    assert(apiSection.includes(route), `README API table covers ${route}`);
+    assert(apiSection.includes(route), `User guide API table covers ${route}`);
   }
-  for (const documentationTarget of ['swagger.html', 'docs/SWAGGER.md', 'markdown_viewer.html', '/docs', '/openapi.json']) {
-    assert(apiSection.includes(documentationTarget), `README API section links ${documentationTarget}`);
+  for (const documentationTarget of ['../swagger.html', '(SWAGGER.md)', '../markdown_viewer.html', '/docs', '/openapi.json']) {
+    assert(apiSection.includes(documentationTarget), `User guide API section links ${documentationTarget}`);
   }
 
-  const toolsSection = sectionByHeading.get('Tools');
+  const toolsSection = guideSections.get('Tools');
   for (const supportedTool of [
     'tools/satellite_data_tools.py',
     'server.py',
@@ -326,7 +297,7 @@ function run() {
     'tools/preprocess_star_catalog.py',
     'tools/generate_jpl_ephemeris.py'
   ]) {
-    assert(toolsSection.includes(supportedTool), `README Tools section documents ${supportedTool}`);
+    assert(toolsSection.includes(supportedTool), `User guide Tools section documents ${supportedTool}`);
   }
   const dataToolSource = read('tools/satellite_data_tools.py');
   const dataToolSubcommands = [...dataToolSource.matchAll(
@@ -352,7 +323,7 @@ function run() {
     'satellite data tool exposes the expected maintained subcommands'
   );
   dataToolSubcommands.forEach(command => {
-    assert(toolsSection.includes(`\`${command}\``), `README Tools section documents satellite data subcommand ${command}`);
+    assert(toolsSection.includes(`\`${command}\``), `User guide Tools section documents satellite data subcommand ${command}`);
   });
 
   console.log('releaseStructure tests passed');
