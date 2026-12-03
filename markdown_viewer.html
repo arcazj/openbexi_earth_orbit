@@ -204,6 +204,10 @@
         }
 
         @media (max-width: 640px) {
+            .markdown-table:has(td img) :is(th, td) {
+                padding-inline: 0.25rem;
+            }
+
             .viewer-header {
                 align-items: flex-start;
                 flex-direction: column;
