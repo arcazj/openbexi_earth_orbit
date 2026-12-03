@@ -15,6 +15,7 @@ import server
 HELP_ROOT_PATHS = (
     "/markdown_viewer.html",
     "/README.md",
+    "/docs/USER_GUIDE.md",
     "/docs/RELEASE_NOTES.md",
     "/LICENSE.md",
     "/LICENSE",
@@ -88,6 +89,9 @@ class StaticPathPolicyTests(unittest.TestCase):
             "/index.html",
             *SUPPORTED_STANDALONE_PATHS,
             *HELP_ROOT_PATHS,
+            "/images/openbexi_earth_orbit_ex1.png",
+            "/images/openbexi_earth_orbit_STARLINK.PNG",
+            "/images/openbexi_earth_orbit_ONEWEB.PNG",
             "/css/style.css",
             "/data/stars/bright-stars-demo.js",
             "/icons/server_connected.svg",
@@ -125,7 +129,7 @@ class StaticPathPolicyTests(unittest.TestCase):
             "/json/ops/example.json",
             "/json/display_satellite_models.json",
             "/json/stars/catalog.json",
-            "/images/openbexi_earth_orbit_ex1.png",
+            "/images/unlisted.png",
             "/js/serverConnection.js.map",
             "/data/stars/catalog.json",
             "/json/tle/TLE.json.bak-20260701",
@@ -156,15 +160,15 @@ class StaticPathPolicyTests(unittest.TestCase):
             with self.subTest(href=href):
                 self.assertIn(href, menu_source)
 
-        for source in ("README.md", "docs/RELEASE_NOTES.md", "LICENSE.md", "docs/SWAGGER.md"):
+        for source in ("README.md", "docs/USER_GUIDE.md", "docs/RELEASE_NOTES.md", "LICENSE.md", "docs/SWAGGER.md"):
             with self.subTest(source=source):
                 self.assertIn(f"['{source}'", viewer_source)
         for denied_source in ("ROADMAP.md", "PROMPT_History.md", "ROADMAP.md"):
             with self.subTest(denied_source=denied_source):
                 self.assertNotIn(f"['{denied_source}'", viewer_source)
 
-    def test_readme_keeps_loopback_and_token_security_guidance(self):
-        readme = (server.ROOT / "README.md").read_text(encoding="utf-8")
+    def test_user_guide_keeps_loopback_and_token_security_guidance(self):
+        guide = (server.ROOT / "docs" / "USER_GUIDE.md").read_text(encoding="utf-8")
         for guidance in (
             "py server.py --host 127.0.0.1 --port 8000",
             "`--allow-public`",
@@ -173,7 +177,7 @@ class StaticPathPolicyTests(unittest.TestCase):
             "loopback-only by default",
         ):
             with self.subTest(guidance=guidance):
-                self.assertIn(guidance, readme)
+                self.assertIn(guidance, guide)
 
     def test_only_supported_root_html_pages_are_exposed(self):
         supported = {
