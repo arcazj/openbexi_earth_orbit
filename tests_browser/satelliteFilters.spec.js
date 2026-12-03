@@ -3084,12 +3084,16 @@ async function orbitCameraState(page) {
     const position = camera.position.clone().fromArray(state.selectedPosition);
     const target = camera.position.clone().fromArray(state.cameraTarget);
     const offset = camera.position.clone().sub(target);
+    const direction = offset.clone().normalize();
+    // The side preset points along the orbit normal and keeps camera.up along-track.
+    const orbitNormal = position.clone().cross(camera.up).normalize();
     const projected = position.clone().project(camera);
     const canvas = window.renderer.domElement.getBoundingClientRect();
     const marker = document.getElementById('selectedOrbitMarker').getBoundingClientRect();
     return {
       position: state.selectedPosition, range: offset.length(), pan: target.distanceTo(position),
-      radial: offset.normalize().dot(position.clone().normalize()),
+      radial: direction.dot(position.clone().normalize()),
+      angleFromSide: Math.acos(Math.min(1, Math.abs(direction.dot(orbitNormal)))),
       markerError: Math.hypot(marker.x + marker.width / 2 - canvas.x - (1 + projected.x) * canvas.width / 2,
         marker.y + marker.height / 2 - canvas.y - (1 - projected.y) * canvas.height / 2),
       markerOnGlobe: document.elementFromPoint(marker.x + marker.width / 2, marker.y + marker.height / 2) === window.renderer.domElement,
@@ -3149,11 +3153,12 @@ test('LEO hour playback keeps the marker aligned and preserves manual pan, orbit
     return markerError < 1 && Math.hypot(...position.map((p, i) => p - start[i])) > .1;
   }).toBe(true);
   await bar.getByRole('button', {name:'Side view'}).click();
+  await expect.poll(async () => (await orbitCameraState(page)).angleFromSide).toBeLessThan(.03);
   await page.mouse.move(630, 340);
   await page.mouse.down();
   await page.mouse.move(690, 380, {steps:5});
   await page.mouse.up();
-  await expect.poll(async () => Math.abs((await orbitCameraState(page)).radial)).toBeGreaterThan(.03);
+  await expect.poll(async () => (await orbitCameraState(page)).angleFromSide).toBeGreaterThan(.03);
   await page.mouse.down({button:'right'});
   await page.mouse.move(715, 405, {steps:4});
   await page.mouse.up({button:'right'});
