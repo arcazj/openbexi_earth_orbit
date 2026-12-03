@@ -44,8 +44,8 @@
     "three": "0.187.0"
   },
   "devDependencies": {
-    "@axe-core/playwright": "4.14.0",
-    "@playwright/test": "1.65.0",
+    "@axe-core/playwright": "4.14.1",
+    "@playwright/test": "1.65.1",
     "esbuild": "0.28.2"
   },
   "license": "SEE LICENSE IN LICENSE"
