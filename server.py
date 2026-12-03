@@ -70,6 +70,10 @@ STATIC_DOCUMENT_FILE_ALLOWLIST = frozenset(
     {
         ("docs", "release_notes.md"),
         ("docs", "user_guide.md"),
+        ("images", "v2.7.0", "galileo-catalog.jpg"),
+        ("images", "v2.7.0", "iss-ground-track.jpg"),
+        ("images", "v2.7.0", "webb-model.jpg"),
+        ("images", "v2.7.0", "encke-orbit.jpg"),
         ("images", "openbexi_earth_orbit_ex1.png"),
         ("images", "openbexi_earth_orbit_starlink.png"),
         ("images", "openbexi_earth_orbit_oneweb.png"),
