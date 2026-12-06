@@ -1,0 +1,1047 @@
+{
+  "m31/dss2-inner.jpg": {
+    "original": {
+      "rgbaByteExact": true,
+      "maxRGBError": 0,
+      "PSNRdB": null,
+      "highFrequencyRelativeRMSE": 0.0,
+      "faintPeaks": [
+        1200,
+        1200
+      ],
+      "closePairs": [
+        500,
+        500
+      ],
+      "gaiaMatches": 242,
+      "fainterGaiaMagnitudeCutoff": 13.43,
+      "fainterGaiaRetained": [
+        121,
+        121
+      ],
+      "gaiaRetained": 242,
+      "medianGaiaCentroidShiftPx": 0.0,
+      "p95GaiaCentroidShiftPx": 0.0
+    },
+    "lossless": {
+      "rgbaByteExact": true,
+      "maxRGBError": 0,
+      "PSNRdB": null,
+      "highFrequencyRelativeRMSE": 0.0,
+      "faintPeaks": [
+        1200,
+        1200
+      ],
+      "closePairs": [
+        500,
+        500
+      ],
+      "gaiaMatches": 242,
+      "fainterGaiaMagnitudeCutoff": 13.43,
+      "fainterGaiaRetained": [
+        121,
+        121
+      ],
+      "gaiaRetained": 242,
+      "medianGaiaCentroidShiftPx": 0.0,
+      "p95GaiaCentroidShiftPx": 0.0
+    },
+    "hybrid": {
+      "rgbaByteExact": true,
+      "maxRGBError": 0,
+      "PSNRdB": null,
+      "highFrequencyRelativeRMSE": 0.0,
+      "faintPeaks": [
+        1200,
+        1200
+      ],
+      "closePairs": [
+        500,
+        500
+      ],
+      "gaiaMatches": 242,
+      "fainterGaiaMagnitudeCutoff": 13.43,
+      "fainterGaiaRetained": [
+        121,
+        121
+      ],
+      "gaiaRetained": 242,
+      "medianGaiaCentroidShiftPx": 0.0,
+      "p95GaiaCentroidShiftPx": 0.0
+    },
+    "control3": {
+      "rgbaByteExact": true,
+      "maxRGBError": 0,
+      "PSNRdB": null,
+      "highFrequencyRelativeRMSE": 0.0,
+      "faintPeaks": [
+        1200,
+        1200
+      ],
+      "closePairs": [
+        500,
+        500
+      ],
+      "gaiaMatches": 242,
+      "fainterGaiaMagnitudeCutoff": 13.43,
+      "fainterGaiaRetained": [
+        121,
+        121
+      ],
+      "gaiaRetained": 242,
+      "medianGaiaCentroidShiftPx": 0.0,
+      "p95GaiaCentroidShiftPx": 0.0
+    },
+    "avif65": {
+      "rgbaByteExact": false,
+      "maxRGBError": 19,
+      "PSNRdB": 42.26,
+      "highFrequencyRelativeRMSE": 0.166,
+      "faintPeaks": [
+        1081,
+        1200
+      ],
+      "closePairs": [
+        479,
+        500
+      ],
+      "gaiaMatches": 242,
+      "fainterGaiaMagnitudeCutoff": 13.43,
+      "fainterGaiaRetained": [
+        121,
+        121
+      ],
+      "gaiaRetained": 240,
+      "medianGaiaCentroidShiftPx": 0.0218,
+      "p95GaiaCentroidShiftPx": 0.2255
+    },
+    "avif45": {
+      "rgbaByteExact": false,
+      "maxRGBError": 48,
+      "PSNRdB": 35.79,
+      "highFrequencyRelativeRMSE": 0.351,
+      "faintPeaks": [
+        477,
+        1200
+      ],
+      "closePairs": [
+        289,
+        500
+      ],
+      "gaiaMatches": 242,
+      "fainterGaiaMagnitudeCutoff": 13.43,
+      "fainterGaiaRetained": [
+        117,
+        121
+      ],
+      "gaiaRetained": 236,
+      "medianGaiaCentroidShiftPx": 0.0539,
+      "p95GaiaCentroidShiftPx": 0.4576
+    },
+    "webp82": {
+      "rgbaByteExact": false,
+      "maxRGBError": 26,
+      "PSNRdB": 39.34,
+      "highFrequencyRelativeRMSE": 0.2419,
+      "faintPeaks": [
+        904,
+        1200
+      ],
+      "closePairs": [
+        450,
+        500
+      ],
+      "gaiaMatches": 242,
+      "fainterGaiaMagnitudeCutoff": 13.43,
+      "fainterGaiaRetained": [
+        120,
+        121
+      ],
+      "gaiaRetained": 241,
+      "medianGaiaCentroidShiftPx": 0.0279,
+      "p95GaiaCentroidShiftPx": 0.3726
+    },
+    "residual1": {
+      "rgbaByteExact": true,
+      "maxRGBError": 0,
+      "PSNRdB": null,
+      "highFrequencyRelativeRMSE": 0.0,
+      "faintPeaks": [
+        1200,
+        1200
+      ],
+      "closePairs": [
+        500,
+        500
+      ],
+      "gaiaMatches": 242,
+      "fainterGaiaMagnitudeCutoff": 13.43,
+      "fainterGaiaRetained": [
+        121,
+        121
+      ],
+      "gaiaRetained": 242,
+      "medianGaiaCentroidShiftPx": 0.0,
+      "p95GaiaCentroidShiftPx": 0.0
+    },
+    "residual8": {
+      "rgbaByteExact": false,
+      "maxRGBError": 4,
+      "PSNRdB": 40.72,
+      "highFrequencyRelativeRMSE": 0.1884,
+      "faintPeaks": [
+        1123,
+        1200
+      ],
+      "closePairs": [
+        488,
+        500
+      ],
+      "gaiaMatches": 242,
+      "fainterGaiaMagnitudeCutoff": 13.43,
+      "fainterGaiaRetained": [
+        121,
+        121
+      ],
+      "gaiaRetained": 241,
+      "medianGaiaCentroidShiftPx": 0.012,
+      "p95GaiaCentroidShiftPx": 0.1555
+    }
+  },
+  "offline-sky/andromeda-1-0.jpg": {
+    "original": {
+      "rgbaByteExact": true,
+      "maxRGBError": 0,
+      "PSNRdB": null,
+      "highFrequencyRelativeRMSE": 0.0,
+      "faintPeaks": [
+        1200,
+        1200
+      ],
+      "closePairs": [
+        500,
+        500
+      ],
+      "gaiaMatches": 1633,
+      "fainterGaiaMagnitudeCutoff": 10.22,
+      "fainterGaiaRetained": [
+        817,
+        817
+      ],
+      "gaiaRetained": 1633,
+      "medianGaiaCentroidShiftPx": 0.0,
+      "p95GaiaCentroidShiftPx": 0.0
+    },
+    "lossless": {
+      "rgbaByteExact": true,
+      "maxRGBError": 0,
+      "PSNRdB": null,
+      "highFrequencyRelativeRMSE": 0.0,
+      "faintPeaks": [
+        1200,
+        1200
+      ],
+      "closePairs": [
+        500,
+        500
+      ],
+      "gaiaMatches": 1633,
+      "fainterGaiaMagnitudeCutoff": 10.22,
+      "fainterGaiaRetained": [
+        817,
+        817
+      ],
+      "gaiaRetained": 1633,
+      "medianGaiaCentroidShiftPx": 0.0,
+      "p95GaiaCentroidShiftPx": 0.0
+    },
+    "hybrid": {
+      "rgbaByteExact": true,
+      "maxRGBError": 0,
+      "PSNRdB": null,
+      "highFrequencyRelativeRMSE": 0.0,
+      "faintPeaks": [
+        1200,
+        1200
+      ],
+      "closePairs": [
+        500,
+        500
+      ],
+      "gaiaMatches": 1633,
+      "fainterGaiaMagnitudeCutoff": 10.22,
+      "fainterGaiaRetained": [
+        817,
+        817
+      ],
+      "gaiaRetained": 1633,
+      "medianGaiaCentroidShiftPx": 0.0,
+      "p95GaiaCentroidShiftPx": 0.0
+    },
+    "control3": {
+      "rgbaByteExact": true,
+      "maxRGBError": 0,
+      "PSNRdB": null,
+      "highFrequencyRelativeRMSE": 0.0,
+      "faintPeaks": [
+        1200,
+        1200
+      ],
+      "closePairs": [
+        500,
+        500
+      ],
+      "gaiaMatches": 1633,
+      "fainterGaiaMagnitudeCutoff": 10.22,
+      "fainterGaiaRetained": [
+        817,
+        817
+      ],
+      "gaiaRetained": 1633,
+      "medianGaiaCentroidShiftPx": 0.0,
+      "p95GaiaCentroidShiftPx": 0.0
+    },
+    "avif65": {
+      "rgbaByteExact": false,
+      "maxRGBError": 24,
+      "PSNRdB": 45.15,
+      "highFrequencyRelativeRMSE": 0.2754,
+      "faintPeaks": [
+        926,
+        1200
+      ],
+      "closePairs": [
+        464,
+        500
+      ],
+      "gaiaMatches": 1633,
+      "fainterGaiaMagnitudeCutoff": 10.22,
+      "fainterGaiaRetained": [
+        816,
+        817
+      ],
+      "gaiaRetained": 1631,
+      "medianGaiaCentroidShiftPx": 0.0434,
+      "p95GaiaCentroidShiftPx": 0.1334
+    },
+    "avif45": {
+      "rgbaByteExact": false,
+      "maxRGBError": 56,
+      "PSNRdB": 40.46,
+      "highFrequencyRelativeRMSE": 0.4808,
+      "faintPeaks": [
+        144,
+        1200
+      ],
+      "closePairs": [
+        149,
+        500
+      ],
+      "gaiaMatches": 1633,
+      "fainterGaiaMagnitudeCutoff": 10.22,
+      "fainterGaiaRetained": [
+        811,
+        817
+      ],
+      "gaiaRetained": 1625,
+      "medianGaiaCentroidShiftPx": 0.1176,
+      "p95GaiaCentroidShiftPx": 0.3575
+    },
+    "webp82": {
+      "rgbaByteExact": false,
+      "maxRGBError": 28,
+      "PSNRdB": 43.51,
+      "highFrequencyRelativeRMSE": 0.3456,
+      "faintPeaks": [
+        707,
+        1200
+      ],
+      "closePairs": [
+        374,
+        500
+      ],
+      "gaiaMatches": 1633,
+      "fainterGaiaMagnitudeCutoff": 10.22,
+      "fainterGaiaRetained": [
+        817,
+        817
+      ],
+      "gaiaRetained": 1633,
+      "medianGaiaCentroidShiftPx": 0.0589,
+      "p95GaiaCentroidShiftPx": 0.1822
+    },
+    "residual1": {
+      "rgbaByteExact": true,
+      "maxRGBError": 0,
+      "PSNRdB": null,
+      "highFrequencyRelativeRMSE": 0.0,
+      "faintPeaks": [
+        1200,
+        1200
+      ],
+      "closePairs": [
+        500,
+        500
+      ],
+      "gaiaMatches": 1633,
+      "fainterGaiaMagnitudeCutoff": 10.22,
+      "fainterGaiaRetained": [
+        817,
+        817
+      ],
+      "gaiaRetained": 1633,
+      "medianGaiaCentroidShiftPx": 0.0,
+      "p95GaiaCentroidShiftPx": 0.0
+    },
+    "residual8": {
+      "rgbaByteExact": false,
+      "maxRGBError": 4,
+      "PSNRdB": 43.8,
+      "highFrequencyRelativeRMSE": 0.2829,
+      "faintPeaks": [
+        1156,
+        1200
+      ],
+      "closePairs": [
+        487,
+        500
+      ],
+      "gaiaMatches": 1633,
+      "fainterGaiaMagnitudeCutoff": 10.22,
+      "fainterGaiaRetained": [
+        817,
+        817
+      ],
+      "gaiaRetained": 1633,
+      "medianGaiaCentroidShiftPx": 0.0309,
+      "p95GaiaCentroidShiftPx": 0.1013
+    }
+  },
+  "m31/phat-disk-stars.webp": {
+    "original": {
+      "rgbaByteExact": true,
+      "maxRGBError": 0,
+      "PSNRdB": null,
+      "highFrequencyRelativeRMSE": 0.0,
+      "faintPeaks": [
+        1200,
+        1200
+      ],
+      "closePairs": [
+        500,
+        500
+      ],
+      "gaiaMatches": 3,
+      "fainterGaiaMagnitudeCutoff": 17.95,
+      "fainterGaiaRetained": [
+        2,
+        2
+      ],
+      "gaiaRetained": 3,
+      "medianGaiaCentroidShiftPx": 0.0,
+      "p95GaiaCentroidShiftPx": 0.0
+    },
+    "lossless": {
+      "rgbaByteExact": true,
+      "maxRGBError": 0,
+      "PSNRdB": null,
+      "highFrequencyRelativeRMSE": 0.0,
+      "faintPeaks": [
+        1200,
+        1200
+      ],
+      "closePairs": [
+        500,
+        500
+      ],
+      "gaiaMatches": 3,
+      "fainterGaiaMagnitudeCutoff": 17.95,
+      "fainterGaiaRetained": [
+        2,
+        2
+      ],
+      "gaiaRetained": 3,
+      "medianGaiaCentroidShiftPx": 0.0,
+      "p95GaiaCentroidShiftPx": 0.0
+    },
+    "hybrid": {
+      "rgbaByteExact": true,
+      "maxRGBError": 0,
+      "PSNRdB": null,
+      "highFrequencyRelativeRMSE": 0.0,
+      "faintPeaks": [
+        1200,
+        1200
+      ],
+      "closePairs": [
+        500,
+        500
+      ],
+      "gaiaMatches": 3,
+      "fainterGaiaMagnitudeCutoff": 17.95,
+      "fainterGaiaRetained": [
+        2,
+        2
+      ],
+      "gaiaRetained": 3,
+      "medianGaiaCentroidShiftPx": 0.0,
+      "p95GaiaCentroidShiftPx": 0.0
+    },
+    "control3": {
+      "rgbaByteExact": true,
+      "maxRGBError": 0,
+      "PSNRdB": null,
+      "highFrequencyRelativeRMSE": 0.0,
+      "faintPeaks": [
+        1200,
+        1200
+      ],
+      "closePairs": [
+        500,
+        500
+      ],
+      "gaiaMatches": 3,
+      "fainterGaiaMagnitudeCutoff": 17.95,
+      "fainterGaiaRetained": [
+        2,
+        2
+      ],
+      "gaiaRetained": 3,
+      "medianGaiaCentroidShiftPx": 0.0,
+      "p95GaiaCentroidShiftPx": 0.0
+    },
+    "avif65": {
+      "rgbaByteExact": false,
+      "maxRGBError": 31,
+      "PSNRdB": 37.57,
+      "highFrequencyRelativeRMSE": 0.2305,
+      "faintPeaks": [
+        966,
+        1200
+      ],
+      "closePairs": [
+        442,
+        500
+      ],
+      "gaiaMatches": 3,
+      "fainterGaiaMagnitudeCutoff": 17.95,
+      "fainterGaiaRetained": [
+        2,
+        2
+      ],
+      "gaiaRetained": 3,
+      "medianGaiaCentroidShiftPx": 0.0518,
+      "p95GaiaCentroidShiftPx": 0.2727
+    },
+    "avif45": {
+      "rgbaByteExact": false,
+      "maxRGBError": 48,
+      "PSNRdB": 33.14,
+      "highFrequencyRelativeRMSE": 0.3773,
+      "faintPeaks": [
+        653,
+        1200
+      ],
+      "closePairs": [
+        344,
+        500
+      ],
+      "gaiaMatches": 3,
+      "fainterGaiaMagnitudeCutoff": 17.95,
+      "fainterGaiaRetained": [
+        2,
+        2
+      ],
+      "gaiaRetained": 3,
+      "medianGaiaCentroidShiftPx": 0.2051,
+      "p95GaiaCentroidShiftPx": 0.5614
+    },
+    "webp82": {
+      "rgbaByteExact": false,
+      "maxRGBError": 53,
+      "PSNRdB": 35.35,
+      "highFrequencyRelativeRMSE": 0.2452,
+      "faintPeaks": [
+        966,
+        1200
+      ],
+      "closePairs": [
+        423,
+        500
+      ],
+      "gaiaMatches": 3,
+      "fainterGaiaMagnitudeCutoff": 17.95,
+      "fainterGaiaRetained": [
+        2,
+        2
+      ],
+      "gaiaRetained": 3,
+      "medianGaiaCentroidShiftPx": 0.4147,
+      "p95GaiaCentroidShiftPx": 0.6492
+    },
+    "residual1": {
+      "rgbaByteExact": true,
+      "maxRGBError": 0,
+      "PSNRdB": null,
+      "highFrequencyRelativeRMSE": 0.0,
+      "faintPeaks": [
+        1200,
+        1200
+      ],
+      "closePairs": [
+        500,
+        500
+      ],
+      "gaiaMatches": 3,
+      "fainterGaiaMagnitudeCutoff": 17.95,
+      "fainterGaiaRetained": [
+        2,
+        2
+      ],
+      "gaiaRetained": 3,
+      "medianGaiaCentroidShiftPx": 0.0,
+      "p95GaiaCentroidShiftPx": 0.0
+    },
+    "residual8": {
+      "rgbaByteExact": false,
+      "maxRGBError": 5,
+      "PSNRdB": 40.76,
+      "highFrequencyRelativeRMSE": 0.1501,
+      "faintPeaks": [
+        1132,
+        1200
+      ],
+      "closePairs": [
+        480,
+        500
+      ],
+      "gaiaMatches": 3,
+      "fainterGaiaMagnitudeCutoff": 17.95,
+      "fainterGaiaRetained": [
+        2,
+        2
+      ],
+      "gaiaRetained": 3,
+      "medianGaiaCentroidShiftPx": 0.1306,
+      "p95GaiaCentroidShiftPx": 0.1701
+    }
+  },
+  "m31/dss2-overview.jpg": {
+    "original": {
+      "rgbaByteExact": true,
+      "maxRGBError": 0,
+      "PSNRdB": null,
+      "highFrequencyRelativeRMSE": 0.0,
+      "faintPeaks": [
+        1200,
+        1200
+      ],
+      "closePairs": [
+        500,
+        500
+      ],
+      "gaiaMatches": 1741,
+      "fainterGaiaMagnitudeCutoff": 10.31,
+      "fainterGaiaRetained": [
+        871,
+        871
+      ],
+      "gaiaRetained": 1741,
+      "medianGaiaCentroidShiftPx": 0.0,
+      "p95GaiaCentroidShiftPx": 0.0
+    },
+    "lossless": {
+      "rgbaByteExact": true,
+      "maxRGBError": 0,
+      "PSNRdB": null,
+      "highFrequencyRelativeRMSE": 0.0,
+      "faintPeaks": [
+        1200,
+        1200
+      ],
+      "closePairs": [
+        500,
+        500
+      ],
+      "gaiaMatches": 1741,
+      "fainterGaiaMagnitudeCutoff": 10.31,
+      "fainterGaiaRetained": [
+        871,
+        871
+      ],
+      "gaiaRetained": 1741,
+      "medianGaiaCentroidShiftPx": 0.0,
+      "p95GaiaCentroidShiftPx": 0.0
+    },
+    "hybrid": {
+      "rgbaByteExact": true,
+      "maxRGBError": 0,
+      "PSNRdB": null,
+      "highFrequencyRelativeRMSE": 0.0,
+      "faintPeaks": [
+        1200,
+        1200
+      ],
+      "closePairs": [
+        500,
+        500
+      ],
+      "gaiaMatches": 1741,
+      "fainterGaiaMagnitudeCutoff": 10.31,
+      "fainterGaiaRetained": [
+        871,
+        871
+      ],
+      "gaiaRetained": 1741,
+      "medianGaiaCentroidShiftPx": 0.0,
+      "p95GaiaCentroidShiftPx": 0.0
+    },
+    "control3": {
+      "rgbaByteExact": false,
+      "maxRGBError": 56,
+      "PSNRdB": 40.45,
+      "highFrequencyRelativeRMSE": 0.4878,
+      "faintPeaks": [
+        197,
+        1200
+      ],
+      "closePairs": [
+        162,
+        500
+      ],
+      "gaiaMatches": 1741,
+      "fainterGaiaMagnitudeCutoff": 10.31,
+      "fainterGaiaRetained": [
+        817,
+        871
+      ],
+      "gaiaRetained": 1685,
+      "medianGaiaCentroidShiftPx": 0.1233,
+      "p95GaiaCentroidShiftPx": 0.4307
+    },
+    "avif65": {
+      "rgbaByteExact": false,
+      "maxRGBError": 23,
+      "PSNRdB": 45.21,
+      "highFrequencyRelativeRMSE": 0.277,
+      "faintPeaks": [
+        901,
+        1200
+      ],
+      "closePairs": [
+        451,
+        500
+      ],
+      "gaiaMatches": 1741,
+      "fainterGaiaMagnitudeCutoff": 10.31,
+      "fainterGaiaRetained": [
+        869,
+        871
+      ],
+      "gaiaRetained": 1739,
+      "medianGaiaCentroidShiftPx": 0.0453,
+      "p95GaiaCentroidShiftPx": 0.1612
+    },
+    "avif45": {
+      "rgbaByteExact": false,
+      "maxRGBError": 56,
+      "PSNRdB": 40.45,
+      "highFrequencyRelativeRMSE": 0.4878,
+      "faintPeaks": [
+        197,
+        1200
+      ],
+      "closePairs": [
+        162,
+        500
+      ],
+      "gaiaMatches": 1741,
+      "fainterGaiaMagnitudeCutoff": 10.31,
+      "fainterGaiaRetained": [
+        817,
+        871
+      ],
+      "gaiaRetained": 1685,
+      "medianGaiaCentroidShiftPx": 0.1233,
+      "p95GaiaCentroidShiftPx": 0.4307
+    },
+    "webp82": {
+      "rgbaByteExact": false,
+      "maxRGBError": 29,
+      "PSNRdB": 42.93,
+      "highFrequencyRelativeRMSE": 0.379,
+      "faintPeaks": [
+        644,
+        1200
+      ],
+      "closePairs": [
+        335,
+        500
+      ],
+      "gaiaMatches": 1741,
+      "fainterGaiaMagnitudeCutoff": 10.31,
+      "fainterGaiaRetained": [
+        864,
+        871
+      ],
+      "gaiaRetained": 1734,
+      "medianGaiaCentroidShiftPx": 0.0633,
+      "p95GaiaCentroidShiftPx": 0.2238
+    },
+    "residual1": {
+      "rgbaByteExact": true,
+      "maxRGBError": 0,
+      "PSNRdB": null,
+      "highFrequencyRelativeRMSE": 0.0,
+      "faintPeaks": [
+        1200,
+        1200
+      ],
+      "closePairs": [
+        500,
+        500
+      ],
+      "gaiaMatches": 1741,
+      "fainterGaiaMagnitudeCutoff": 10.31,
+      "fainterGaiaRetained": [
+        871,
+        871
+      ],
+      "gaiaRetained": 1741,
+      "medianGaiaCentroidShiftPx": 0.0,
+      "p95GaiaCentroidShiftPx": 0.0
+    },
+    "residual8": {
+      "rgbaByteExact": false,
+      "maxRGBError": 56,
+      "PSNRdB": 40.45,
+      "highFrequencyRelativeRMSE": 0.4878,
+      "faintPeaks": [
+        197,
+        1200
+      ],
+      "closePairs": [
+        162,
+        500
+      ],
+      "gaiaMatches": 1741,
+      "fainterGaiaMagnitudeCutoff": 10.31,
+      "fainterGaiaRetained": [
+        817,
+        871
+      ],
+      "gaiaRetained": 1685,
+      "medianGaiaCentroidShiftPx": 0.1233,
+      "p95GaiaCentroidShiftPx": 0.4307
+    }
+  },
+  "offline-sky/ring-6-0.jpg": {
+    "original": {
+      "rgbaByteExact": true,
+      "maxRGBError": 0,
+      "PSNRdB": null,
+      "highFrequencyRelativeRMSE": 0.0,
+      "faintPeaks": [
+        1200,
+        1200
+      ],
+      "closePairs": [
+        500,
+        500
+      ],
+      "gaiaMatches": 953,
+      "fainterGaiaMagnitudeCutoff": 7.84,
+      "fainterGaiaRetained": [
+        477,
+        477
+      ],
+      "gaiaRetained": 953,
+      "medianGaiaCentroidShiftPx": 0.0,
+      "p95GaiaCentroidShiftPx": 0.0
+    },
+    "lossless": {
+      "rgbaByteExact": true,
+      "maxRGBError": 0,
+      "PSNRdB": null,
+      "highFrequencyRelativeRMSE": 0.0,
+      "faintPeaks": [
+        1200,
+        1200
+      ],
+      "closePairs": [
+        500,
+        500
+      ],
+      "gaiaMatches": 953,
+      "fainterGaiaMagnitudeCutoff": 7.84,
+      "fainterGaiaRetained": [
+        477,
+        477
+      ],
+      "gaiaRetained": 953,
+      "medianGaiaCentroidShiftPx": 0.0,
+      "p95GaiaCentroidShiftPx": 0.0
+    },
+    "hybrid": {
+      "rgbaByteExact": false,
+      "maxRGBError": 43,
+      "PSNRdB": 42.44,
+      "highFrequencyRelativeRMSE": 0.612,
+      "faintPeaks": [
+        153,
+        1200
+      ],
+      "closePairs": [
+        156,
+        500
+      ],
+      "gaiaMatches": 953,
+      "fainterGaiaMagnitudeCutoff": 7.84,
+      "fainterGaiaRetained": [
+        115,
+        477
+      ],
+      "gaiaRetained": 466,
+      "medianGaiaCentroidShiftPx": 0.2305,
+      "p95GaiaCentroidShiftPx": 0.9838
+    },
+    "control3": {
+      "rgbaByteExact": false,
+      "maxRGBError": 43,
+      "PSNRdB": 42.44,
+      "highFrequencyRelativeRMSE": 0.612,
+      "faintPeaks": [
+        153,
+        1200
+      ],
+      "closePairs": [
+        156,
+        500
+      ],
+      "gaiaMatches": 953,
+      "fainterGaiaMagnitudeCutoff": 7.84,
+      "fainterGaiaRetained": [
+        115,
+        477
+      ],
+      "gaiaRetained": 466,
+      "medianGaiaCentroidShiftPx": 0.2305,
+      "p95GaiaCentroidShiftPx": 0.9838
+    },
+    "avif65": {
+      "rgbaByteExact": false,
+      "maxRGBError": 20,
+      "PSNRdB": 46.12,
+      "highFrequencyRelativeRMSE": 0.4049,
+      "faintPeaks": [
+        815,
+        1200
+      ],
+      "closePairs": [
+        448,
+        500
+      ],
+      "gaiaMatches": 953,
+      "fainterGaiaMagnitudeCutoff": 7.84,
+      "fainterGaiaRetained": [
+        394,
+        477
+      ],
+      "gaiaRetained": 855,
+      "medianGaiaCentroidShiftPx": 0.1257,
+      "p95GaiaCentroidShiftPx": 0.4936
+    },
+    "avif45": {
+      "rgbaByteExact": false,
+      "maxRGBError": 43,
+      "PSNRdB": 42.44,
+      "highFrequencyRelativeRMSE": 0.612,
+      "faintPeaks": [
+        153,
+        1200
+      ],
+      "closePairs": [
+        156,
+        500
+      ],
+      "gaiaMatches": 953,
+      "fainterGaiaMagnitudeCutoff": 7.84,
+      "fainterGaiaRetained": [
+        115,
+        477
+      ],
+      "gaiaRetained": 466,
+      "medianGaiaCentroidShiftPx": 0.2305,
+      "p95GaiaCentroidShiftPx": 0.9838
+    },
+    "webp82": {
+      "rgbaByteExact": false,
+      "maxRGBError": 23,
+      "PSNRdB": 44.5,
+      "highFrequencyRelativeRMSE": 0.4974,
+      "faintPeaks": [
+        640,
+        1200
+      ],
+      "closePairs": [
+        300,
+        500
+      ],
+      "gaiaMatches": 953,
+      "fainterGaiaMagnitudeCutoff": 7.84,
+      "fainterGaiaRetained": [
+        423,
+        477
+      ],
+      "gaiaRetained": 895,
+      "medianGaiaCentroidShiftPx": 0.1778,
+      "p95GaiaCentroidShiftPx": 0.6113
+    },
+    "residual1": {
+      "rgbaByteExact": true,
+      "maxRGBError": 0,
+      "PSNRdB": null,
+      "highFrequencyRelativeRMSE": 0.0,
+      "faintPeaks": [
+        1200,
+        1200
+      ],
+      "closePairs": [
+        500,
+        500
+      ],
+      "gaiaMatches": 953,
+      "fainterGaiaMagnitudeCutoff": 7.84,
+      "fainterGaiaRetained": [
+        477,
+        477
+      ],
+      "gaiaRetained": 953,
+      "medianGaiaCentroidShiftPx": 0.0,
+      "p95GaiaCentroidShiftPx": 0.0
+    },
+    "residual8": {
+      "rgbaByteExact": false,
+      "maxRGBError": 43,
+      "PSNRdB": 42.44,
+      "highFrequencyRelativeRMSE": 0.612,
+      "faintPeaks": [
+        153,
+        1200
+      ],
+      "closePairs": [
+        156,
+        500
+      ],
+      "gaiaMatches": 953,
+      "fainterGaiaMagnitudeCutoff": 7.84,
+      "fainterGaiaRetained": [
+        115,
+        477
+      ],
+      "gaiaRetained": 466,
+      "medianGaiaCentroidShiftPx": 0.2305,
+      "p95GaiaCentroidShiftPx": 0.9838
+    }
+  }
+}

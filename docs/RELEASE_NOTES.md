@@ -18,7 +18,7 @@ The ZIP and TAR.GZ contain the static app and the standalone Gaia explorer. The 
 - The model registry includes 112 additional payloads from the bundled catalogue. A spacecraft keeps its assigned model when its orbit classification changes.
 - Catalogue updates retry brief Windows file locks while atomically saving provider request history.
 
-The ZIP and TAR.GZ contain the static app. The tagged source includes the Python server for live catalog updates. [Downloads and checksums](https://github.com/arcazj/openbexi_earth_orbit/releases/tag/v2.7.0) · [Tagged source](https://github.com/arcazj/openbexi_earth_orbit/tree/v2.7.0)
+The ZIP and TAR.GZ contain the static app. The release source includes the Python server for live catalog updates. [Downloads and checksums](https://github.com/arcazj/openbexi_earth_orbit/releases/tag/v2.7.0) · [Release source](https://github.com/arcazj/openbexi_earth_orbit/tree/b8da5e6e7f8b0553a30baffea49c762e944cb9a4)
 
 ## v2.6.1 — November 26, 2026
 

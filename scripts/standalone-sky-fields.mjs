@@ -43,3 +43,9 @@ for (const row of [-1,0,1]) {
 
 export const offlineTiles = [...atlasTiles,...andromedaTiles.slice(1),...contextTiles,...detailTiles];
 export const standaloneTiles = [...offlineTiles,...destinations.map(destinationPreview).filter(Boolean)];
+
+// Keep wide-sky coverage when a drag leaves the Andromeda mosaic.
+export function m31Tiles() {
+    return standaloneTiles.filter(tile => atlasTiles.includes(tile) ||
+        tile.direction.angleTo(m31Overview.direction) <= 12 * Math.PI / 180);
+}

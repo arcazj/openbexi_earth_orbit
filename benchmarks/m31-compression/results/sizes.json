@@ -1,0 +1,60 @@
+{
+  "avif45": {
+    "bytes": 7482425,
+    "innerBytes": 10208026,
+    "gzipBytes": 7373890,
+    "transportAndDecoderBytes": 108535,
+    "sha256": "cf2ebf8e988af07a38051e51c471265f081282ee91252d5617d4d45063450fc4"
+  },
+  "avif65": {
+    "bytes": 11426271,
+    "innerBytes": 15303390,
+    "gzipBytes": 11259310,
+    "transportAndDecoderBytes": 166961,
+    "sha256": "57154fecdb145b17bde0982e3d0a7a78350e17f8cec8e1237656bd538ee9832d"
+  },
+  "control3": {
+    "bytes": 8858740,
+    "innerBytes": 12018370,
+    "gzipBytes": 8729557,
+    "transportAndDecoderBytes": 129183,
+    "sha256": "f1d95a900b327546ca631d291ce94e264ae621b6b72342ee91b983b61aadf4a8"
+  },
+  "hybrid": {
+    "bytes": 11775968,
+    "innerBytes": 15965114,
+    "gzipBytes": 11600910,
+    "transportAndDecoderBytes": 175058,
+    "sha256": "4e59f5cb5c160050f085e5f116775e0f005558241f7b36f874df8b5a42e5cee5"
+  },
+  "lossless": {
+    "bytes": 18625292,
+    "innerBytes": 26017462,
+    "gzipBytes": 18338297,
+    "transportAndDecoderBytes": 286995,
+    "sha256": "b50b51c6f4eb4e46af76d3360c1fd848e93640ac16b5a491cfe6843dda5c75d3"
+  },
+  "residual1": {
+    "bytes": 25784154,
+    "innerBytes": 35310828,
+    "gzipBytes": 25392795,
+    "transportAndDecoderBytes": 391359,
+    "sha256": "966bde52b157a6a64ec2b50823cc9ca0cf75868dceb386ddd8c955ba6f046524",
+    "predictionDecoderAndConfigBytesBeforePacking": 227702
+  },
+  "residual8": {
+    "bytes": 10629403,
+    "innerBytes": 14304312,
+    "gzipBytes": 10475354,
+    "transportAndDecoderBytes": 154049,
+    "sha256": "cdb6b48b312d58f2af8d2d5880f20bfc172ae9339394eaf886713ed77e248c23",
+    "predictionDecoderAndConfigBytesBeforePacking": 227702
+  },
+  "webp82": {
+    "bytes": 12297138,
+    "innerBytes": 16429278,
+    "gzipBytes": 12117619,
+    "transportAndDecoderBytes": 179519,
+    "sha256": "6e52a82a00a7696295b4858ffd7bc2e733d44bb34bff9a9c054ae7ef101dd83e"
+  }
+}

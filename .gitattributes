@@ -1,5 +1,7 @@
 * text=auto eol=lf
 gaia-standalone.html linguist-generated=true -diff
+M31-standalone.html linguist-generated=true -diff
+downloads/m31/*.html binary linguist-generated=true
 vendor/satellite.js/7.1.0/LICENSE.md -text -diff
 json/satcat.csv -text -diff
 validation/v2.5.0/PYTHON_SGP4_LICENSE.txt -text -diff

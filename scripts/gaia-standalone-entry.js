@@ -1,7 +1,7 @@
-import { GaiaArchive } from '../js/gaiaCatalog.js';
+import { GaiaArchive, M31 } from '../js/gaiaCatalog.js';
 import { GaiaExplorer } from '../js/gaiaExplorer.js';
 import settings from '../data/stars/gaia-queries.json';
-import { extraDestinations, standaloneTiles } from './standalone-sky-fields.mjs';
+import { extraDestinations, m31Tiles, standaloneTiles } from './standalone-sky-fields.mjs';
 import { StandaloneGaiaCatalogue } from './standalone-gaia-catalogue.mjs';
 import fields from '../data/standalone/gaia-dr3-fields.json';
 
@@ -17,12 +17,13 @@ try {
     const explorer = new GaiaExplorer('', Date.now, {
         archive: new GaiaArchive(settings, ''),
         savedStars: new StandaloneGaiaCatalogue(fields),
-        tiles: standaloneTiles,
+        tiles: STANDALONE_M31 ? m31Tiles() : standaloneTiles,
         extraDestinations,
         loadSavedImage,
         live: false
     });
     explorer.open();
+    if (STANDALONE_M31) explorer.goTo(M31);
 } catch (error) {
     document.getElementById('gaiaConnect').hidden = true;
     document.getElementById('gaiaArchiveNote').textContent =

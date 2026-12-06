@@ -1,7 +1,7 @@
-export function gaiaPanel(standalone = false) {
+export function gaiaPanel(standalone = false, title = 'Gaia explorer') {
     return /* html */ `
       <section id="gaiaExplorerPanel" aria-labelledby="gaiaTitle"${standalone ? '' : ' hidden'}>
-        <header><div><h2 id="gaiaTitle">Gaia explorer</h2><a id="gaiaReleaseCredit" href="https://www.cosmos.esa.int/web/gaia-users/credits" target="_blank" rel="noopener noreferrer">Gaia · ESA/Gaia/DPAC</a></div>${standalone
+        <header><div><h2 id="gaiaTitle">${title}</h2><a id="gaiaReleaseCredit" href="https://www.cosmos.esa.int/web/gaia-users/credits" target="_blank" rel="noopener noreferrer">Gaia · ESA/Gaia/DPAC</a></div>${standalone
             ? '<button type="button" id="gaiaConnect">Load online data</button>'
             : '<button type="button" id="gaiaClose" aria-label="Close Gaia explorer">Close</button>'}</header>
         <details open id="gaiaOverview"><summary>Overview</summary>

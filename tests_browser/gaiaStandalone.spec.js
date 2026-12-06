@@ -94,6 +94,39 @@ test('dragging west from M31 keeps the newly exposed sky detailed offline', asyn
     page.on('request', r => { if (/^https?:/.test(r.url())) remote.push(r.url()); });
     await page.goto(new URL('../gaia-standalone.html', import.meta.url).href);
     await page.locator('#gaia-dest-galaxies').selectOption('M31');
+    await checkM31Pan(page);
+    expect(remote).toEqual([]);
+});
+
+test('M31 standalone opens fitted, updates the survey after a drag and restores the original view', async ({page,context}, testInfo) => {
+    const file = testInfo.outputPath('M31-standalone.html');
+    await mkdir(path.dirname(file), {recursive:true});
+    await copyFile(new URL('../M31-standalone.html', import.meta.url), file);
+    const url = pathToFileURL(file).href;
+    const requests = [];
+    const errors = [];
+    page.on('request', req => { if (/^(file|https?):/.test(req.url())) requests.push(req.url()); });
+    page.on('pageerror', error => errors.push(error.message));
+    await context.setOffline(true);
+    await page.setViewportSize({width:1872,height:1038});
+    await page.goto(url);
+    await expect(page.getByRole('heading',{name:'M31 · Andromeda Galaxy'})).toBeVisible();
+    await expect(page.locator('#gaiaDestination')).toHaveValue('m31');
+    const pointing = page.locator('#gaiaPointing');
+    const initial = await pointing.textContent();
+    await checkM31Pan(page);
+    await expect(pointing).toHaveText(initial);
+    await page.getByRole('button',{name:'Resolved stars'}).click();
+    await expect(page.locator('#gaiaSurveyStatus')).toContainText('Hubble PHAT · 0.05″/pixel');
+    await page.locator('#gaiaZoomIn').click({clickCount:3});
+    await expect(page.locator('#gaiaSurveyStatus')).toContainText('Finest displayed Hubble detail');
+    await page.getByRole('button',{name:'Fit M31'}).click();
+    await expect(page.locator('#gaiaFieldScale')).toContainText('4.0°');
+    expect(requests).toEqual([url]);
+    expect(errors).toEqual([]);
+});
+
+async function checkM31Pan(page) {
     const status = page.locator('#gaiaSurveyStatus');
     const westStar = page.locator('#gaiaRegion option[value="dr3:380406288496169728"]');
     await expect(status).toContainText('12.883″/pixel');
@@ -123,10 +156,11 @@ test('dragging west from M31 keeps the newly exposed sky detailed offline', asyn
     await expect(westStar).toBeAttached();
     await page.locator('#gaiaRegion').selectOption('dr3:380406288496169728');
     await expect(page.locator('#gaiaObject')).toContainText('Gaia DR3 380406288496169728');
+    await page.locator('#gaiaZoomIn').click({clickCount:4});
+    await expect(status).toContainText('Finest saved image at this position.');
     await page.getByRole('button',{name:'Fit M31'}).click();
     await expect(westStar).toHaveCount(0);
-    expect(remote).toEqual([]);
-});
+}
 
 test.describe('touch navigation', () => {
     test.use({hasTouch:true, viewport:{width:390,height:844}});
