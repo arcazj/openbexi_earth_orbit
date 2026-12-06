@@ -43,7 +43,6 @@ test('core journey: lazy playback, search, keyboard health, views, dates and res
     expect(scan.violations).toEqual([]);
     await summary.focus(); await page.keyboard.press('Enter');
     await expect(page.locator('.data-health-panel')).toBeHidden();
-    await page.locator('#viewAccordionHeader').click();
     await page.locator('#viewMercatorToggle').check();
     await expect(page.locator('#mercatorContainer')).toBeVisible();
     const before = await page.evaluate(() => window.openbexiSimulation.snapshot());
@@ -71,7 +70,6 @@ test('failed playback load preserves the clock and recovers with retry', async (
     test.setTimeout(120000);
     await page.route(playback, route => route.fulfill({ status: 503, body: 'Unavailable' }));
     await boot(page);
-    await page.locator('#viewAccordionHeader').click();
     await page.locator('#solarSystemOverviewToggle').check();
     await page.locator('#solarEducational').uncheck();
     await expect(page.locator('#solarDate')).toBeDisabled();

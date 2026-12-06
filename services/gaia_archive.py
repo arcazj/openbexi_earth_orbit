@@ -3,6 +3,7 @@
 import json
 import math
 import re
+from socket import timeout as SocketTimeout
 from email.utils import parsedate_to_datetime
 from http import HTTPStatus
 from pathlib import Path
@@ -22,10 +23,12 @@ def _value(key, value):
         low, high = RANGES[key]
         if math.isfinite(number) and low <= number <= high:
             return str(number)
-    elif key == "columns":
+    elif key == "release" and value in SPEC["releases"]:
+        return SPEC["releases"][value]
+    elif key in ("columns", "source_columns"):
         columns = value.split(",")
         if len(columns) <= len(SPEC["columns"]) and all(col in SPEC["columns"] for col in columns):
-            return ",".join(columns)
+            return ",".join("s." + col for col in columns) if key == "source_columns" else value
     elif key == "source_id" and re.fullmatch(r"[1-9][0-9]{0,18}", value) and int(value) < 2**63:
         return value
     elif key == "host_column" and value in ("hip_name", "hd_name", "gaia_dr3_id"):
@@ -44,13 +47,28 @@ def provider_request(query):
     if not operation:
         raise ValueError("Unknown catalogue operation.")
     template = operation["query"]
+    endpoint = SPEC["services"][operation["service"]]
+    if operation["service"] == "gaia":
+        release = params.pop("release", ["dr4"])[0]
+        schema = _value("release", release)
+        table = schema + ".gaia_source"
+        if "provider" in params:
+            if params.pop("provider") != ["gavo"] or release != "dr3" or op not in ("schema", "field", "source"):
+                raise ValueError("Unsupported catalogue provider for this operation.")
+            endpoint = SPEC["dr3Mirror"]["url"]
+            table = SPEC["dr3Mirror"]["table"]
+        template = template.replace("{source_table}", table).replace("{release}", schema)
+    if "order" in params:
+        if params.pop("order") != ["brightness"] or "orderBy" not in operation:
+            raise ValueError("Unsupported catalogue sort order.")
+        template += " ORDER BY " + operation["orderBy"]
     if set(re.findall(r"\{(\w+)\}", template)) != set(params):
         raise ValueError("Unexpected catalogue parameters.")
     adql = template.format(**{key: _value(key, values[0]) for key, values in params.items()})
     fields = {"query": adql, "format": "csv"}
     if operation["service"] != "nasa":
         fields.update(REQUEST="doQuery", LANG="ADQL", MAXREC=operation["limit"])
-    return SPEC["services"][operation["service"]] + "?" + urlencode(fields)
+    return endpoint + "?" + urlencode(fields)
 
 
 def serve(handler, query):
@@ -64,26 +82,30 @@ def serve(handler, query):
         return
     try:
         request = Request(url, headers={"Accept": "text/csv", "User-Agent": "OpenBEXI-Earth-Orbit/Gaia-explorer"})
-        with urlopen(request, timeout=12) as upstream:
+        mirror_field = url.partition("?")[0] == SPEC["dr3Mirror"]["url"] and parse_qs(query)["op"] == ["field"]
+        timeout = SPEC["dr3Mirror"]["fieldTimeoutSeconds"] if mirror_field else 12
+        with urlopen(request, timeout=timeout) as upstream:
             data = upstream.read(MAX_BYTES + 1)
         if len(data) > MAX_BYTES or data.lstrip().startswith(b"<") or not data.strip():
             raise ValueError("Unexpected TAP response.")
     except HTTPError as error:
+        status = error.code if 400 <= error.code < 600 else HTTPStatus.BAD_GATEWAY
         delay = (error.headers.get("Retry-After") or "").strip() if error.headers else ""
-        if error.code == 429 and delay and delay.isascii() and delay.isprintable():
+        if delay and delay.isascii() and delay.isprintable():
             try:
                 if not delay.isdecimal():
                     parsedate_to_datetime(delay)
             except (ValueError, TypeError, OverflowError):
                 pass
             else:
-                handler._send_bytes(b"The catalogue provider is busy.", content_type="text/plain; charset=utf-8",
-                                    status=HTTPStatus.TOO_MANY_REQUESTS, headers={"Retry-After": delay})
+                handler._send_bytes(b"The catalogue provider could not serve this request.", content_type="text/plain; charset=utf-8",
+                                    status=status, headers={"Retry-After": delay})
                 return
-        handler.send_error(HTTPStatus.TOO_MANY_REQUESTS if error.code == 429 else HTTPStatus.BAD_GATEWAY,
-                           "The catalogue provider could not serve this request.")
+        handler.send_error(status, "The catalogue provider could not serve this request.")
         return
-    except (OSError, URLError, ValueError):
-        handler.send_error(HTTPStatus.SERVICE_UNAVAILABLE, "The catalogue provider is unavailable.")
+    except (OSError, URLError, ValueError) as error:
+        timed_out = isinstance(getattr(error, "reason", error), (TimeoutError, SocketTimeout))
+        handler.send_error(HTTPStatus.GATEWAY_TIMEOUT if timed_out else HTTPStatus.SERVICE_UNAVAILABLE,
+                           "The catalogue provider is unavailable.")
         return
     handler._send_bytes(data, content_type="text/csv; charset=utf-8")

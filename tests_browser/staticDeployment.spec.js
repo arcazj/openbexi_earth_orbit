@@ -115,6 +115,19 @@ test.afterAll(async () => {
   }
 });
 
+test('static host serves the standalone Gaia file and keeps the main app on its normal entrypoint', async ({page}) => {
+  const network = await installArtifactOriginGuard(page);
+  await page.goto(origin + '/gaia-standalone.html');
+  await expect(page.locator('#gaiaArchiveNote')).toContainText('Offline');
+  await expect(page.locator('#gaiaSurveyStatus')).toContainText('DSS2 Color');
+  await page.goto(origin + '/index.html');
+  await page.locator('#gaiaExplorerToggle').check();
+  await expect(page).toHaveURL(origin + '/index.html');
+  await expect(page.locator('#gaiaArchiveNote')).toContainText('Hipparcos reference sky');
+  await expect(page.locator('#gaiaClose')).toBeVisible();
+  expect(network.externalRequests).toEqual([]);
+});
+
 test('curated static artifact boots offline and screens the full catalog in its module Worker', async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== 'chromium', 'The static artifact boot runs once on desktop Chromium.');
   test.setTimeout(180_000);
@@ -156,7 +169,6 @@ test('curated static artifact boots offline and screens the full catalog in its 
   await expect(page.getByRole('button', { name: 'Export JSON', exact: true })).toBeEnabled();
 
   expect(network.requests.some(url => url.includes('/ephemeris/orbits/'))).toBe(false);
-  await page.locator('#viewAccordionHeader').click();
   await page.locator('#solarSystemOverviewToggle').check();
   await expect(page.locator('#solarEducational')).toBeChecked();
   await page.locator('#solarEducational').uncheck();

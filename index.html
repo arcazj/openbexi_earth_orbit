@@ -23,11 +23,7 @@
     </div>
 </div>
 <div id="ob_menu"></div>
-<section id="gaiaViewport" aria-label="Gaia sky view" hidden>
-    <header><strong id="gaiaFieldTitle">All-sky overview</strong><span id="gaiaFieldScale"></span></header>
-    <div id="gaiaLabels" aria-hidden="true"></div>
-    <div id="gaiaScaleBar" aria-hidden="true"></div>
-</section>
+<section id="gaiaViewport" aria-label="Gaia sky view" hidden></section>
 <section id="mapComparisonStageHost" aria-label="Main spacecraft comparison view"></section>
 <div id="selectedOrbitBar" class="pair-camera-toolbar" role="group" aria-label="Orbit camera views" hidden>
     <div class="pair-main-presets">
@@ -376,7 +372,6 @@
         'satelliteSelectionContent'
     ]);
     const DEFAULT_COLLAPSED_ACCORDION_SECTIONS = new Set([
-        'viewContent',
         'conjunctionContent',
         'timelineContent',
         'restApiContent',
@@ -4339,7 +4334,7 @@
         try {
             const { GaiaExplorer } = await import('./js/gaiaExplorer.js');
             if (session !== gaiaSession) return;
-            gaiaExplorer ??= new GaiaExplorer(serverApiBaseUrl);
+            gaiaExplorer ??= new GaiaExplorer(serverApiBaseUrl, () => simulationClock.state().timeMs);
             gaiaExplorer.open();
         } catch (error) {
             if (session === gaiaSession) document.getElementById('gaiaArchiveNote').textContent = 'Could not open the sky view. ' + error.message;
@@ -5111,7 +5106,7 @@
         });
         updateYPRLabels();
 
-        // Only one accordion section may remain open, including programmatic expansion.
+        // Views & Time stays open. Opening another accordion section collapses its peers.
         // Launch state is deterministic: persisted state cannot override required release defaults.
         const collapsedSections = collapsedAccordionSections;
         DEFAULT_EXPANDED_ACCORDION_SECTIONS.forEach(id => collapsedSections.delete(id));
@@ -6937,7 +6932,9 @@
     // The bootstrap may replace this handler after a dependency failure.
     // Use one handler so Retry cannot trigger competing reloads.
     startupFailure.querySelector('[data-startup-retry]').onclick = () => window.location.reload();
-    if (typeof window.openbexiBootFromTemplate !== 'function') {
+    if (location.protocol === 'file:') {
+        location.replace('./gaia-standalone.html');
+    } else if (typeof window.openbexiBootFromTemplate !== 'function') {
         startupFailure.hidden = false;
         console.error('OpenBEXI dependency bootstrap did not load.');
     } else window.openbexiBootFromTemplate({

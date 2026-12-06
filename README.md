@@ -2,11 +2,17 @@
 
 Explore Earth’s orbit on a 3D globe or a Mercator map. Search for satellites and space stations, inspect spacecraft models, or follow telescopes and comets through the Solar System.
 
+This simulator is designed for learning and training at every level, from beginner to expert. It has not been qualified for professional operations or orbital analysis.
+
 **[click here for a live demo](https://arcazj.github.io/openbexi_earth_orbit/index.html)**
 
-**v2.7.0** · [Release notes](docs/RELEASE_NOTES.md) · [Downloads and checksums](https://github.com/arcazj/openbexi_earth_orbit/releases/tag/v2.7.0)
+**v2.7.1** · [Release notes](docs/RELEASE_NOTES.md) · [ZIP](https://github.com/arcazj/openbexi_earth_orbit/releases/download/v2.7.1/openbexi-earth-orbit-2.7.1.zip) · [TAR.GZ](https://github.com/arcazj/openbexi_earth_orbit/releases/download/v2.7.1/openbexi-earth-orbit-2.7.1.tar.gz) · [Downloads and checksums](https://github.com/arcazj/openbexi_earth_orbit/releases/tag/v2.7.1)
 
 ## v2.7.0 screenshots
+
+| Starlink v1 | Gaia explorer | Launch timeline |
+| :---: | :---: | :---: |
+| [![The Starlink-1008 3D model and its deployed solar array above Earth’s curved horizon](images/v2.7.0/thumbs/starlink-v1-in-orbit.jpg)](images/v2.7.0/starlink-v1-in-orbit.jpg) **Follow Starlink-1008** | [![Sirius, Rigel and Betelgeuse labeled in the Gaia explorer’s all-sky view](images/v2.7.0/thumbs/gaia-explorer.jpg)](images/v2.7.0/gaia-explorer.jpg) **Explore the all-sky map** | [![Cygnus NG-25 listed as the latest launch above dated satellite records and a histogram of launch activity](images/v2.7.0/thumbs/launch-timeline.jpg)](images/v2.7.0/launch-timeline.jpg) **Browse launch history** |
 
 | Earth orbit | 3D models | Solar System and sky |
 | :---: | :---: | :---: |
@@ -16,6 +22,8 @@ Explore Earth’s orbit on a 3D globe or a Mercator map. Search for satellites a
 | [![Hipparcos on its elliptical orbit around Earth at the mission date of March 9, 1991](images/v2.7.0/thumbs/hipparcos-1991.jpg)](images/v2.7.0/hipparcos-1991.jpg) **Revisit Hipparcos in 1991** | [![The Hubble Space Telescope and its blue solar arrays above Earth’s limb, with its orbital speed and distance](images/v2.7.0/thumbs/hubble-in-orbit.jpg)](images/v2.7.0/hubble-in-orbit.jpg) **Follow Hubble above Earth** | [![Maia selected among the labeled Pleiades stars in the Hipparcos reference sky](images/v2.7.0/thumbs/pleiades-maia.jpg)](images/v2.7.0/pleiades-maia.jpg) **Find Maia in the Pleiades** |
 
 ## Quick Start
+
+To use Gaia Explorer without a server, double-click [gaia-standalone.html](gaia-standalone.html) in a WebGL 2 browser. Pan or zoom to load finer saved sky images. The file includes a full-sky DSS2 layer, deeper images and Gaia DR3 star samples around the fixed destinations, and Hubble close-ups of Andromeda. Choose **Load online data** for additional coverage when connected.
 
 To run the app and its catalog API locally, install Node.js 20.19+, 22.13+ or 24.x, npm 10+, and Python 3. From the project directory, run
 

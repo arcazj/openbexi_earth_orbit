@@ -20,6 +20,13 @@
 #gaiaExplorerPanel label { margin: 7px 0 3px; font-size: 12px; color: #bfcede; }
 #gaiaExplorerPanel select { color: #e5f2ff; background: #101d2b; border: 1px solid #4c6277; }
 .gaia-actions { justify-content: flex-start; flex-wrap: wrap; margin-top: 8px; }
+#gaiaExplorerPanel .gaia-marker-switch { display: flex; align-items: center; gap: 6px; }
+#gaiaM31Controls small { color: #b4c5d7; }
+#gaiaCatalogSelectors { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 0 8px; }
+#gaiaCatalogSelectors label:last-child { grid-column: 1 / -1; }
+#gaiaCatalogSelectors select { display: block; width: 100%; min-width: 0; }
+#gaiaDestinationInfo { color: #ddeeff; }
+#gaiaTargetMarker { position: absolute; pointer-events: none; transform: translate(-50%,-50%); border: 1px solid #f6cc83; border-radius: 50%; box-sizing: border-box; }
 .gaia-dates { display: flex; gap: 20px; padding: 6px 0; margin: 0; }
 .gaia-dates dt, .gaia-hint, #gaiaExplorerPanel footer { color: #b4c5d7; font-size: 12px; }
 .gaia-dates dd { margin: 0; font-weight: bold; }
@@ -35,14 +42,18 @@
 #gaiaViewport header { position: absolute; z-index: 1; pointer-events: none; left: 20px; top: 52px; display: grid; gap: 4px; text-shadow: 0 1px 5px #000; }
 #gaiaFieldTitle { font-size: clamp(18px, 2vw, 30px); letter-spacing: -.03em; }
 #gaiaFieldScale { font-size: 12px; color: #b9d2e9; }
+#gaiaLabelStatus { font-size: 12px; color: #e3eaf1; }
 #gaiaLabels { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
 #gaiaScaleBar { position: absolute; left: 20px; bottom: 18px; padding-top: 3px; border-top: 2px solid #a5bed4; font: 12px Consolas, monospace; color: #c4d8e9; pointer-events: none; }
 .view-checkbox-table:has(#gaiaExplorerToggle) { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.22fr); column-gap: 3px; }
 #controlsContainer .view-checkbox-table:has(#gaiaExplorerToggle) label { font-size: 12px; white-space: normal; }
-.gaia-label { position: absolute; font: 12px Arial, sans-serif; color: #c1d8ed; text-shadow: 0 1px 3px #07101b; white-space: nowrap; padding-left: 9px; }
+.gaia-label { position: absolute; font: 12px Arial, sans-serif; color: #e7f2fc; text-shadow: -1px 0 2px #07101b, 1px 0 2px #07101b, 0 1px 2px #07101b, 0 -1px 2px #07101b; white-space: nowrap; padding-left: 9px; }
 .gaia-label.pinned { color: #ffe194; font-weight: bold; padding-left: 13px; }
-.gaia-label.pinned::before { content: ""; position: absolute; left: -8px; top: -1px; width: 14px; height: 14px; border: 1px solid #f8d682; border-radius: 100%; }
+.gaia-label.pinned::before { content: ""; position: absolute; left: var(--pin-x); top: var(--pin-y); width: 14px; height: 14px; border: 1px solid #f8d682; border-radius: 100%; }
+.gaia-label.to-left { padding: 0 9px 0 0; }
+.gaia-label.to-left.pinned { padding-right: 13px; }
 body.gaia-active > canvas, body.gaia-active :is(#mercatorContainer,#solarSystemPlanetHud,#selectedOrbitBar,#selectedOrbitMarker,#mapComparisonStageHost,.earth-label) { visibility: hidden !important; }
+body.gaia-active #catalogPanel { display: none !important; }
 @media (min-width: 761px) and (max-width: 1100px) {
     #gaiaViewport { left: calc(28vw + 20px); }
 }
@@ -52,7 +63,7 @@ body.gaia-active > canvas, body.gaia-active :is(#mercatorContainer,#solarSystemP
         top: var(--catalog-panel-top, 100px); bottom: auto; height: var(--gaia-menu-height);
         overflow-y: auto; overscroll-behavior: contain; pointer-events: auto;
     }
-    body.gaia-active #ob_menu #controlsContainer, body.gaia-active #ob_menu #catalogPanel {
+    body.gaia-active #ob_menu #controlsContainer {
         flex: none; max-height: none !important; overflow: visible; margin-top: 0;
     }
     body.gaia-active #ob_menu #controlsContainer { width: min(380px, 100%); }

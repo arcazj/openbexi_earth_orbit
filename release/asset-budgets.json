@@ -3,6 +3,7 @@
   "policy": "regression-ceiling",
   "files": {
     "index.html": 338000,
+    "gaia-standalone.html": 68000000,
     "json/gp/GP.json": 28000000,
     "json/launches/launches.json": 10550000,
     "json/tle/TLE.json": 11000000,
@@ -26,8 +27,8 @@
         "js/domain/index.js",
         "js/satelliteCategoryFilter.js"
       ],
-      "maxBytes": 1232000,
-      "note": "2.7.0 includes the unified catalogue, telescope reflection lighting, orbit cameras, and Gaia retry controls."
+      "maxBytes": 1274500,
+      "note": "Measured 1,274,126 bytes with pointer-anchored sky navigation, survey coverage hints and saved Gaia sources during archive outages."
     },
     "vendoredBrowserRuntime": {
       "roots": ["vendor"],

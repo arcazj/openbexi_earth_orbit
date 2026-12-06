@@ -1,6 +1,9 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { magnitudeToPointSize, normalizeRaDeg, raDecToCartesian } from './starSkyUtils.js';
+import { M31 } from './gaiaCatalog.js';
+import { SkySurvey, PHAT_FIELD } from './skySurvey.js';
+import { layoutSkyLabels } from './gaiaLabels.js';
 
 const DEG = Math.PI / 180;
 const SKY_RADIUS = 1e6;
@@ -45,12 +48,20 @@ function equatorialGrid() {
 }
 
 export class GaiaSky {
-    constructor(viewport, {onMove, onPick, onPoint}) {
+    constructor(viewport, {onMove, onPick, onPoint, onRender, loadSavedImage, canLoadLive, tiles}) {
         this.viewport = viewport;
+        viewport.innerHTML = `
+            <header><strong id="gaiaFieldTitle">All-sky overview</strong><span id="gaiaFieldScale"></span><span id="gaiaLabelStatus" hidden></span></header>
+            <div id="gaiaLabels" aria-hidden="true"></div>
+            <div id="gaiaTargetMarker" aria-hidden="true" hidden></div>
+            <div id="gaiaScaleBar" aria-hidden="true"></div>`;
         this.labels = viewport.querySelector('#gaiaLabels');
+        this.heading = viewport.querySelector('header');
         this.labelNodes = new Map();
+        this.labelMeasure = document.createElement('canvas').getContext('2d');
         this.scaleBar = viewport.querySelector('#gaiaScaleBar');
         this.onMove = onMove;
+        this.onRender = onRender;
         this.life = new AbortController();
         this.renderer = new THREE.WebGLRenderer({alpha:true, antialias:true, powerPreference:'low-power'});
         this.renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
@@ -59,6 +70,7 @@ export class GaiaSky {
         canvas.setAttribute('aria-label', 'Star field. Use the Navigation controls to zoom or select a source.');
         viewport.prepend(canvas);
         this.scene = new THREE.Scene();
+        this.survey = new SkySurvey(this.scene,() => this.requestRender(),document.getElementById('gaiaSurveyStatus'),loadSavedImage,canLoadLive,tiles);
         this.camera = new THREE.PerspectiveCamera(60,1,0.0001,SKY_RADIUS*3);
         this.rig = this.camera.clone();
         this.controls = new OrbitControls(this.rig,canvas);
@@ -94,21 +106,48 @@ export class GaiaSky {
         this.scene.add(this.cloud);
         this.items = [];
         this.visible = [];
-        this.controls.addEventListener('change', () => { this.render(); this.onMove(); });
-        let press;
+        const pointers = new Map();
+        const midpoint = () => {
+            const [first, second] = pointers.values();
+            return second ? first.clone().lerp(second, .5) : first;
+        };
+        let press, wheelPoint;
         const options = {signal:this.life.signal};
+        // OrbitControls handles dolly and pinch. Keep the sky under the wheel or pinch centre in place.
+        canvas.addEventListener('wheel', event => { wheelPoint = this.pointerPosition(event); },
+            {...options, capture:true, passive:true});
+        this.controls.addEventListener('change', () => {
+            const focus = wheelPoint ?? (pointers.size === 2 ? midpoint() : null);
+            if (focus && !this.orbiting) this.placeSkyDirection(this.directionAt(focus), focus);
+            this.cameraChanged();
+        });
+        canvas.addEventListener('wheel', () => { wheelPoint = null; }, {...options, passive:true});
         canvas.addEventListener('pointerdown', event => {
+            if (!this.orbiting && (event.button === 0 || event.button === 2)) {
+                pointers.set(event.pointerId, this.pointerPosition(event));
+            }
             press = event.isPrimary && event.button === 0 ? [event.clientX,event.clientY] : null;
         }, options);
         canvas.addEventListener('pointermove', event => {
+            const point = this.pointerPosition(event);
+            if (pointers.has(event.pointerId) && event.buttons && !this.orbiting) {
+                const previous = midpoint();
+                pointers.set(event.pointerId, point);
+                const current = midpoint();
+                if (!current.equals(previous)) {
+                    this.placeSkyDirection(this.directionAt(previous), current);
+                    this.cameraChanged();
+                }
+            }
             if (press && Math.hypot(event.clientX-press[0],event.clientY-press[1]) > 5) press = null;
-            const box = canvas.getBoundingClientRect();
-            const v = new THREE.Vector3(2*(event.clientX-box.left)/box.width-1, 1-2*(event.clientY-box.top)/box.height, 0.5);
-            onPoint(coordinates(v.unproject(this.camera).sub(this.camera.position).normalize()));
+            onPoint(coordinates(this.directionAt(point)));
         }, options);
-        canvas.addEventListener('pointercancel', () => { press = null; }, options);
+        const cancelPointer = event => { pointers.delete(event.pointerId); press = null; };
+        canvas.addEventListener('pointercancel', cancelPointer, options);
+        canvas.addEventListener('lostpointercapture', cancelPointer, options);
         canvas.addEventListener('pointerup', event => {
-            if (!press || Math.hypot(event.clientX-press[0],event.clientY-press[1]) > 5) return;
+            pointers.delete(event.pointerId);
+            if (!this.cloud.visible || !press || Math.hypot(event.clientX-press[0],event.clientY-press[1]) > 5) return;
             press = null;
             const box = canvas.getBoundingClientRect();
             const x = event.clientX-box.left, y = event.clientY-box.top;
@@ -117,6 +156,7 @@ export class GaiaSky {
                 const d = Math.hypot(item.x-x,item.y-y);
                 if (d < closest) { closest=d; hit=item.source; }
             }
+            hit ??= this.placedLabels?.find(p=>x>=p.left-2 && x<=p.right+2 && y>=p.top-2 && y<=p.top+17)?.source;
             if (hit) onPick(hit);
         }, options);
         this.observer = new ResizeObserver(() => this.resize());
@@ -125,51 +165,102 @@ export class GaiaSky {
         this.resize();
     }
 
+    pointerPosition(event) {
+        const box = this.renderer.domElement.getBoundingClientRect();
+        return new THREE.Vector2(2*(event.clientX-box.left)/box.width-1, 1-2*(event.clientY-box.top)/box.height);
+    }
+
+    directionAt(point) {
+        return new THREE.Vector3(point.x,point.y,.5).unproject(this.camera).sub(this.camera.position).normalize();
+    }
+
+    placeSkyDirection(anchor, point) {
+        // The rig radius is tan(vertical FOV / 2). Find the north-up camera orientation
+        // that projects the same celestial direction at the new pointer position and scale.
+        const radius = this.rig.position.length();
+        const x = point.x * this.camera.aspect * radius, y = point.y * radius;
+        const tilt = Math.atan(y);
+        // anchor.y = (sin(dec) + y*cos(dec)) / length(x, y, -1).
+        const sinElevation = anchor.y * Math.hypot(x,y,1) / Math.hypot(y,1);
+        let elevation = Math.asin(THREE.MathUtils.clamp(sinElevation,-1,1));
+        const previousElevation = Math.asin(THREE.MathUtils.clamp(-this.rig.position.y/radius,-1,1)) + tilt;
+        if (Math.abs(previousElevation) > Math.PI/2) elevation = Math.sign(previousElevation)*Math.PI - elevation;
+        const dec = THREE.MathUtils.clamp(elevation-tilt,-Math.PI/2,Math.PI/2);
+        const ra = Math.atan2(-anchor.z,anchor.x) + Math.atan2(x,Math.cos(dec)-y*Math.sin(dec));
+        this.rig.position.copy(skyVector({ra:ra/DEG, dec:dec/DEG})).multiplyScalar(-radius);
+        this.rig.lookAt(this.controls.target);
+    }
+
     resize() {
         const w = Math.max(1,this.viewport.clientWidth), h = Math.max(1,this.viewport.clientHeight);
         this.renderer.setSize(w,h,false);
         this.rig.aspect = this.camera.aspect = w/h;
         this.rig.updateProjectionMatrix();
+        if (this.fittedM31) { this.fitM31(); return; }
         this.render();
         this.onMove();
     }
 
     centre(source, fov = this.orbiting ? 3 : this.camera.fov) {
+        this.fittedM31 = false;
         this.orbiting = false;
-        this.controls.minDistance = 0.00015;
+        this.controls.enableRotate = this.controls.enablePan = false;
+        this.controls.zoomSpeed = 3;
+        this.controls.minDistance = this.m31Active ? Math.tan(.0025*DEG/2) : 0.00015;
         this.controls.maxDistance = 3;
-        this.controls.mouseButtons.RIGHT = THREE.MOUSE.ROTATE;
-        this.controls.touches.TWO = THREE.TOUCH.DOLLY_ROTATE;
         this.controls.target.set(0,0,0);
         this.rig.position.copy(skyVector(source)).multiplyScalar(-Math.tan(fov*DEG/2));
-        this.controls.update();
+        if (!this.controls.update()) this.cameraChanged();
         this.render();
-        this.onMove();
     }
 
     reset() { this.centre(HOME, HOME.fov); }
 
+    setDestination(obj) {
+        this.destination = obj;
+        this.survey.setDestination(obj);
+    }
+
+    enableM31(enabled) {
+        this.m31Active = enabled;
+        if (!enabled) this.fittedM31 = false;
+    }
+
+    fitM31() {
+        this.centre(M31,2*Math.atan(Math.tan(M31.fov*DEG/2)/Math.min(1,this.camera.aspect))/DEG);
+        this.fittedM31 = true;
+    }
+
+    resolvedStars() {
+        this.centre(PHAT_FIELD,Math.min(.011,.017/this.camera.aspect));
+    }
+
+    showMarkers(visible) {
+        this.cloud.visible = visible;
+        this.labels.hidden = !visible;
+        this.requestRender();
+    }
+
     orbit(source) {
         if (!(source.distance > 0)) return;
         this.orbiting = true;
+        this.controls.enableRotate = this.controls.enablePan = true;
+        this.fittedM31 = false;
+        this.controls.zoomSpeed = 1;
         this.controls.minDistance = 0.001;
         this.controls.maxDistance = Math.max(100, source.distance*3);
-        this.controls.mouseButtons.RIGHT = THREE.MOUSE.PAN;
-        this.controls.touches.TWO = THREE.TOUCH.DOLLY_PAN;
-        this.controls.rotateSpeed = 1;
         const v = skyVector(source);
         this.controls.target.copy(v).multiplyScalar(source.distance);
         this.rig.position.copy(this.controls.target).addScaledVector(v,-Math.min(10,source.distance*0.2));
-        this.controls.update();
+        if (!this.controls.update()) this.cameraChanged();
         this.render();
-        this.onMove();
     }
 
     zoom(factor) {
         const offset = this.rig.position.clone().sub(this.controls.target);
         offset.setLength(THREE.MathUtils.clamp(offset.length()*factor,this.controls.minDistance,this.controls.maxDistance));
         this.rig.position.copy(this.controls.target).add(offset);
-        this.controls.update();
+        if (!this.controls.update()) this.cameraChanged();
     }
 
     field() {
@@ -190,8 +281,9 @@ export class GaiaSky {
         for (const {source:s,pos} of this.items) {
             xyz.push(pos.x,pos.y,pos.z);
             angular.push(s.distance ? 0 : 1);
-            sizes.push(1.8 + 1.45 * magnitudeToPointSize(s.mag, s.id ? 17 : 11));
-            tints.push(...(s.type === 'Galaxy' ? [1,.76,.45] : s.id ? [.67,.8,1] : [.82,.9,1]));
+            const galaxy = s.type === 'Galaxy' || s.type === 'Gaia galaxy candidate';
+            sizes.push((galaxy ? 4 : 1.8) + 1.45 * magnitudeToPointSize(s.mag, s.id ? 17 : 11));
+            tints.push(...(galaxy ? [1,.76,.45] : s.id ? [.67,.8,1] : [.82,.9,1]));
         }
         const geometry = new THREE.BufferGeometry();
         for (const [name,data,dimension] of [['position',xyz,3],['angular',angular,1],['size',sizes,1],['tint',tints,3]]) {
@@ -215,21 +307,48 @@ export class GaiaSky {
         this.scaleBar.textContent = tick >= 1 ? tick + '°' : tick >= 1/60 ? Math.round(tick * 60) + '′' : Math.round(tick * 3600) + '″';
     }
 
-    render() {
+    syncCamera() {
         const cam = this.camera;
         cam.quaternion.copy(this.rig.quaternion);
         if (this.orbiting) { cam.position.copy(this.rig.position); cam.fov=55; }
         else {
             cam.position.set(0,0,0);
             cam.fov = 2*Math.atan(this.rig.position.length())/DEG;
-            this.controls.rotateSpeed = Math.min(1, cam.fov/65);
         }
         cam.updateProjectionMatrix();
         cam.updateMatrixWorld();
+    }
+
+    cameraChanged() {
+        this.fittedM31 = false;
+        this.syncCamera();
+        this.requestRender();
+        this.onMove();
+    }
+
+    requestRender() {
+        if (this.frame == null) this.frame = requestAnimationFrame(() => this.render());
+    }
+
+    render() {
+        if (this.frame != null) cancelAnimationFrame(this.frame);
+        this.frame = null;
+        this.syncCamera();
+        const cam = this.camera;
         this.updateGrid();
+        this.survey?.update(cam,this.renderer.domElement.width,this.renderer.domElement.height,this.orbiting);
         this.renderer.render(this.scene,cam);
         const w=this.viewport.clientWidth,h=this.viewport.clientHeight;
         const projected = new THREE.Vector3();
+        const marker = this.viewport.querySelector('#gaiaTargetMarker');
+        marker.hidden = !this.destination || this.orbiting || !this.cloud.visible || !this.showsDirection(this.destination);
+        if (!marker.hidden) {
+            projected.copy(skyVector(this.destination)).project(cam);
+            marker.style.left = (1+projected.x)*w/2+'px';
+            marker.style.top = (1-projected.y)*h/2+'px';
+            const diameter = this.destination.id === 'Sol' ? Math.max(5,h*Math.tan(.265*DEG)/Math.tan(cam.fov*DEG/2)) : 16;
+            marker.style.width = marker.style.height = diameter+'px';
+        }
         this.visible = [];
         for(const {source,pos} of this.items) {
             projected.copy(pos);
@@ -238,34 +357,46 @@ export class GaiaSky {
             if (projected.z < -1 || projected.z > 1 || Math.abs(projected.x)>1 || Math.abs(projected.y)>1) continue;
             this.visible.push({source,x:(1+projected.x)*w/2,y:(1-projected.y)*h/2});
         }
-        const named=this.visible.filter(p=>p.source.named||p.source.key===this.pinned)
-            .sort((a,b)=>Number(b.source.key===this.pinned)-Number(a.source.key===this.pinned)||a.source.mag-b.source.mag);
-        const shown = new Set(), positions = [];
-        for (const item of named) {
-            if (positions.some(p => Math.abs(p.x-item.x) < 80 && Math.abs(p.y-item.y) < 17)) continue;
-            const {key, name} = item.source;
+        this.onRender?.();
+        const reserved = [this.heading,this.scaleBar].map(node => ({
+            left:node.offsetLeft-3, right:node.offsetLeft+node.offsetWidth+3,
+            top:node.offsetTop-2, bottom:node.offsetTop+node.offsetHeight+2
+        }));
+        this.placedLabels = this.cloud.visible ? layoutSkyLabels(this.visible,w,h,cam.fov,this.pinned,(text,selected) => {
+            this.labelMeasure.font = selected ? 'bold 12px Arial' : '12px Arial';
+            return this.labelMeasure.measureText(text).width;
+        },reserved) : [];
+        const shown = new Set();
+        for (const item of this.placedLabels) {
+            const {key} = item.source;
             let label = this.labelNodes.get(key);
             if (!label) {
                 label = document.createElement('span');
                 this.labels.append(label);
                 this.labelNodes.set(key, label);
             }
-            label.className = key === this.pinned ? 'gaia-label pinned' : 'gaia-label';
-            if (label.textContent !== name) label.textContent = name;
-            label.style.left = item.x + 'px';
-            label.style.top = (item.y - 7) + 'px';
+            label.className = 'gaia-label'+(key===this.pinned ? ' pinned' : '')+(item.leftSide ? ' to-left' : '');
+            if (label.textContent !== item.text) label.textContent = item.text;
+            label.style.left = item.left + 'px';
+            label.style.top = item.top + 'px';
+            if (key===this.pinned) {
+                label.style.setProperty('--pin-x',(item.x-item.left-8)+'px');
+                label.style.setProperty('--pin-y',(item.y-item.top-8)+'px');
+            }
             shown.add(key);
-            positions.push(item);
-            if (shown.size === 10) break;
         }
         for (const [key, label] of this.labelNodes) {
             if (!shown.has(key)) { label.remove(); this.labelNodes.delete(key); }
         }
-        document.getElementById('gaiaFieldScale').textContent = (this.orbiting ? 'Star-centred orbit' : 'Sky from the Sun') +
-            ' · vertical field ' + cam.fov.toFixed(cam.fov < 1 ? 3 : 1) + '°';
+        const decimals = cam.fov < .01 ? 4 : cam.fov < 1 ? 3 : 1;
+        const origin = this.destination?.id === 'Sol' ? 'Sky from Earth' : 'Sky from the Sun';
+        document.getElementById('gaiaFieldScale').textContent = (this.orbiting ? 'Star-centred orbit' : origin) +
+            ' · vertical field ' + cam.fov.toFixed(decimals) + '°';
     }
 
     dispose() {
+        this.survey?.dispose();
+        cancelAnimationFrame(this.frame);
         this.life.abort();
         this.observer.disconnect();
         this.controls.dispose();

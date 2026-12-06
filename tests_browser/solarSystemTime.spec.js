@@ -3,7 +3,6 @@ import { expect, test } from '@playwright/test';
 async function openSolar(page) {
     await page.goto('/index.html', { waitUntil: 'domcontentloaded' });
     await page.waitForFunction(() => !!window.openbexiSimulation);
-    await page.locator('#viewAccordionHeader').click();
     await page.locator('#solarSystemOverviewToggle').check();
     await expect(page.locator('#solarEducational')).toBeChecked();
     await page.locator('#solarEducational').uncheck();

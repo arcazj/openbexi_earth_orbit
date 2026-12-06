@@ -1,8 +1,8 @@
 # Documentation
 
-Current guides for **2.7.0 stable / experimental / non-operational**. Historical architecture decisions and frozen validation records retain the context of their original releases.
+Current guides for **2.7.1 stable / experimental / non-operational**. Historical architecture decisions and frozen validation records retain the context of their original releases.
 
-The user guide covers catalog search, spacecraft controls and model comparisons. The release includes the static app, checksums and dependency inventory. [User guide](USER_GUIDE.md) · [v2.7.0 downloads](https://github.com/arcazj/openbexi_earth_orbit/releases/tag/v2.7.0) · [Roadmap](../ROADMAP.md)
+The user guide covers catalog search, spacecraft controls and model comparisons. The release includes the static app, checksums and dependency inventory. [User guide](USER_GUIDE.md) · [v2.7.1 downloads](https://github.com/arcazj/openbexi_earth_orbit/releases/tag/v2.7.1) · [Roadmap](../ROADMAP.md)
 
 - [Contributing](CONTRIBUTING.md)
 - [Release notes](RELEASE_NOTES.md)

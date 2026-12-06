@@ -3,6 +3,7 @@
 // Returns HTML markup for the tracked-object control sidebar.
 // -------------------------------------------------------------------
 
+import { gaiaPanel } from './gaiaPanel.js';
 import { APP_VERSION } from './releaseVersion.js';
 import { lifeExtensionFamily } from './lifeExtensionCatalog.js';
 
@@ -69,13 +70,10 @@ export function satelliteMenuLoader() {
     </div>
 
     <div class="menu-accordion" aria-label="OpenBEXI menu sections">
-      <section id="viewAccordionSection" class="menu-accordion-section menu-section-view">
-        <h3 id="viewAccordionHeader" role="button" tabindex="0" aria-controls="viewContent" aria-expanded="false" data-collapsible-target="viewContent" class="section-heading menu-accordion-heading menu-accordion-heading-view" data-default-collapsed="true">
-          <span>Views &amp; Time</span>
-          <span class="toggle-icon collapsed">&gt;</span>
-        </h3>
+      <section id="viewAccordionSection" class="menu-accordion-section menu-section-view" aria-labelledby="viewAccordionHeader">
+        <h3 id="viewAccordionHeader" class="section-heading menu-accordion-heading menu-accordion-heading-view">Views &amp; Time</h3>
 
-        <div id="viewContent" class="collapsible-content view-option-grid collapsed" aria-labelledby="viewAccordionHeader">
+        <div id="viewContent" class="view-option-grid">
           <div class="view-checkbox-table" role="group" aria-label="Views and time display controls">
             <div class="view-checkbox-cell"><label><input type="checkbox" id="gaiaExplorerToggle" aria-controls="gaiaExplorerPanel">Gaia explorer</label></div>
             <div class="view-checkbox-cell"><label><input type="checkbox" id="solarSystemOverviewToggle">Solar System</label></div>
@@ -114,32 +112,7 @@ export function satelliteMenuLoader() {
         </div>
       </section>
 
-      <section id="gaiaExplorerPanel" aria-labelledby="gaiaTitle" hidden>
-        <header><div><h2 id="gaiaTitle">Gaia explorer</h2><a id="gaiaReleaseCredit" href="https://www.cosmos.esa.int/web/gaia-users/credits" target="_blank" rel="noopener noreferrer">Gaia DR4 · ESA/Gaia/DPAC</a></div><button type="button" id="gaiaClose" aria-label="Close Gaia explorer">Close</button></header>
-        <details open id="gaiaOverview"><summary>Overview</summary>
-          <p>ESA’s Gaia telescope measured star positions and motions to map the Milky Way in 3D. As Gaia travelled around the Sun, nearby stars appeared to shift against the distant sky. This shift, called parallax, reveals their distance.</p>
-          <dl class="gaia-dates"><div><dt>Mission launch</dt><dd>19 Dec 2013</dd></div><div><dt>Observations ended</dt><dd>15 Jan 2025</dd></div></dl>
-          <a href="https://www.esa.int/Science_Exploration/Space_Science/Gaia/Gaia_factsheet" target="_blank" rel="noopener noreferrer">Gaia mission</a> · <a href="https://www.cosmos.esa.int/web/gaia/dr4" target="_blank" rel="noopener noreferrer">Data Release 4</a>
-        </details>
-        <section class="gaia-section" aria-labelledby="gaiaNavigation"><div class="gaia-heading"><h3 id="gaiaNavigation">Navigation</h3><button id="gaiaReset" type="button">Reset view</button></div>
-          <label for="gaiaDestination">Destinations</label><select id="gaiaDestination"><option value="">All-sky overview</option></select>
-          <label for="gaiaRegion">Explore this region</label><select id="gaiaRegion"><option value="">Select a visible object</option></select>
-          <div class="gaia-actions"><button type="button" id="gaiaZoomIn">Zoom in</button><button type="button" id="gaiaZoomOut">Zoom out</button><button type="button" id="gaiaOrbit" hidden>Orbit this star</button></div>
-          <p class="gaia-hint">Drag to orbit · Right-drag to pan · Scroll or pinch to zoom</p>
-          <p id="gaiaArchiveStatus"><strong id="gaiaBusyWarning" role="status"></strong> <span id="gaiaArchiveNote" role="status"></span></p>
-          <button id="gaiaStopBlinking" type="button" hidden>Stop blinking</button>
-          <button id="gaiaRetry" type="button" hidden>Retry DR4</button>
-        </section>
-        <section class="gaia-section" aria-labelledby="gaiaInfo"><h3 id="gaiaInfo">Object and sky information</h3>
-          <p class="gaia-hint">Pointing direction · ICRS</p><output id="gaiaPointing"></output>
-          <div id="gaiaObject" aria-live="polite">Select a source to pin its details.</div>
-        </section>
-        <details open id="gaiaLicence"><summary>Licence</summary>
-          <p>Gaia data use CC BY-NC 3.0 IGO. For non-commercial sharing or adaptation, credit the source, link the licence and identify changes. Request ESA authorisation before commercial use at <a href="mailto:data.licences@esa.int">data.licences@esa.int</a>.</p>
-          <a href="https://www.cosmos.esa.int/web/gaia-users/license" target="_blank" rel="noopener noreferrer">Gaia licence</a> · <a href="https://creativecommons.org/licenses/by-nc/3.0/igo/" target="_blank" rel="noopener noreferrer">Licence text</a> · <a href="https://www.cosmos.esa.int/web/esdc/terms-and-conditions" target="_blank" rel="noopener noreferrer">ESA archive terms</a>
-        </details>
-        <footer>Reference sky · <a href="https://cdsarc.cds.unistra.fr/viz-bin/cat/I/311" target="_blank" rel="noopener noreferrer">Hipparcos, van Leeuwen (2007) / CDS</a></footer>
-      </section>
+      ${gaiaPanel()}
       <section id="satelliteAccordionSection" class="menu-accordion-section menu-section-satellite">
         <h3 id="satelliteAccordionHeader" role="button" tabindex="0" aria-controls="satelliteSelectionContent" aria-expanded="true" data-collapsible-target="satelliteSelectionContent" class="section-heading menu-accordion-heading menu-accordion-heading-satellite" data-default-expanded="true">
           <span class="satellite-heading-title">Tracked Objects - Matches <span id="satelliteCountDisplay" class="satellite-found-count" aria-live="polite" aria-label="0 tracked objects match active filters out of 0 total tracked objects">0 / 0</span></span>

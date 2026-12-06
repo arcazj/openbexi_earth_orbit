@@ -4,23 +4,29 @@
     "simbad": "https://simbad.cfa.harvard.edu/simbad/sim-tap/sync",
     "nasa": "https://exoplanetarchive.ipac.caltech.edu/TAP/sync"
   },
-  "columns": ["source_id", "ra", "dec", "phot_g_mean_mag", "parallax", "parallax_error", "ruwe", "designation", "bp_rp", "pmra", "pmdec", "radial_velocity"],
+  "releases": {"dr4": "gaiadr4", "dr3": "gaiadr3"},
+  "dr3Mirror": {"url": "https://dc.g-vo.org/tap/sync", "table": "gaia.dr3lite", "fieldTimeoutSeconds": 30, "maxSortedRadius": 1.3},
+  "columns": ["source_id", "ra", "dec", "phot_g_mean_mag", "parallax", "parallax_error", "ruwe", "in_galaxy_candidates", "designation", "bp_rp", "pmra", "pmdec", "radial_velocity"],
   "operations": {
     "schema": {
       "service": "gaia", "limit": 40,
-      "query": "SELECT TOP 40 table_name,column_name FROM TAP_SCHEMA.columns WHERE (table_name='gaiadr4.gaia_source' AND column_name IN ('source_id','ra','dec','phot_g_mean_mag','parallax','parallax_error','ruwe','designation','bp_rp','pmra','pmdec','radial_velocity')) OR (table_name='gaiadr4.galaxy_candidates' AND column_name='source_id')"
+      "query": "SELECT TOP 40 table_name,column_name FROM TAP_SCHEMA.columns WHERE (table_name='{source_table}' AND column_name IN ('source_id','ra','dec','phot_g_mean_mag','parallax','parallax_error','ruwe','in_galaxy_candidates','designation','bp_rp','pmra','pmdec','radial_velocity')) OR (table_name='{release}.galaxy_candidates' AND column_name='source_id')"
     },
     "field": {
-      "service": "gaia", "limit": 400,
-      "query": "SELECT TOP 400 {columns} FROM gaiadr4.gaia_source WHERE 1=CONTAINS(POINT('ICRS',ra,dec),CIRCLE('ICRS',{ra},{dec},{radius})) AND phot_g_mean_mag<={magnitude}"
+      "service": "gaia", "limit": 400, "orderBy": "phot_g_mean_mag",
+      "query": "SELECT TOP 400 {columns} FROM {source_table} WHERE 1=CONTAINS(POINT('ICRS',ra,dec),CIRCLE('ICRS',{ra},{dec},{radius})) AND phot_g_mean_mag<={magnitude}"
+    },
+    "fieldWithGalaxies": {
+      "service": "gaia", "limit": 400, "orderBy": "s.phot_g_mean_mag",
+      "query": "SELECT TOP 400 {source_columns},g.source_id AS galaxy_candidate_id FROM {source_table} AS s LEFT OUTER JOIN {release}.galaxy_candidates AS g ON s.source_id=g.source_id WHERE 1=CONTAINS(POINT('ICRS',s.ra,s.dec),CIRCLE('ICRS',{ra},{dec},{radius})) AND s.phot_g_mean_mag<={magnitude}"
     },
     "source": {
       "service": "gaia", "limit": 1,
-      "query": "SELECT TOP 1 {columns} FROM gaiadr4.gaia_source WHERE source_id={source_id}"
+      "query": "SELECT TOP 1 {columns} FROM {source_table} WHERE source_id={source_id}"
     },
     "galaxy": {
       "service": "gaia", "limit": 1,
-      "query": "SELECT TOP 1 source_id FROM gaiadr4.galaxy_candidates WHERE source_id={source_id}"
+      "query": "SELECT TOP 1 source_id FROM {release}.galaxy_candidates WHERE source_id={source_id}"
     },
     "identity": {
       "service": "simbad", "limit": 1,

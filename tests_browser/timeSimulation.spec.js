@@ -163,7 +163,6 @@ test('Time x keeps selected satellite fluid and drives bounded Solar System ephe
   expect(vectorDistance(originalPosition, returnedPosition)).toBeLessThan(1e-9);
   const closeView = await page.evaluate(() => window.openbexiSimulation.snapshot());
 
-  if (await page.locator('#viewAccordionHeader').getAttribute('aria-expanded') !== 'true') await page.locator('#viewAccordionHeader').click();
   await page.locator('#solarSystemOverviewToggle').check();
   await page.locator('#solarEducational').uncheck();
   await page.waitForFunction(() => window.openbexiSimulation.snapshot().ephemerisMode === 'JPL-derived ephemeris');
@@ -201,7 +200,6 @@ test('Time x keeps selected satellite fluid and drives bounded Solar System ephe
       Math.hypot(...state.cameraTarget.map((v, i) => v - state.selectedPosition[i])) < 1e-8 &&
       Math.hypot(...state.cameraPosition.map((v, i) => v - state.selectedPosition[i])) < .001;
   }, futurePosition);
-  if (await page.locator('#viewAccordionHeader').getAttribute('aria-expanded') !== 'true') await page.locator('#viewAccordionHeader').click();
   await page.locator('#solarSystemOverviewToggle').check();
   await page.waitForFunction(() => window.openbexiSimulation.snapshot().ephemerisMode === 'JPL-derived ephemeris');
 

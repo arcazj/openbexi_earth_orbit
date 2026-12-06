@@ -94,7 +94,6 @@ test('globe renders a smooth day/night boundary and the toggle restores full ill
   expect(enabled.colorSpace).toBe('srgb');
   expect(enabled.max - enabled.min).toBeGreaterThan(100);
   expect(Math.max(...enabled.steps)).toBeLessThan(30);
-  await page.locator('#viewAccordionHeader').click();
   await page.locator('#viewMercatorToggle').check();
   await page.screenshot({ path: testInfo.outputPath('day-night-enabled.png') });
   await page.locator('#showDayNightToggle').uncheck();

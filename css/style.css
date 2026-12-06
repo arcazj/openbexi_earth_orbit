@@ -1560,6 +1560,9 @@ body:has(#launchTimelineToggle:checked, #reentryTimelineToggle:checked) {
 .menu-accordion-heading-timelines { border-left-color: #d45187; }
 .menu-accordion-heading-share { border-left-color: #6fd08c; }
 
+#controlsContainer .menu-accordion-heading-view { cursor: default; }
+
+#controlsContainer .menu-accordion-heading-view,
 #controlsContainer h3.menu-accordion-heading[aria-expanded="true"] {
     color: #06182c !important;
     background: var(--section-metal, var(--menu-metal));
@@ -1571,6 +1574,7 @@ body:has(#launchTimelineToggle:checked, #reentryTimelineToggle:checked) {
     color: #0b3768;
 }
 
+.menu-section-view > .view-option-grid,
 .menu-accordion-section .collapsible-content:not(.collapsed) {
     max-height: calc(100vh - 150px);
     overflow-y: auto;

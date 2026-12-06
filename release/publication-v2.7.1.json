@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "version": "2.7.1",
+  "tag": "v2.7.1",
+  "previousTag": "v2.7.0",
+  "previousPublicCommit": "b8da5e6e7f8b0553a30baffea49c762e944cb9a4",
+  "kind": "release",
+  "releasedAt": "2026-12-06",
+  "repository": "arcazj/openbexi_earth_orbit",
+  "visibility": "public",
+  "downloads": [
+    "openbexi-earth-orbit-2.7.1.zip",
+    "openbexi-earth-orbit-2.7.1.tar.gz",
+    "SHA256SUMS.txt",
+    "release-verification.json",
+    "openbexi-node-sbom-2.7.1.cdx.json"
+  ],
+  "limitations": [
+    "experimental and non-operational",
+    "software-rendered performance targets remain open",
+    "independent scientific and security review pending",
+    "physical GPU, Safari, iOS and full accessibility qualification pending",
+    "legacy asset provenance review incomplete"
+  ]
+}

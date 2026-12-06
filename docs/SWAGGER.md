@@ -104,7 +104,7 @@ Tracked routes return `503 TRACKED_CATALOG_UNAVAILABLE` while the selected track
 | `GET` | `/api/tle` | Yes | Deprecated Version 2.2 numeric/Alpha-5 compatibility subset from `json/tle/TLE.json`; it is not complete six-digit coverage. |
 | `GET` | `/api/satellites` | Yes | Generic catalog route that returns preferred GP/OMM with deprecated TLE fallback. |
 | `GET` | `/api/launches` | Yes | Returns SATCAT-backed launch events, including details-only records with no propagatable orbit. |
-| `GET` | `/api/tracked-objects` | Yes | Alias for the current tracked-object manifest; Version 2.7.0 retains tracked schema Version 2.3.0. Returns bounded `503 TRACKED_CATALOG_UNAVAILABLE` when the publication is incoherent. |
+| `GET` | `/api/tracked-objects` | Yes | Alias for the current tracked-object manifest; Version 2.7.1 retains tracked schema Version 2.3.0. Returns bounded `503 TRACKED_CATALOG_UNAVAILABLE` when the publication is incoherent. |
 | `GET` | `/api/tracked-objects/manifest` | Yes | Returns the verified manifest, counts, source coverage, provenance and chunk descriptors for the selected root. Availability tabs, facets and results text filtering run in the browser. |
 | `GET` | `/api/tracked-objects/chunks/{file_name}` | Yes | Returns one content-addressed chunk referenced by the current manifest after whole-publication coherence plus allowlist, byte, SHA-256, and record-count validation. |
 | `GET` | `/api/satellite-metadata` | Yes | Lists available metadata JSON files under `json/satellites/`. |
@@ -164,9 +164,9 @@ Example response:
   "status": "ok",
   "app": "openbexi_earth_orbit",
   "data_health": { "schemaVersion": 1, "url": "/api/data-update-status", "clock": "wall-utc" },
-  "version": "2.7.0",
-  "release_date": "2026-12-02",
-  "candidate_date": "2026-12-02",
+  "version": "2.7.1",
+  "release_date": "2026-12-06",
+  "candidate_date": "2026-12-06",
   "publication_state": "released"
 }
 ```
@@ -182,16 +182,16 @@ Example response:
 
 ```json
 {
-  "app_version": "2.7.0",
+  "app_version": "2.7.1",
   "api_version": "1.0.0",
-  "release_date": "2026-12-02",
-  "candidate_date": "2026-12-02",
+  "release_date": "2026-12-06",
+  "candidate_date": "2026-12-06",
   "publication_state": "released",
   "release_channel": "stable",
   "maturity": "experimental",
   "safety_class": "non-operational",
   "repository": "https://github.com/arcazj/openbexi_earth_orbit",
-  "server": "OpenBEXIHTTP/2.7.0"
+  "server": "OpenBEXIHTTP/2.7.1"
 }
 ```
 
@@ -474,7 +474,7 @@ Counts, times, state, and revision values are illustrative. GP metadata distingu
 - `/api/gp` remains the preferred position catalog for the atomically selected root. Tracked endpoints are metadata discovery and do not make SATCAT-only objects propagatable. The exact Version 2.3.1 frozen counts remain historical and are not asserted for a future runtime candidate. TLE routes remain temporary compatibility contracts. Numeric and Alpha-5 TLE identifiers are decoded to canonical full strings, but the format remains a reduced subset of current six-digit GP/OMM coverage.
 - The tracked endpoint family and equivalent `server.py` static aliases fail closed together with bounded `503 TRACKED_CATALOG_UNAVAILABLE` whenever manifest closure, pointer revisions, or current GP/SATCAT lineage is incoherent. This response is a temporary catalog-integrity state, not permission to serve a partial index; the browser continues with the GP-only path.
 - Version 2.3.2 debris facets are client projections over unchanged tracked fields and activate whenever `DEBRIS` is the sole object type and the orbit selection is nonempty; they are not API query parameters. The tracked record summary, virtualized availability views, and Globe/Mercator marker selection are also browser-only projections over these routes. No mass/weight field is inferred. A red marker means authoritative debris type only, not hazard, collision risk, proximity, size, mass, or RCS.
-- The examples describe release 2.7.0 of the local API. A server reads its version metadata at startup. After updating a checkout, a running server reports its previous backend version until restarted. [Release policy](governance/RELEASE_POLICY.md)
+- The examples describe release 2.7.1 of the local API. A server reads its version metadata at startup. After updating a checkout, a running server reports its previous backend version until restarted. [Release policy](governance/RELEASE_POLICY.md)
 - GitHub Pages and other static hosts cannot run the Python scheduler; a deployment workflow must replace packaged data.
 - This Markdown page is intentionally static so Help documentation remains available without the Python server.
 - API responses are local development data for visualization and testing, not operational satellite products.

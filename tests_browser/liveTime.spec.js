@@ -162,7 +162,6 @@ test('Live UTC, true 1×, accelerated units and Solar System return preserve clo
     await page.locator('#timeWarpNow').click();
     expect(await snapshot(page)).toMatchObject({ live: true, speedMultiplier: 1, timeMs: +fixedUtc + 180000 });
     await expect(page.locator('#timeWarpUnit')).toHaveValue('1000');
-    await page.locator('#viewAccordionHeader').click();
     await page.locator('#solarSystemOverviewToggle').check();
     await expect(page.locator('#solarDate')).toBeEnabled({ timeout: 60000 });
     expect((await snapshot(page)).live).toBe(true);

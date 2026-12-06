@@ -1059,6 +1059,33 @@ async function openDetails(page, selector) {
   }
 }
 
+test('Views & Time stays open while the other sidebar sections expand and collapse', async ({ page }) => {
+  await page.addInitScript(() => {
+    const key = 'openbexi.menu.collapsedSections';
+    if (!localStorage.getItem(key)) localStorage.setItem(key, JSON.stringify(['viewContent', 'satelliteSelectionContent']));
+  });
+  await bootFilterFixture(page, fixtureState());
+  const panels = page.locator('.menu-accordion-section > :is(#viewContent, .collapsible-content)');
+  const visibleIds = () => panels.evaluateAll(nodes => nodes.filter(node => node.clientHeight > 0).map(node => node.id));
+  const startup = ['viewContent', 'satelliteSelectionContent'];
+  await expect.poll(visibleIds).toEqual(startup);
+
+  const views = page.getByRole('heading', {name: 'Views & Time'});
+  await views.click();
+  await expect.poll(visibleIds).toEqual(startup);
+  await page.locator('#timelinesAccordionHeader').press('Enter');
+  await expect.poll(visibleIds).toEqual(['viewContent', 'timelineContent']);
+  await expect(page.locator('#satelliteAccordionHeader')).toHaveAttribute('aria-expanded', 'false');
+  await page.locator('#timelinesAccordionHeader').press('Space');
+  await expect.poll(visibleIds).toEqual(['viewContent']);
+  await page.locator('#helpAccordionHeader').click();
+  await expect.poll(visibleIds).toEqual(['viewContent', 'helpContent']);
+
+  await page.reload({waitUntil: 'domcontentloaded'});
+  await page.waitForFunction(() => window.openbexiStartupPerformance?.summary().some(entry => entry.name === 'first-interactive-ui'));
+  await expect.poll(visibleIds).toEqual(startup);
+});
+
 for (const connected of [false, true]) {
   test('REST API accordion and examples with the server ' + (connected ? 'connected' : 'offline'), async ({ page }) => {
     const state = fixtureState();
@@ -3042,8 +3069,6 @@ test('O3b mPOWER F7 close-up keeps the orbit smooth when the observer rotates', 
   expect(overview.maxScreenCoordinate).toBeLessThan(1);
   expect(overview.maxScreenCoordinate).toBeGreaterThan(.45);
   expect(overview.distance).toBeGreaterThan(10);
-  const viewHeader = page.locator('#viewAccordionHeader');
-  if (await viewHeader.getAttribute('aria-expanded') !== 'true') await viewHeader.click();
   const solarOverview = page.locator('#solarSystemOverviewToggle');
   await solarOverview.check();
   await solarOverview.uncheck();

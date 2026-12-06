@@ -193,7 +193,6 @@ test('main application boots with local dependencies and a rendered WebGL canvas
   expect(pointCloud.uploadedNoradIds.toSorted()).toEqual(pointCloud.expectedNoradIds);
   expect(pointCloud.markerMode).toBe('density');
   expect(pointCloud.pointSize).toBe(0.025);
-  await page.locator('#viewAccordionHeader').click();
   await page.locator('#viewMercatorToggle').check();
   await page.waitForFunction(() => {
     const canvas = document.querySelector('#mercatorCanvas');

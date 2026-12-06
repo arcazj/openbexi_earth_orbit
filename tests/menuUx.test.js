@@ -38,7 +38,8 @@ function run() {
   assert(html.includes('role="button"'), 'accordion headers expose button semantics');
   assert(!html.includes('aria-controls="filtersContent"'), 'standalone Filters accordion target is removed');
   assert(html.includes('aria-controls="satelliteSelectionContent"'), 'Satellite header controls its content');
-  assert(html.includes('aria-expanded="false" data-collapsible-target="viewContent"'), 'Views & Time starts collapsed in markup');
+  assert(!html.includes('data-collapsible-target="viewContent"'), 'Views & Time stays outside the accordion toggle group');
+  assert(html.includes('id="viewContent" class="view-option-grid"'), 'view controls are visible in the initial markup');
   assert(html.includes('aria-expanded="true" data-collapsible-target="satelliteSelectionContent"'), 'Satellite Selection starts expanded in markup');
   assert(!html.includes('data-collapsible-target="filtersContent"'), 'Filters no longer has its own accordion state');
   assert(html.includes('data-default-expanded="true"'), 'default-expanded accordion state is declared');
@@ -49,7 +50,7 @@ function run() {
   assert(!html.includes('id="filtersContent"'), 'standalone filters content panel is removed');
   assert(!html.includes('Filters - Satellites Found'), 'old Filters - Satellites Found heading is removed');
   const satelliteSection = indexOfOrFail(html, 'id="satelliteAccordionSection"', 'satellite accordion exists');
-  const viewSection = indexOfOrFail(html, 'id="viewAccordionSection"', 'view accordion exists');
+  const viewSection = indexOfOrFail(html, 'id="viewAccordionSection"', 'Views & Time section exists');
   const timelinesSection = indexOfOrFail(html, 'id="timelinesAccordionSection"', 'timelines accordion exists');
   const restApiSection = indexOfOrFail(html, 'id="restApiAccordionSection"', 'REST API accordion exists');
   const shareSection = indexOfOrFail(html, 'id="shareAccordionSection"', 'share accordion exists');
@@ -129,9 +130,9 @@ function run() {
   assert(indexHtml.includes('DEFAULT_EXPANDED_ACCORDION_SECTIONS = new Set(['), 'required accordion sections are forced open on page load');
   assert(indexHtml.includes('DEFAULT_COLLAPSED_ACCORDION_SECTIONS'), 'other accordion defaults are explicit');
   assert.strictEqual((html.match(/aria-expanded="true" data-collapsible-target=/g) || []).length, 1,
-    'only Tracked Objects - Matches starts expanded');
+    'Tracked Objects - Matches starts expanded among the collapsible sections');
   assert(!indexHtml.includes("'filtersContent'"), 'removed Filters content is not part of accordion defaults');
-  ['viewContent', 'timelineContent', 'shareContent', 'helpContent'].forEach(id => {
+  ['conjunctionContent', 'timelineContent', 'restApiContent', 'shareContent', 'helpContent'].forEach(id => {
     assert(indexHtml.includes(`'${id}'`), `${id} starts collapsed on launch`);
   });
   assert(!indexHtml.includes("'otherSelectionsContent'"), 'removed Other Selections content is not part of accordion defaults');
