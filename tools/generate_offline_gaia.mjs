@@ -2,7 +2,7 @@
 import fs from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import { setTimeout as delay } from 'node:timers/promises';
-import { andromedaTiles, fixedFields, offlineTiles } from '../scripts/standalone-sky-fields.mjs';
+import { andromedaTiles, fixedFields, offlineTiles, pinwheelField } from '../js/savedSkyFields.mjs';
 import { surveyCutoutUrl } from '../js/skySurvey.js';
 import { gaiaSource, parseTapCsv } from '../js/gaiaCatalog.js';
 
@@ -87,12 +87,13 @@ if (process.argv.includes('stars')) {
     const fieldKey = field => [field.ra,field.dec,field.radius ?? .45].join(',');
     const byPosition = new Map(existing.map(field=>[fieldKey(field),field]));
     // A 5.2-degree cone includes all four corners of each Andromeda plate.
-    const areas = [...fixedFields.map(({ra,dec})=>({ra,dec})), ...andromedaTiles.map(({ra,dec})=>({ra,dec,radius:5.2}))];
+    const areas = [...fixedFields.map(({ra,dec})=>({ra,dec})), ...andromedaTiles.map(({ra,dec})=>({ra,dec,radius:5.2})),
+        {ra:pinwheelField.ra,dec:pinwheelField.dec,radius:2.6,magnitude:13}];
     const fields = areas.map(field => byPosition.get(fieldKey(field)) ?? field);
     await each(fields,3,async field => {
         if (Array.isArray(field.rows)) return;
         const records = new Map();
-        const samples = field.radius ? [[field.radius,11,6000]] : [[.45,14,600],[.045,19,300]];
+        const samples = field.radius ? [[field.radius,field.magnitude ?? 11,6000]] : [[.45,14,600],[.045,19,300]];
         for (const [radius,mag,limit] of samples) {
             const file = new URL(`${field.ra}_${field.dec}_${radius}.json`,cache);
             if (!existsSync(file)) {

@@ -1,6 +1,6 @@
 import catalogue from '../data/stars/sky-destinations.js';
 import regions from '../data/standalone/regions.json' with { type:'json' };
-import { destinationPreview, m31Overview, patch, PHAT_FIELD } from '../js/skySurvey.js';
+import { destinationPreview, m31Overview, patch, PHAT_FIELD } from './skySurvey.js';
 
 const destinations = Object.values(catalogue).flat();
 export const extraDestinations = regions.map(({name,ra,dec},index) => {
@@ -41,7 +41,10 @@ for (const row of [-1,0,1]) {
     }
 }
 
-export const offlineTiles = [...atlasTiles,...andromedaTiles.slice(1),...contextTiles,...detailTiles];
+// Cover nearby fields when a pan leaves the narrower Pinwheel Galaxy exposures.
+const pinwheel = destinations.find(obj => obj.id === 'M101');
+export const pinwheelField = patch(pinwheel,1152,1152,11.2,'DSS2 Color','offline-sky/m101-wide.jpg');
+export const offlineTiles = [...atlasTiles,...andromedaTiles.slice(1),pinwheelField,...contextTiles,...detailTiles];
 export const standaloneTiles = [...offlineTiles,...destinations.map(destinationPreview).filter(Boolean)];
 
 // Keep wide-sky coverage when a drag leaves the Andromeda mosaic.

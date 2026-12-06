@@ -182,6 +182,8 @@ class StaticPathPolicyTests(unittest.TestCase):
     def test_only_supported_root_html_pages_are_exposed(self):
         supported = {
             "index.html",
+            "gaia-standalone.html",
+            "m31-standalone.html",
             "markdown_viewer.html",
             "swagger.html",
             "display_satellite.html",

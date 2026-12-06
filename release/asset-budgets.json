@@ -27,8 +27,8 @@
         "js/domain/index.js",
         "js/satelliteCategoryFilter.js"
       ],
-      "maxBytes": 1274500,
-      "note": "Measured 1,274,126 bytes with pointer-anchored sky navigation, survey coverage hints and saved Gaia sources during archive outages."
+      "maxBytes": 1294000,
+      "note": "Includes shared sky navigation, saved catalogues and the accessible sky search."
     },
     "vendoredBrowserRuntime": {
       "roots": ["vendor"],

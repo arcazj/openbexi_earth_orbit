@@ -1,4 +1,7 @@
 import { expect, test } from '@playwright/test';
+import { zoomSky } from './fixtures/gaiaNavigation.js';
+import { pinwheelField } from '../js/savedSkyFields.mjs';
+import { surveyImageCorrelation } from './fixtures/surveyImage.js';
 
 const endpoint = '**/api/gaia/tap?**';
 const sourceId = '65283232316451328';
@@ -18,6 +21,85 @@ async function useStaticMode(page) {
         await route.fulfill({response:res, body:(await res.text()).replace('content="server-capable"', 'content="static"')});
     });
 }
+
+test('Gaia keeps UTC visible and restores the time controls on every exit', async ({page}) => {
+    await openMenu(page);
+    const clock = page.locator('#utcClockDisplay'), controls = page.locator('#timeWarpBox');
+    const toggle = page.locator('#gaiaExplorerToggle'), canvas = page.locator('#gaiaViewport canvas');
+    const state = () => page.evaluate(() => window.openbexiSimulation.snapshot());
+    await expect(controls).toBeVisible();
+    await page.locator('#timeWarpPause').click();
+    const paused = (await state()).timeMs;
+    for (const exit of ['Close', 'Escape', 'view switch']) {
+        await toggle.check();
+        await expect(canvas).toBeVisible();
+        await expect(controls).toBeHidden();
+        await expect(clock).toBeVisible();
+        await expect(clock).toContainText('UTC');
+        const onTop = await clock.evaluate(el => {
+            const {x,y,width,height} = el.getBoundingClientRect();
+            return el.contains(document.elementFromPoint(x+width/2,y+height/2));
+        });
+        expect(onTop).toBe(true);
+        if (exit==='Close') await page.getByRole('button',{name:'Close Gaia explorer'}).click();
+        if (exit==='Escape') await canvas.press('Escape');
+        if (exit==='view switch') await page.locator('#viewMercatorToggle').click();
+        await expect(toggle).not.toBeChecked();
+        await expect(controls).toBeVisible();
+        expect(await state()).toMatchObject({timeMs:paused,rate:0,live:false});
+    }
+    await page.locator('#timeWarpNow').click();
+    await toggle.check();
+    await expect(canvas).toBeVisible();
+    const first = await clock.textContent();
+    await expect(clock).not.toHaveText(first);
+    expect(await state()).toMatchObject({rate:1,live:true});
+    await toggle.uncheck();
+    await expect(controls).toBeVisible();
+    expect(await state()).toMatchObject({rate:1,live:true});
+});
+
+test('an IDE preview pans beyond M101 with saved survey pixels and Gaia sources during an outage', async ({page}) => {
+    const proxy = [], cutouts = [];
+    await page.route('**/api/health', route => route.fulfill({status:404}));
+    await page.route(endpoint, route => { proxy.push(route.request().url()); return route.fulfill({status:404}); });
+    await page.route(/^https:\/\/(?:gea\.esac\.esa\.int|dc\.g-vo\.org)\//, route => route.abort());
+    await page.route('**/hips2fits?**', route => {
+        cutouts.push({type:route.request().resourceType(), wcs:JSON.parse(new URL(route.request().url()).searchParams.get('wcs'))});
+        return route.abort();
+    });
+    await openMenu(page);
+    await page.locator('#gaiaExplorerToggle').check();
+    await page.locator('#gaia-dest-galaxies').selectOption('M101');
+    const stars = page.locator('#gaiaRegion option[value^="dr3:"]');
+    await expect(stars.first()).toBeAttached();
+    const before = await stars.allTextContents();
+    // The bottom data strip changes the sky viewport height when it first appears.
+    await expect(page.locator('#dataRefreshStatus')).toBeVisible();
+    await page.locator('#gaiaSurveyMarkers').uncheck();
+    const box = await page.locator('#gaiaViewport canvas').boundingBox();
+    const x = box.x+box.width/2, y = box.y+box.height/2;
+    // Offset the camera by about one degree west and 0.19 degrees north.
+    for (let step=0; step<3; step++) {
+        await page.mouse.move(x+box.height*.25,y);
+        await page.mouse.down();
+        await page.mouse.move(x-box.height*.3,y+box.height*.096,{steps:5});
+        await page.mouse.up();
+    }
+    await page.mouse.move(x,y);
+    const [ra,dec] = (await page.locator('#gaiaPointing').textContent()).match(/[+-]?\d+\.\d+/g).map(Number);
+    expect(Math.abs(ra-208.95)).toBeLessThan(.1);
+    expect(Math.abs(dec-54.54)).toBeLessThan(.05);
+    await expect(page.locator('#gaiaSurveyStatus')).toContainText(pinwheelField.scale+'″/pixel');
+    expect(await surveyImageCorrelation(page,pinwheelField.file,pinwheelField.scale,{plate:pinwheelField,centre:{ra,dec}}))
+        .toBeGreaterThan(.75);
+    await page.locator('#gaiaSurveyMarkers').check();
+    await expect(page.locator('#gaiaArchiveNote')).toContainText('saved Gaia DR3 sources in view');
+    await expect(stars.first()).toBeAttached();
+    expect(await stars.allTextContents()).not.toEqual(before);
+    expect(proxy).toEqual([]);
+    await expect.poll(() => cutouts.some(({type,wcs}) => type==='image' && Math.abs(wcs.CRVAL1-ra)<.001)).toBe(true);
+});
 
 test('static explorer falls back in the same field and preserves the selected release identity', async ({page}) => {
     const fieldQueries = [];
@@ -41,11 +123,13 @@ test('static explorer falls back in the same field and preserves the selected re
     });
     await openMenu(page);
     await page.locator('#gaiaExplorerToggle').check();
-    await expect(page.locator('#gaiaArchiveStatus')).toContainText('Hipparcos reference sky');
-    await page.locator('#gaiaDestination').selectOption('pleiades');
-    const note = page.locator('#gaiaArchiveStatus');
+    await expect(page.locator('#gaiaArchiveNote')).toContainText('Hipparcos reference sky');
+    await page.locator('#gaia-dest-star-clusters').selectOption('M45');
+    const note = page.locator('#gaiaArchiveNote');
     await expect(note).toContainText('Gaia DR3 · 1 source');
     await expect(note).toContainText('HTTP 503');
+    await expect(page.locator('#gaiaBusyWarning')).toBeVisible();
+    await expect(page.locator('#gaiaBusyWarning')).toContainText('503');
     expect(fieldQueries).toHaveLength(2);
     expect(fieldQueries[1]).toBe(fieldQueries[0].replaceAll('gaiadr4.', 'gaiadr3.'));
     await expect(page.locator('#gaiaLabels')).toContainText('Galaxy candidate');
@@ -58,6 +142,7 @@ test('static explorer falls back in the same field and preserves the selected re
     await page.locator('#gaiaRetry').click();
     await expect(note).toContainText('Gaia DR4 · 0 sources');
     await expect(note).not.toContainText('unavailable');
+    await expect(page.locator('#gaiaArchiveStatus')).toBeHidden();
     await expect(record).toBeVisible();
     expect(fieldQueries).toHaveLength(3);
 });
@@ -79,8 +164,8 @@ test('static explorer reads the public DR3 Lite mirror when ESA requests are blo
     await page.route('https://simbad.cfa.harvard.edu/**', route => csv(route,'main_id,otype,sp_type,ids\n'));
     await openMenu(page);
     await page.locator('#gaiaExplorerToggle').check();
-    await page.locator('#gaiaDestination').selectOption('pleiades');
-    const note = page.locator('#gaiaArchiveStatus');
+    await page.locator('#gaia-dest-star-clusters').selectOption('M45');
+    const note = page.locator('#gaiaArchiveNote');
     await expect(note).toContainText('Gaia DR3 · 1 source in the loaded region. Data from GAVO.');
     await expect(note).toContainText('Galaxy candidate classifications are unavailable');
     await page.locator('#gaiaRegion').selectOption('dr3:'+sourceId);
@@ -106,19 +191,16 @@ test('the local proxy uses the independent DR3 mirror and keeps its field visibl
     });
     await openMenu(page);
     await page.locator('#gaiaExplorerToggle').check();
-    await page.locator('#gaiaDestination').selectOption('pleiades');
-    const note = page.locator('#gaiaArchiveStatus');
+    await page.locator('#gaia-dest-star-clusters').selectOption('M45');
+    const note = page.locator('#gaiaArchiveNote');
     await expect(note).toContainText('Gaia DR3 · 1 source in the loaded region. Data from GAVO.');
-    await page.evaluate(() => {
-        const zoom = document.getElementById('gaiaZoomIn');
-        for (let i=0; i<4; i++) zoom.click();
-    });
+    await zoomSky(page, '+', 4);
     await expect(note).toContainText('HTTP 503');
     await expect(note).toContainText('Cached Gaia DR3');
     await expect(page.locator('#gaiaRetry')).toBeDisabled();
     await expect(page.locator('#gaiaRegion option[value="dr3:'+sourceId+'"]')).toHaveCount(1);
-    await page.locator('#gaiaZoomOut').click();
-    await page.locator('#gaiaDestination').selectOption('m31');
+    await zoomSky(page, '-');
+    await page.locator('#gaia-dest-galaxies').selectOption('M31');
     await expect(note).toContainText('Hipparcos');
     await expect(page.locator('#gaiaRegion option[value="dr3:'+sourceId+'"]')).toHaveCount(0);
     expect(attempts).toEqual(['esa/dr4/schema','gavo/dr3/schema','gavo/dr3/field','gavo/dr3/field']);
@@ -140,7 +222,7 @@ test('the camera zooms during a slow schema lookup and only the latest field is 
     });
     await openMenu(page);
     await page.locator('#gaiaExplorerToggle').check();
-    await page.locator('#gaiaDestination').selectOption('pleiades');
+    await page.locator('#gaia-dest-star-clusters').selectOption('M45');
     await expect.poll(() => discoveries).toBe(1);
     try {
         const scale = page.locator('#gaiaFieldScale');
@@ -148,13 +230,13 @@ test('the camera zooms during a slow schema lookup and only the latest field is 
         await page.locator('#gaiaViewport canvas').hover();
         await page.mouse.wheel(0,-100);
         await expect.poll(async () => parseFloat((await scale.textContent()).split('vertical field ')[1])).toBeLessThan(before * .91);
-        await page.locator('#gaiaDestination').selectOption('m31');
+        await page.locator('#gaia-dest-galaxies').selectOption('M31');
         await expect(page.locator('#gaiaFieldTitle')).toContainText('Andromeda');
         expect(fieldsRequested).toEqual([]);
     } finally {
         finish();
     }
-    await expect(page.locator('#gaiaArchiveStatus')).toContainText('Gaia DR4 · 0 sources');
+    await expect(page.locator('#gaiaArchiveNote')).toContainText('Gaia DR4 · 0 sources');
     expect(discoveries).toBe(1);
     expect(fieldsRequested).toHaveLength(1);
     expect(fieldsRequested[0]).toBeCloseTo(10.685,1);
@@ -180,20 +262,20 @@ test('moving during DR3 fallback skips the failed DR4 service and keeps cached s
     });
     await openMenu(page);
     await page.locator('#gaiaExplorerToggle').check();
-    const destination = page.locator('#gaiaDestination'), status = page.locator('#gaiaArchiveStatus');
-    await destination.selectOption('pleiades');
+    const status = page.locator('#gaiaArchiveNote');
+    await page.locator('#gaia-dest-star-clusters').selectOption('M45');
     try {
         await expect.poll(() => requests.length).toBe(2);
-        await destination.selectOption('m31');
+        await page.locator('#gaia-dest-galaxies').selectOption('M31');
     } finally {
         finish();
     }
     await expect(status).toContainText('Data from GAVO.');
     expect(requests).toEqual([['dr4','esa','schema'],['dr3','gavo','schema'],['dr3','gavo','field']]);
-    await destination.selectOption('pleiades');
+    await page.locator('#gaia-dest-star-clusters').selectOption('M45');
     await expect(status).toContainText('Gaia DR3 · 1 source in the loaded region. Galaxy candidate classifications are unavailable');
     expect(requests.slice(-3)).toEqual([['dr3','gavo','field'],['dr3','esa','schema'],['dr3','esa','field']]);
-    await destination.selectOption('m31');
+    await page.locator('#gaia-dest-galaxies').selectOption('M31');
     await expect(status).toContainText('Data from GAVO.');
     await page.locator('#gaiaRegion').selectOption('dr3:'+sourceId);
     const record = page.getByRole('link',{name:'Gaia DR3 source record (CSV)'});
@@ -216,10 +298,10 @@ test('moving to another field ignores an obsolete archive failure and keeps an e
     });
     await openMenu(page);
     await page.locator('#gaiaExplorerToggle').check();
-    await page.locator('#gaiaDestination').selectOption('pleiades');
+    await page.locator('#gaia-dest-star-clusters').selectOption('M45');
     await expect.poll(() => count).toBe(1);
-    await page.locator('#gaiaDestination').selectOption('m31');
-    const note = page.locator('#gaiaArchiveStatus');
+    await page.locator('#gaia-dest-galaxies').selectOption('M31');
+    const note = page.locator('#gaiaArchiveNote');
     await expect(note).toContainText('Gaia DR4 · 0 sources');
     finish();
     await expect(page.locator('#gaiaFieldTitle')).toContainText('Andromeda');
@@ -238,8 +320,8 @@ test('a shared 503 delay defers DR3 and shows Hipparcos when both releases are u
         return release === 'dr4' ? route.fulfill({status:503,headers:{'Retry-After':'5'}}) : route.fulfill({status:502});
     });
     await page.locator('#gaiaExplorerToggle').check();
-    await page.locator('#gaiaDestination').selectOption('pleiades');
-    const status = page.locator('#gaiaArchiveStatus');
+    await page.locator('#gaia-dest-star-clusters').selectOption('M45');
+    const status = page.locator('#gaiaArchiveNote');
     await expect(status).toContainText('HTTP 503');
     await expect(page.locator('#gaiaRetry')).toBeDisabled();
     await page.clock.fastForward(4999);
@@ -249,11 +331,11 @@ test('a shared 503 delay defers DR3 and shows Hipparcos when both releases are u
     await expect(status).toContainText('Showing the Hipparcos reference sky');
     await expect(page.locator('#gaiaLabels')).toContainText('Maia');
     expect(attempts).toEqual(['dr4','dr3','gavo']);
-    await page.locator('#gaiaDestination').selectOption('m31');
+    await page.locator('#gaia-dest-galaxies').selectOption('M31');
     await page.clock.fastForward(29999);
     expect(attempts).toEqual(['dr4','dr3','gavo']);
     await page.clock.fastForward(1);
-    await page.locator('#gaiaDestination').selectOption('pleiades');
+    await page.locator('#gaia-dest-star-clusters').selectOption('M45');
     await expect.poll(() => attempts.length).toBe(5);
     expect(attempts.slice(-2)).toEqual(['dr3','gavo']);
 });
@@ -273,20 +355,17 @@ test('zooming out loads a wider cone and returning to the deep field reuses its 
     await page.locator('#gaiaExplorerToggle').check();
     await expect(page.locator('#gaiaViewport canvas')).toBeVisible();
     await expect(page.locator('#gaiaArchiveNote')).toContainText('Hipparcos reference sky');
-    const zoom = (id, count) => page.evaluate(([id,count]) => {
-        for (let i=0; i<count; i++) document.getElementById(id).click();
-    },[id,count]);
-    const status = page.locator('#gaiaArchiveStatus');
-    await zoom('gaiaZoomIn',10);
+    const status = page.locator('#gaiaArchiveNote');
+    await zoomSky(page, '+', 10);
     await page.clock.fastForward(299);
     expect(radii).toHaveLength(0);
     await page.clock.fastForward(1);
     await expect(status).toContainText('Gaia DR4 · 1 source in');
-    await zoom('gaiaZoomOut',3);
+    await zoomSky(page, '-', 3);
     await page.clock.fastForward(300);
     await expect(status).toContainText('Gaia DR4 · 2 sources in');
     expect(radii[1]).toBeGreaterThan(radii[0]);
-    await zoom('gaiaZoomIn',3);
+    await zoomSky(page, '+', 3);
     await expect(page.locator('#gaiaRegion option[value^="dr4:"]')).toHaveCount(1);
     await page.clock.fastForward(300);
     await expect(status).toContainText('Gaia DR4 · 1 source in');
@@ -309,7 +388,7 @@ test('429 pulse, stop choice and Retry-After use independent wall-clock deadline
     const warning = page.locator('#gaiaBusyWarning');
     const retry = page.locator('#gaiaRetry');
     await toggle.check();
-    await page.locator('#gaiaDestination').selectOption('pleiades');
+    await page.locator('#gaia-dest-star-clusters').selectOption('M45');
     await expect(warning).toHaveText('Gaia DR4 unavailable. Archive is busy (HTTP 429).');
     await expect(warning).toHaveCSS('font-weight','700');
     await expect(warning).toHaveCSS('animation-name','gaia-busy-pulse');
@@ -338,7 +417,7 @@ test('the Gaia warning respects reduced motion and a keyboard stop across reopen
     await openMenu(page);
     const toggle = page.locator('#gaiaExplorerToggle');
     await toggle.check();
-    await page.locator('#gaiaDestination').selectOption('pleiades');
+    await page.locator('#gaia-dest-star-clusters').selectOption('M45');
     const warning = page.locator('#gaiaBusyWarning');
     await expect(warning).toContainText('429');
     await expect(warning).toHaveCSS('animation-name','none');
@@ -383,16 +462,16 @@ test('left Gaia panel centres then orbits, loads bounded regions and enriches on
     const before=await page.evaluate(()=>window.camera.position.toArray());
     await toggle.check();
     await expect(panel).toBeVisible();
-    await expect(page.locator('#gaiaArchiveStatus')).toContainText('Zoom in to load Gaia DR4');
+    await expect(page.locator('#gaiaArchiveNote')).toContainText('Zoom in to load Gaia DR4');
     expect(ops).toEqual([]);
     await expect(page.locator('#gaiaViewport canvas')).toBeVisible();
     const left=await panel.boundingBox(),sky=await page.locator('#gaiaViewport').boundingBox();
     expect(left.x+left.width).toBeLessThanOrEqual(sky.x);
-    await page.locator('#gaiaDestination').selectOption('pleiades');
-    await expect(page.locator('#gaiaArchiveStatus')).toContainText('Brightest sources shown. Zoom in for fainter sources.');
+    await page.locator('#gaia-dest-star-clusters').selectOption('M45');
+    await expect(page.locator('#gaiaArchiveNote')).toContainText('Brightest sources shown. Zoom in for fainter sources.');
     await page.locator('#gaiaReset').click();
-    await page.locator('#gaiaDestination').selectOption('pleiades');
-    await expect(page.locator('#gaiaArchiveStatus')).toContainText('Brightest sources shown');
+    await page.locator('#gaia-dest-star-clusters').selectOption('M45');
+    await expect(page.locator('#gaiaArchiveNote')).toContainText('Brightest sources shown');
     expect(ops).toEqual(['schema','field']);
     await page.locator('#gaiaRegion').selectOption('dr4:'+sourceId);
     await expect(page.locator('#gaiaObject')).toContainText('Fixture b');
@@ -400,9 +479,9 @@ test('left Gaia panel centres then orbits, loads bounded regions and enriches on
     await expect(page.locator('#gaiaFieldScale')).toContainText('Sky from the Sun');
     await page.locator('#gaiaOrbit').click();
     await expect(page.locator('#gaiaFieldScale')).toContainText('Star-centred orbit');
-    await page.locator('#gaiaZoomIn').click();
+    await zoomSky(page, '+');
     await page.locator('#gaiaReset').click();
-    await page.locator('#gaiaDestination').selectOption('pleiades');
+    await page.locator('#gaia-dest-star-clusters').selectOption('M45');
     await page.locator('#gaiaRegion').selectOption('hip:17573');
     await expect(page.locator('#gaiaObject')).toContainText('Hipparcos · Gaia DR4');
     await expect(page.locator('#gaiaObject')).toContainText('100 pc');
@@ -434,13 +513,14 @@ test('mobile reference sky survives unavailable DR4 and stale selection replies'
     });
     await openMenu(page);
     await page.locator('#gaiaExplorerToggle').check();
-    await page.locator('#gaiaDestination').selectOption('pegasi');
+    await page.locator('#gaiaSearch').fill('51 Pegasi system');
+    await page.locator('#gaiaSearch').press('Enter');
     await expect(page.locator('#gaiaArchiveStatus')).toContainText('429');
     await expect(page.locator('#gaiaLicence')).not.toHaveAttribute('open','');
     await expect(page.locator('#gaiaReleaseCredit')).toContainText('ESA/Gaia/DPAC');
     await page.locator('#gaiaRegion').selectOption('hip:113357');
     await expect.poll(()=>requested.some(([op,id])=>op==='identity' && id==='HIP 113357')).toBe(true);
-    await page.locator('#gaiaDestination').selectOption('pleiades');
+    await page.locator('#gaia-dest-star-clusters').selectOption('M45');
     const canvas = await page.locator('#gaiaViewport canvas').boundingBox();
     const pointing = await page.locator('#gaiaPointing').textContent();
     await page.mouse.move(canvas.x + canvas.width * .75, canvas.y + canvas.height * .8);
@@ -460,17 +540,18 @@ test('mobile reference sky survives unavailable DR4 and stale selection replies'
     await expect(page.locator('#gaiaOrbit')).toBeHidden();
     await expect(page.locator('#gaiaFieldTitle')).toContainText('Pleiades');
     await expect(page.locator('#gaiaScaleBar')).toBeVisible();
-    await page.locator('#gaiaDestination').selectOption('lmc');
+    await page.locator('#gaia-dest-galaxies').selectOption('LMC');
     await expect(page.locator('#gaiaLabels .pinned')).toHaveCount(0);
     await page.locator('#gaiaReset').click();
     await page.locator('#gaiaRetry').click();
-    await expect(page.locator('#gaiaArchiveStatus')).toContainText('Zoom in to load Gaia DR4');
+    await expect(page.locator('#gaiaArchiveNote')).toContainText('Zoom in to load Gaia DR4');
     const size=await page.locator('#gaiaViewport canvas').boundingBox();
     expect(size.width).toBeGreaterThan(280);
     expect(size.height).toBeGreaterThan(180);
     const menu = await page.locator('#ob_menu').boundingBox();
-    const clockControls = await page.locator('#timeWarpBox').boundingBox();
-    expect(menu.y).toBeGreaterThanOrEqual(clockControls.y + clockControls.height - 1);
+    await expect(page.locator('#timeWarpBox')).toBeHidden();
+    const clock = await page.locator('#utcClockDisplay').boundingBox();
+    expect(menu.y).toBeGreaterThanOrEqual(clock.y + clock.height - 1);
     expect(size.y).toBeGreaterThanOrEqual(menu.y + menu.height);
     await page.locator('#gaiaClose').click();
     await expect(page.locator('#gaiaViewport')).toBeHidden();

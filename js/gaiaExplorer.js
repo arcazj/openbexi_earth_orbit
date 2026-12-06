@@ -1,8 +1,10 @@
-import { GaiaArchive, DESTINATIONS, M31, covers, coversArea, fieldForView, gaiaSource, planetLink, referenceSources, releaseName, requiresBackoff, simbadLink } from './gaiaCatalog.js';
+import { GaiaArchive, M31, covers, coversArea, fieldForView, gaiaSource, planetLink, referenceSources, releaseName, requiresBackoff, simbadLink } from './gaiaCatalog.js';
 import { GaiaSky } from './gaiaSky.js';
 import { HipparcosField } from './hipparcosField.js';
 import { PHAT_FIELD } from './skySurvey.js';
 import catalogue from '../data/stars/sky-destinations.js';
+import planets from '../data/stars/exoplanets.js';
+import { SkySearch, skySearchIndex } from './skySearch.js';
 import { educationalPlanetPosition } from './solarSystemEducation.js';
 
 const el = id => document.getElementById(id);
@@ -67,7 +69,6 @@ export class GaiaExplorer {
         this.loadSavedImage = loadSavedImage;
         this.tiles = tiles;
         this.savedStars = savedStars;
-        this.quickDestinations = [...DESTINATIONS,...extraDestinations];
         this.fields = new Map();
         this.details = new Map();
         this.knownNames = new Map();
@@ -94,14 +95,16 @@ export class GaiaExplorer {
                 this.goTo({...obj,id:quickIds.get(obj.id) || obj.id,name:obj.id+' · '+obj.name});
             });
             this.selectors.push(select);
-            el('gaiaCatalogSelectors').append(label);
+            el('gaiaExoplanets').closest('label').before(label);
         }
-        for (const d of this.quickDestinations) el('gaiaDestination').add(new Option(d.name,d.id));
-        el('gaiaDestination').addEventListener('change', e => {
-            const d = this.quickDestinations.find(d => d.id === e.target.value);
-            if (!d) return this.reset();
-            this.goTo(d);
+        for (const planet of planets) el('gaiaExoplanets').add(new Option(planet.name+' · '+planet.host,planet.id));
+        el('gaiaExoplanets').addEventListener('change',event=>{
+            const planet=planets.find(p=>p.id===event.target.value);
+            if (planet) this.goTo(planet);
+            else this.reset();
         });
+        this.search=new SkySearch(skySearchIndex(deepFieldStars,extraDestinations),()=>this.live,
+            (query,signal)=>this.findSavedObject(query,signal),obj=>this.goTo({...obj,id:quickIds.get(obj.id) || obj.id}));
         el('gaiaRegion').addEventListener('change', e => {
             const source=this.sources.find(s=>s.key===e.target.value);
             if (source) this.select(source);
@@ -109,13 +112,12 @@ export class GaiaExplorer {
         el('gaiaReset').addEventListener('click', () => this.reset());
         el('gaiaConnect')?.addEventListener('click', event => {
             this.live = true;
+            if (el('gaiaSearch').value.trim()) this.search.search();
             event.currentTarget.hidden = true;
             this.sky.requestRender();
             this.settled();
             if (this.pinned) this.lookup(this.pinned);
         });
-        el('gaiaZoomIn').addEventListener('click', () => this.sky.zoom(0.55));
-        el('gaiaZoomOut').addEventListener('click', () => this.sky.zoom(1.8));
         el('gaiaFitM31').addEventListener('click', () => this.goTo(this.destination));
         el('gaiaResolvedStars').addEventListener('click', () => {
             this.clearPin();
@@ -146,10 +148,7 @@ export class GaiaExplorer {
             if (this.rateLimit) this.rateLimit.stopped = true;
             this.renderBusy();
         });
-        if (matchMedia('(max-width: 760px)').matches) {
-            el('gaiaOverview').open = false;
-            el('gaiaLicence').open = false;
-        }
+        if (matchMedia('(max-width: 760px)').matches) el('gaiaLicence').open = false;
     }
 
     open() {
@@ -167,10 +166,15 @@ export class GaiaExplorer {
             onPoint: coords => { el('gaiaPointing').textContent = skyCoords(coords.ra,coords.dec); }
         });
         this.reset();
+        el('gaiaSearch').disabled=false;
+        el('gaiaExoplanets').disabled=false;
         if (matchMedia('(max-width: 760px)').matches) el('gaiaTitle').closest('header').scrollIntoView({block:'start'});
     }
 
     close() {
+        el('gaiaSearch').disabled=true;
+        el('gaiaExoplanets').disabled=true;
+        this.search.dismiss(true);
         this.life?.abort();
         this.cancelField();
         this.clearPin();
@@ -182,9 +186,48 @@ export class GaiaExplorer {
         this.batch = null;
     }
 
+    async findSavedObject(query,signal) {
+        const hip=/^hip\s*(\d{1,6})$/i.exec(query);
+        if (hip) {
+            const star=await this.offlineField.findById(Number(hip[1]),signal);
+            if (star) return {...star,id:star.ident,fov:1,source:'Hipparcos'};
+        }
+        const gaia=/^gaia\s*dr3\s*(\d{1,19})$/i.exec(query) || /^(\d{10,19})$/.exec(query);
+        if (gaia) {
+            await this.savedCatalogueReady;
+            signal.throwIfAborted();
+            for (const field of this.savedStars?.fields || []) {
+                const row=field.rows.find(([id])=>id===gaia[1]);
+                if (row) {
+                    const name='Gaia DR3 '+row[0];
+                    return {id:name,name,type:'Gaia source',source:'Gaia DR3',ra:row[1],dec:row[2],fov:.15};
+                }
+            }
+        }
+        return null;
+    }
+
     cancelField() {
         this.pending?.controller.abort();
         this.pending = null;
+    }
+
+    async loadSavedCatalogue() {
+        if (this.savedStars) return;
+        const {signal} = this.life;
+        try {
+            const [{SavedGaiaCatalogue}, response] = await Promise.all([
+                import('./savedGaiaCatalogue.mjs'),
+                fetch(new URL('../data/standalone/gaia-dr3-fields.json',import.meta.url),{signal})
+            ]);
+            if (!response.ok) return;
+            const fields = await response.json();
+            signal.throwIfAborted();
+            this.savedStars = new SavedGaiaCatalogue(fields);
+        } catch {
+            return; // The live archive and Hipparcos can serve the field independently.
+        }
+        this.settled();
     }
 
     async prepare() {
@@ -202,10 +245,9 @@ export class GaiaExplorer {
 
     status(message) {
         const note = el('gaiaArchiveNote');
-        const notices = this.rateLimit ? [this.rateLimit.status === 429 ? '' : this.rateLimit.message] : [this.dr4Failure, this.failure];
+        const notices = this.rateLimit ? [this.rateLimit.message] : [this.dr4Failure, this.failure];
         const text = [...notices, message].filter(Boolean).join(' ');
         if (note.textContent !== text) note.textContent = text;
-        el('gaiaRetry').hidden = !(this.rateLimit || this.dr4Failure || this.failure);
         this.updateLabelStatus();
         this.renderBusy();
     }
@@ -215,8 +257,7 @@ export class GaiaExplorer {
         let text = '';
         if (this.sky?.cloud.visible && this.cone() && !this.pending) {
             if (this.failure || this.rateLimit) {
-                text = 'Live star catalogue unavailable for this field.';
-                if (this.batch?.sources.length) text += ' Using cached '+releaseName(this.batch.release)+' data.';
+                text = this.batch?.sources.length ? 'Using cached '+releaseName(this.batch.release)+' data.' : this.savedSourceSummary();
             } else if (this.batch && !this.sky.visible.some(({source}) => source.release === this.batch.release)) {
                 text = this.batch.sources.length ? 'No returned Gaia sources in this view.' : 'The Gaia query returned no sources.';
             }
@@ -244,9 +285,10 @@ export class GaiaExplorer {
         const now = Date.now();
         const busy = this.rateLimit;
         const warning = el('gaiaBusyWarning');
-        const text = busy?.status === 429 ? busy.message : '';
+        const text = busy?.message || this.failure || this.dr4Failure || '';
+        el('gaiaArchiveStatus').hidden = !text;
         if (warning.textContent !== text) warning.textContent = text;
-        const pulse = Boolean(text && busy.until > now && !busy.stopped && !this.reducedMotion.matches);
+        const pulse = Boolean(busy?.status === 429 && busy.until > now && !busy.stopped && !this.reducedMotion.matches);
         warning.classList.toggle('pulsing', pulse);
         el('gaiaStopBlinking').hidden = !pulse;
         const retry = el('gaiaRetry');
@@ -271,6 +313,8 @@ export class GaiaExplorer {
     }
 
     goTo(destination) {
+        this.search.dismiss(true);
+        el('gaiaExoplanets').value=destination.host ? destination.id : '';
         this.clearPin();
         const obj = this.catalogueById.get(destination.id);
         let note = notes[obj?.id] || '';
@@ -291,28 +335,47 @@ export class GaiaExplorer {
             select.value = obj?.id || '';
             if (select.selectedIndex < 0) select.value = '';
         }
-        el('gaiaDestination').value = this.quickDestinations.some(d => d.id === destination.id) ? destination.id : 'catalog';
         const info = el('gaiaDestinationInfo');
         info.hidden = !obj;
         if (obj) {
             const distance = obj.id === 'Milky Way' ? 'We are inside this galaxy' : 'Approx. '+obj.distance.replace(/^~/,'')+' light-years';
             info.textContent = [obj.id+' · '+obj.name,distance,note].filter(Boolean).join(' · ');
         }
-        this.sky.setDestination(obj?.id === 'Sol' ? destination : obj);
+        const target=obj?.id === 'Sol' || destination.type ? destination : obj;
+        this.sky.setDestination(target,obj || null);
         this.setM31(destination.id === 'm31');
         if (destination.id === 'm31') this.sky.fitM31();
         else this.sky.centre(destination,destination.fov);
         el('gaiaPointing').textContent = skyCoords(destination.ra,destination.dec);
+        if (destination.type) {
+            const title=document.createElement('strong');
+            title.textContent=destination.name;
+            const details=[title,line(destination.type+' · '+skyCoords(destination.ra,destination.dec))];
+            if (destination.host) {
+                details.push(line('Host star · '+destination.host),line('Orbital period · '+destination.period+' days'),
+                    line('Discovered in '+destination.year+' by '+destination.method.toLowerCase()),
+                    link('NASA Exoplanet Archive',planetLink(destination.name)));
+            } else {
+                const identifier=obj?.id || destination.ident || destination.id;
+                if (obj) details.push(line(info.textContent));
+                if (destination.type !== 'Sky field' || destination.ident) {
+                    details.push(link(destination.recordUrl ? destination.source : 'SIMBAD record',
+                        destination.recordUrl || simbadLink(identifier)));
+                }
+            }
+            el('gaiaObject').replaceChildren(...details);
+        }
         this.drawSources();
         this.settled();
     }
 
     reset() {
+        this.search.dismiss(true);
+        el('gaiaExoplanets').value='';
         this.cancelField();
         this.clearPin();
         this.destination = null;
         this.batch = null;
-        el('gaiaDestination').value = '';
         for (const select of this.selectors) select.value = '';
         el('gaiaDestinationInfo').hidden = true;
         el('gaiaSurveyMarkers').checked = true;
@@ -472,8 +535,10 @@ export class GaiaExplorer {
             this.failure = '';
             this.retryFieldsAfter = 0;
         }
-        let shown = this.savedSourceSummary() || (this.destination?.id === 'm31' ?
-            'M31 survey imagery and Hipparcos reference stars are available.' : 'Showing the Hipparcos reference sky.');
+        let shown = this.destination?.id === 'm31' ?
+            'M31 survey imagery and Hipparcos reference stars are available.' : 'Showing the Hipparcos reference sky.';
+        const savedSummary = this.savedSourceSummary();
+        if (savedSummary) shown += ' '+savedSummary;
         if (cached) {
             const count = cached.sources.length;
             shown = releaseName(cached.release) + ' · ' + count + (count === 1 ? ' source' : ' sources') + ' in the loaded region.';

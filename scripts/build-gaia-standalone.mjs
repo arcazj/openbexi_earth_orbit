@@ -4,7 +4,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { build } from 'esbuild';
 import { gzipSync } from 'three/addons/libs/fflate.module.js';
 import { gaiaPanel } from '../js/gaiaPanel.js';
-import { m31Tiles, offlineTiles } from './standalone-sky-fields.mjs';
+import { m31Tiles, offlineTiles } from '../js/savedSkyFields.mjs';
 import { skyFaces } from '../js/skySurvey.js';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
@@ -33,7 +33,7 @@ const result = await build({
                 const compressed = gzipSync(Buffer.from(rows), { level: 9, mtime: 0 });
                 const base64 = Buffer.from(compressed).toString('base64');
                 return {loader:'js', resolveDir:path.join(root,'scripts'), contents:
-                    `import { unpackStarTable } from './standalone-gaia-catalogue.mjs'; export default await unpackStarTable('${base64}');`};
+                    `import { unpackStarTable } from '../js/savedGaiaCatalogue.mjs'; export default await unpackStarTable('${base64}');`};
             });
         }
     }]
@@ -67,7 +67,7 @@ const html = `<!doctype html>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${title} · OpenBEXI Earth Orbit</title>
 <style>
-${await read('css/gaiaExplorer.css')}${m31 ? '\n#gaiaOverview, #gaiaReset, #gaiaCatalogSelectors, label[for="gaiaDestination"], #gaiaExplorerPanel #gaiaDestination { display: none; }' : ''}
+${await read('css/gaiaExplorer.css')}${m31 ? '\n#gaiaOverview, #gaiaReset, #gaiaCatalogSelectors, #gaiaSearchControls { display: none; }' : ''}
 * { box-sizing: border-box; }
 body { margin: 0; height: 100dvh; display: grid; grid-template-columns: minmax(295px, 360px) minmax(0, 1fr); background: #09131e; color: #e5f0fa; font: 14px/1.45 Arial, sans-serif; }
 aside { overflow-y: auto; padding: 8px; }

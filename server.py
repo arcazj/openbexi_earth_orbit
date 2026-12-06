@@ -57,6 +57,7 @@ STATIC_ROOT_FILE_ALLOWLIST = frozenset(
     {
         "display_satellite.html",
         "earth_stars_milkyway.html",
+        "gaia-standalone.html",
         "index.html",
         "license.md",
         "license",
@@ -180,6 +181,8 @@ STATIC_JSON_FILE_ALLOWLIST = frozenset(
         ("data", "spacecraft-search-names.json"),
         ("data", "argos-hosts.json"),
         ("data", "stars", "gaia-queries.json"),
+        ("data", "standalone", "regions.json"),
+        ("data", "standalone", "gaia-dr3-fields.json"),
         ("json", "decayed", "decayed.json"),
         ("json", "gp", "gp.json"),
         ("json", "gp", "gp.meta.json"),

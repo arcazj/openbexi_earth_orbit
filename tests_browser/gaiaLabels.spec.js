@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { zoomSky } from './fixtures/gaiaNavigation.js';
 
 async function open(page) {
     await page.route('**/hips-image-services/**',r=>r.abort());
@@ -15,9 +16,10 @@ test('a half-degree field labels offline Hipparcos stars and Gaia mode preserves
     await page.locator('#gaiaExplorerToggle').check();
     await expect(panel).toBeHidden();
     await page.locator('#gaia-dest-star-clusters').selectOption('M7');
-    await page.locator('#gaiaZoomIn').click({clickCount:2});
+    await zoomSky(page, '+', 2);
     await expect(page.locator('#gaiaFieldScale')).toContainText('0.514');
-    await expect(page.locator('#gaiaLabelStatus')).toContainText('Live star catalogue unavailable');
+    await expect(page.locator('#gaiaBusyWarning')).toContainText('503');
+    await expect(page.locator('#gaiaRetry')).toBeVisible();
     await expect(page.locator('#gaiaLabels')).toContainText('HIP 87567');
     const labels=page.locator('#gaiaLabels .gaia-label');
     expect(await labels.count()).toBeGreaterThan(2);

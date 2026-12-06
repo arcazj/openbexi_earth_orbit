@@ -1,4 +1,4 @@
-import { coversArea, gaiaSource } from '../js/gaiaCatalog.js';
+import { coversArea, gaiaSource } from './gaiaCatalog.js';
 
 export async function unpackStarTable(base64) {
     const bytes = Uint8Array.from(atob(base64),char => char.charCodeAt(0));
@@ -7,7 +7,7 @@ export async function unpackStarTable(base64) {
 }
 
 // Field centres, radii and source coordinates are in ICRS degrees.
-export class StandaloneGaiaCatalogue {
+export class SavedGaiaCatalogue {
     constructor(fields) {
         this.fields = fields;
     }

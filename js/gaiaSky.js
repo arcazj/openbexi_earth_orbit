@@ -53,6 +53,7 @@ export class GaiaSky {
         viewport.innerHTML = `
             <header><strong id="gaiaFieldTitle">All-sky overview</strong><span id="gaiaFieldScale"></span><span id="gaiaLabelStatus" hidden></span></header>
             <div id="gaiaLabels" aria-hidden="true"></div>
+            <span id="gaiaSurveyStatus" hidden></span>
             <div id="gaiaTargetMarker" aria-hidden="true" hidden></div>
             <div id="gaiaScaleBar" aria-hidden="true"></div>`;
         this.labels = viewport.querySelector('#gaiaLabels');
@@ -67,7 +68,8 @@ export class GaiaSky {
         this.renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
         const canvas = this.renderer.domElement;
         canvas.tabIndex = 0;
-        canvas.setAttribute('aria-label', 'Star field. Use the Navigation controls to zoom or select a source.');
+        canvas.setAttribute('aria-label', 'Star field. Press plus to zoom in or minus to zoom out.');
+        canvas.setAttribute('aria-describedby', 'gaiaSurveyStatus');
         viewport.prepend(canvas);
         this.scene = new THREE.Scene();
         this.survey = new SkySurvey(this.scene,() => this.requestRender(),document.getElementById('gaiaSurveyStatus'),loadSavedImage,canLoadLive,tiles);
@@ -113,6 +115,13 @@ export class GaiaSky {
         };
         let press, wheelPoint;
         const options = {signal:this.life.signal};
+        canvas.addEventListener('keydown', event => {
+            if (event.ctrlKey || event.metaKey || event.altKey || event.isComposing) return;
+            if (event.key === '+') this.zoom(.55);
+            else if (event.key === '-' || event.key === '−') this.zoom(1.8);
+            else return;
+            event.preventDefault();
+        }, options);
         // OrbitControls handles dolly and pinch. Keep the sky under the wheel or pinch centre in place.
         canvas.addEventListener('wheel', event => { wheelPoint = this.pointerPosition(event); },
             {...options, capture:true, passive:true});
@@ -216,9 +225,12 @@ export class GaiaSky {
 
     reset() { this.centre(HOME, HOME.fov); }
 
-    setDestination(obj) {
+    setDestination(obj, preview = obj) {
         this.destination = obj;
-        this.survey.setDestination(obj);
+        this.survey.setDestination(preview);
+        const marker=this.viewport.querySelector('#gaiaTargetMarker');
+        if (obj?.host) marker.dataset.label=obj.host;
+        else delete marker.dataset.label;
     }
 
     enableM31(enabled) {

@@ -64,16 +64,19 @@ function overlap(p, rays) {
 }
 
 async function loadImage(url, signal) {
-    const response = await fetch(url,{signal,credentials:'omit'});
-    if (!response.ok) throw Error('Survey image unavailable.');
-    const blobUrl = URL.createObjectURL(await response.blob());
+    signal.throwIfAborted();
+    // Use the browser's image loader so IDE fetch hooks cannot attach preview headers to CDS requests.
+    const image = new Image();
+    image.crossOrigin = 'anonymous';
+    image.referrerPolicy = 'no-referrer';
+    const cancel = () => image.removeAttribute('src');
+    signal.addEventListener('abort',cancel,{once:true});
     try {
-        const image = new Image();
-        image.src = blobUrl;
+        image.src = url;
         await image.decode();
         signal.throwIfAborted();
         return image;
-    } finally { URL.revokeObjectURL(blobUrl); }
+    } finally { signal.removeEventListener('abort',cancel); }
 }
 
 function coverageMask(image) {

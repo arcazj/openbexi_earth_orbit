@@ -87,6 +87,8 @@
     "data/argos-hosts.json",
     "data/health/policy.json",
     "data/stars/gaia-queries.json",
+    "data/standalone/regions.json",
+    "data/standalone/gaia-dr3-fields.json",
     "textures/m31/dss2-overview.jpg",
     "textures/m31/dss2-inner.jpg",
     "textures/m31/phat-disk-context.webp",
@@ -218,6 +220,10 @@
   "trees": [
     {
       "path": "textures/dss-sky",
+      "extensions": [".jpg"]
+    },
+    {
+      "path": "textures/offline-sky",
       "extensions": [".jpg"]
     },
     {

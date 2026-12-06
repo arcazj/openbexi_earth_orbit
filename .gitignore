@@ -60,3 +60,20 @@ artifacts/
 runtime/
 .openbexi-runtime/
 openbexi-node-sbom.cdx.json
+
+### Local image compression experiments ###
+/obzip/
+*.obzip
+/tools/benchmark_obzip*.py
+/tools/openbexi_compress*.py
+/tools/openbexi_jpeg_*.py
+/tools/openbexi_layers.py
+/tools/openbexi_sky_models.py
+/tests_python/test_openbexi_compress*.py
+/prompts/openbexi-compress*.md
+/docs/engineering/OBZIP*.md
+/benchmarks/m31-compression/
+/downloads/m31/M31-compact.html
+/downloads/m31/M31-lossless.html
+/downloads/m31/M31-small.html
+/docs/engineering/M31_COMPRESSION.md

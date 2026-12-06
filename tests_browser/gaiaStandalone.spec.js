@@ -1,9 +1,10 @@
 import { expect, test } from '@playwright/test';
+import { zoomSky } from './fixtures/gaiaNavigation.js';
 import { copyFile, mkdir } from 'node:fs/promises';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { surveyImageCorrelation } from './fixtures/surveyImage.js';
-import { andromedaTiles } from '../scripts/standalone-sky-fields.mjs';
+import { andromedaTiles } from '../js/savedSkyFields.mjs';
 
 test('a single HTML file shows star labels and the resolved M31 field offline', async ({page, context}, testInfo) => {
     const folder = testInfo.outputPath('isolated folder');
@@ -20,14 +21,14 @@ test('a single HTML file shows star labels and the resolved M31 field offline', 
     await page.goto(url);
     await expect(page.locator('#gaiaArchiveNote')).toContainText('Offline');
     await expect(page.locator('#gaiaSurveyStatus')).toContainText('DSS2 Color');
-    await page.locator('#gaiaZoomIn').click();
+    await zoomSky(page, '+');
     await expect(page.locator('#gaiaSurveyStatus')).toContainText('77.012″/pixel');
     const selects = page.locator('#gaiaCatalogSelectors select');
-    expect(await selects.evaluateAll(nodes => nodes.map(s => s.length - 1))).toEqual([30,25,25,15,5]);
+    expect(await selects.evaluateAll(nodes => nodes.map(s => s.length - 1))).toEqual([30,25,25,15,5,8]);
     await selects.nth(0).selectOption('Milky Way');
     await expect(page.locator('#gaiaDestinationInfo')).toContainText('inside this galaxy');
     await selects.nth(3).selectOption('M7');
-    await page.locator('#gaiaZoomIn').click({clickCount:2});
+    await zoomSky(page, '+', 2);
     await expect(page.locator('#gaiaLabels')).toContainText('HIP 87567');
     await page.locator('#gaiaRegion').selectOption('hip:87567');
     await expect(page.locator('#gaiaObject')).toContainText('HIP 87567');
@@ -42,7 +43,7 @@ test('a single HTML file shows star labels and the resolved M31 field offline', 
     await page.mouse.move(x,y);
     await page.mouse.wheel(0,-120);
     await expect(status).toContainText('4.2″/pixel');
-    await page.locator('#gaiaZoomIn').click({clickCount:3});
+    await zoomSky(page, '+', 3);
     await expect(status).toContainText('0.805″/pixel');
     await expect(faintStar).toBeAttached();
     const photo = 'offline-sky/detail-268.4470833--34.8411111.jpg';
@@ -111,14 +112,14 @@ test('M31 standalone opens fitted, updates the survey after a drag and restores 
     await page.setViewportSize({width:1872,height:1038});
     await page.goto(url);
     await expect(page.getByRole('heading',{name:'M31 · Andromeda Galaxy'})).toBeVisible();
-    await expect(page.locator('#gaiaDestination')).toHaveValue('m31');
+    await expect(page.locator('#gaia-dest-galaxies')).toHaveValue('M31');
     const pointing = page.locator('#gaiaPointing');
     const initial = await pointing.textContent();
     await checkM31Pan(page);
     await expect(pointing).toHaveText(initial);
     await page.getByRole('button',{name:'Resolved stars'}).click();
     await expect(page.locator('#gaiaSurveyStatus')).toContainText('Hubble PHAT · 0.05″/pixel');
-    await page.locator('#gaiaZoomIn').click({clickCount:3});
+    await zoomSky(page, '+', 3);
     await expect(page.locator('#gaiaSurveyStatus')).toContainText('Finest displayed Hubble detail');
     await page.getByRole('button',{name:'Fit M31'}).click();
     await expect(page.locator('#gaiaFieldScale')).toContainText('4.0°');
@@ -156,7 +157,7 @@ async function checkM31Pan(page) {
     await expect(westStar).toBeAttached();
     await page.locator('#gaiaRegion').selectOption('dr3:380406288496169728');
     await expect(page.locator('#gaiaObject')).toContainText('Gaia DR3 380406288496169728');
-    await page.locator('#gaiaZoomIn').click({clickCount:4});
+    await zoomSky(page, '+', 4);
     await expect(status).toContainText('Finest saved image at this position.');
     await page.getByRole('button',{name:'Fit M31'}).click();
     await expect(westStar).toHaveCount(0);
@@ -169,7 +170,7 @@ test.describe('touch navigation', () => {
         await context.setOffline(true);
         await page.goto(new URL('../gaia-standalone.html', import.meta.url).href);
         await page.locator('#gaia-dest-star-clusters').selectOption('M7');
-        await page.locator('#gaiaZoomIn').click({clickCount:4});
+        await zoomSky(page, '+', 4);
         await expect(page.locator('#gaiaSurveyStatus')).toContainText('0.805″/pixel');
         const scale = page.locator('#gaiaFieldScale');
         const before = await scale.textContent();

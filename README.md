@@ -21,6 +21,8 @@ Open [the local app](http://127.0.0.1:8000/index.html) in a WebGL 2 browser.
 
 ## v2.7.1 screenshots
 
+The Andromeda view shows the offline M31 explorer. In the Maia view, the Gaia sidebar shows the selected star’s catalogue record.
+
 | Starlink-1008 | Andromeda | Launch timeline |
 | :---: | :---: | :---: |
 | [![Starlink-1008 above Earth](images/v2.7.1/thumbs/starlink-v1-in-orbit.jpg)](images/v2.7.1/starlink-v1-in-orbit.jpg) | [![Andromeda and its surrounding star field](images/v2.7.1/thumbs/andromeda.jpg)](images/v2.7.1/andromeda.jpg) | [![Launch history in the orbital catalog](images/v2.7.1/thumbs/launch-timeline.jpg)](images/v2.7.1/launch-timeline.jpg) |

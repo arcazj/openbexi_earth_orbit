@@ -2,6 +2,7 @@ import { coversArea, hipparcosSource } from './gaiaCatalog.js';
 
 const DEG = Math.PI/180;
 const zoneAt = dec => Math.max(0,Math.min(11,Math.floor((dec+90)/15)));
+const zoneRows = async zone => (await import(`../data/stars/hipparcos/dec-${zone}.js`)).default;
 
 // Only load the declination strips crossing the field. A padded region also serves nearby pans.
 export class HipparcosField {
@@ -16,8 +17,7 @@ export class HipparcosField {
         if (this.pending.has(zone) || this.retryAfter.get(zone) > Date.now()) return;
         this.pending.add(zone);
         try {
-            const module = await import(`../data/stars/hipparcos/dec-${zone}.js`);
-            this.zones.set(zone,module.default);
+            this.zones.set(zone,await zoneRows(zone));
             this.cached = null;
         } catch {
             this.retryAfter.set(zone,Date.now()+30000);
@@ -27,6 +27,16 @@ export class HipparcosField {
             this.pending.delete(zone);
         }
         this.onReady();
+    }
+
+    async findById(id,signal) {
+        for (let zone=0;zone<12;zone++) {
+            signal.throwIfAborted();
+            const rows=this.zones.get(zone) || await zoneRows(zone);
+            const row=rows.find(row=>row[0]===id);
+            if (row) return hipparcosSource(row);
+        }
+        return null;
     }
 
     sources(view,base) {

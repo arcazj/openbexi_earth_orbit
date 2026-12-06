@@ -1,11 +1,12 @@
 import { expect, test } from '@playwright/test';
+import { zoomSky } from './fixtures/gaiaNavigation.js';
 import { surveyImageCorrelation } from './fixtures/surveyImage.js';
 
 async function openM31(page) {
     await page.goto('/index.html',{waitUntil:'domcontentloaded'});
     await page.waitForSelector('#versionDisplay a');
     await page.locator('#gaiaExplorerToggle').check();
-    await page.locator('#gaiaDestination').selectOption('m31');
+    await page.locator('#gaia-dest-galaxies').selectOption('M31');
     await expect(page.locator('#gaiaSurveyStatus')).toContainText('DSS2 Color');
 }
 
@@ -21,7 +22,7 @@ test('M31 frames the full disk and resolves the registered Hubble star field at 
     await page.getByRole('button',{name:'Resolved stars'}).click();
     await expect(status).toContainText('Hubble PHAT · 0.05″/pixel');
     await expect(page.locator('#gaiaFieldTitle')).toContainText('Hubble star field');
-    await page.evaluate(() => { for (let i=0;i<12;i++) document.querySelector('#gaiaZoomIn').click(); });
+    await zoomSky(page, '+', 12);
     await expect(scale).toContainText('0.0025°');
     await expect(status).toContainText('Finest displayed Hubble detail');
     expect(await surveyImageCorrelation(page,'m31/phat-disk-stars.webp',.05)).toBeGreaterThan(.75);
@@ -82,7 +83,7 @@ test('a PHAT footprint gap keeps the existing image visible and falls back to DS
     await openM31(page);
     const status=page.locator('#gaiaSurveyStatus');
     try {
-        await page.evaluate(() => { for(let i=0;i<6;i++) document.getElementById('gaiaZoomIn').click(); });
+        await zoomSky(page, '+', 6);
         await expect.poll(() => cutouts.some(c=>c.survey==='CDS/P/HST/PHAT/color')).toBe(true);
         await expect(status).toContainText('DSS2 Color');
         await expect(status).toContainText('Loading finer imagery');

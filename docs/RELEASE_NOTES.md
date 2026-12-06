@@ -2,12 +2,15 @@
 
 ## v2.7.1 — December 6, 2026
 
+- Open `M31-standalone.html` for a fitted view of Andromeda. Both standalone viewers carry their survey images and saved Gaia DR3 fields in the HTML file.
+- Use **Search the sky** for names and catalogue identifiers, or choose one of eight exoplanets to centre its host star. When connected, the main explorer can also resolve names outside the saved catalogue.
+- **Overview** starts collapsed. The UTC clock stays visible while Gaia hides the Time controls. Zoom with the wheel, pinch, or press **+** and **−** with the map focused.
 - Open `gaia-standalone.html` directly from disk to explore the sky offline. Drag or zoom to update the DSS2 photograph, star labels and list of visible sources. Select a star to inspect its saved catalogue measurements.
 - Choose **Galaxies → M31** and drag past Andromeda's disk. Nine overlapping DSS2 fields and a Gaia DR3 star sample cover the surrounding sky out to at least 9° from the centre. Choose **Resolved stars** to inspect a Hubble PHAT field, or **Fit M31** to return to the whole galaxy.
 - Browse 100 destinations across galaxies, stars, nebulae, star clusters and black holes or quasars. The standalone file includes Hipparcos reference stars and deeper saved fields around fixed destinations. **Load online data** requests imagery and catalogue results for each new view when connected.
 - The left menu opens with **Views & Time** and **Tracked Objects - Matches** expanded. **Views & Time** stays open when you switch sections.
 
-The ZIP and TAR.GZ contain the static app and the standalone Gaia explorer. The tagged source includes the Python server for live catalog updates. [Downloads and checksums](https://github.com/arcazj/openbexi_earth_orbit/releases/tag/v2.7.1) · [Tagged source](https://github.com/arcazj/openbexi_earth_orbit/tree/v2.7.1) · [Gaia user guide](USER_GUIDE.md)
+The ZIP and TAR.GZ contain the static app and both standalone viewers. The tagged source includes the Python server for live catalog updates. [Downloads and checksums](https://github.com/arcazj/openbexi_earth_orbit/releases/tag/v2.7.1) · [Tagged source](https://github.com/arcazj/openbexi_earth_orbit/tree/v2.7.1) · [Gaia user guide](USER_GUIDE.md)
 
 ## v2.7.0 — December 2, 2026
 

@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-test('full sky and all five destination menus work with both remote services offline', async ({page}) => {
+test('full sky and all six destination menus work with both remote services offline', async ({page}) => {
     await page.route('**/api/gaia/tap?**',r => r.fulfill({status:503}));
     await page.route('**/hips-image-services/**',r => r.abort());
     const loaded = new Set();
@@ -10,8 +10,8 @@ test('full sky and all five destination menus work with both remote services off
     await page.locator('#gaiaExplorerToggle').check();
     const selects = page.locator('#gaiaCatalogSelectors select');
     const status = page.locator('#gaiaSurveyStatus'), info = page.locator('#gaiaDestinationInfo');
-    await expect(selects).toHaveCount(5);
-    expect(await selects.evaluateAll(nodes=>nodes.map(s=>s.length-1))).toEqual([30,25,25,15,5]);
+    await expect(selects).toHaveCount(6);
+    expect(await selects.evaluateAll(nodes=>nodes.map(s=>s.length-1))).toEqual([30,25,25,15,5,8]);
     await expect.poll(()=>[...loaded].filter(p=>p.startsWith('/textures/dss-sky/sky-')).length).toBe(6);
     await selects.nth(0).selectOption('Milky Way');
     await expect(info).toContainText('inside this galaxy');
@@ -38,7 +38,7 @@ test('full sky and all five destination menus work with both remote services off
     await expect(info).toContainText('seen from Earth');
     await expect(page.locator('#gaiaTargetMarker')).toBeVisible();
     await selects.nth(0).selectOption('M31');
-    await expect(page.locator('#gaiaDestination')).toHaveValue('m31');
+    await expect(page.locator('#gaia-dest-galaxies')).toHaveValue('M31');
     await page.getByRole('button',{name:'Resolved stars'}).click();
     await expect(status).toContainText('Hubble PHAT');
     await page.getByRole('button',{name:'Reset view'}).click();

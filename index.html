@@ -4319,6 +4319,7 @@
         gaiaActive = enabled;
         const session = ++gaiaSession;
         document.body.classList.toggle('gaia-active', enabled);
+        syncSelectedSatelliteDetailPanelWidth();
         document.getElementById('gaiaExplorerPanel').hidden = !enabled;
         document.getElementById('gaiaViewport').hidden = !enabled;
         if (!enabled) {
@@ -4330,14 +4331,24 @@
             return;
         }
         suspendedCameraMove = {move: cameraMove, at: clock.getElapsedTime()};
-        document.getElementById('gaiaArchiveNote').textContent = 'Opening the reference sky…';
+        document.getElementById('gaiaObject').textContent = 'Opening the reference sky…';
         try {
-            const { GaiaExplorer } = await import('./js/gaiaExplorer.js');
-            if (session !== gaiaSession) return;
-            gaiaExplorer ??= new GaiaExplorer(serverApiBaseUrl, () => simulationClock.state().timeMs);
+            if (!gaiaExplorer) {
+                const [{ GaiaExplorer }, { standaloneTiles, extraDestinations }, connection] = await Promise.all([
+                    import('./js/gaiaExplorer.js'),
+                    import('./js/savedSkyFields.mjs'),
+                    serverApiBaseUrl && !serverConnectionState.connected
+                        ? checkServerConnectionWithFallback({baseUrl:serverApiBaseUrl})
+                        : serverConnectionState
+                ]);
+                if (session !== gaiaSession) return;
+                gaiaExplorer = new GaiaExplorer(connection.connected ? connection.baseUrl : '', () => simulationClock.state().timeMs,
+                    {tiles:standaloneTiles,extraDestinations});
+            }
             gaiaExplorer.open();
+            gaiaExplorer.savedCatalogueReady=gaiaExplorer.loadSavedCatalogue();
         } catch (error) {
-            if (session === gaiaSession) document.getElementById('gaiaArchiveNote').textContent = 'Could not open the sky view. ' + error.message;
+            if (session === gaiaSession) document.getElementById('gaiaObject').textContent = 'Could not open the sky view. ' + error.message;
         }
     }
 
