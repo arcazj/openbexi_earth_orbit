@@ -82,16 +82,21 @@ test('a PHAT footprint gap keeps the existing image visible and falls back to DS
     });
     await openM31(page);
     const status=page.locator('#gaiaSurveyStatus');
+    let fallbackStart;
     try {
         await zoomSky(page, '+', 6);
         await expect.poll(() => cutouts.some(c=>c.survey==='CDS/P/HST/PHAT/color')).toBe(true);
         await expect(status).toContainText('DSS2 Color');
         await expect(status).toContainText('Loading finer imagery');
+        fallbackStart = cutouts.length;
     } finally { finish(); }
+    const fallbackIndex = () => cutouts.findIndex((c,i) => i >= fallbackStart && c.survey === 'CDS/P/DSS2/color');
+    await expect.poll(fallbackIndex).toBeGreaterThanOrEqual(0);
+    const index = fallbackIndex();
+    const hst = cutouts.slice(0,index).findLast(c => c.survey === 'CDS/P/HST/PHAT/color');
+    const dss = cutouts[index];
     await expect(status).toContainText('Outside Hubble PHAT coverage');
     await expect(status).not.toContainText('Loading');
-    const [hst,dss]=cutouts.slice(-2);
-    expect(dss.survey).toBe('CDS/P/DSS2/color');
     expect(dss.wcs.CRVAL1).toBeCloseTo(hst.wcs.CRVAL1,8);
     expect(dss.wcs.CRVAL2).toBeCloseTo(hst.wcs.CRVAL2,8);
     await page.getByRole('button',{name:'Fit M31'}).click();

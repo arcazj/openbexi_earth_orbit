@@ -15,6 +15,12 @@ async function openMenu(page) {
     await expect(page.locator('#gaiaExplorerToggle')).toBeVisible();
 }
 
+async function pauseArchiveClock(page) {
+    // Give the running clock room to advance during setup on a busy browser.
+    await page.clock.install({time:new Date('2026-12-05T11:00:00Z')});
+    await page.clock.pauseAt(new Date('2026-12-05T12:00:00Z'));
+}
+
 async function useStaticMode(page) {
     await page.route('**/index.html', async route => {
         const res = await route.fetch();
@@ -311,8 +317,7 @@ test('moving to another field ignores an obsolete archive failure and keeps an e
 
 test('a shared 503 delay defers DR3 and shows Hipparcos when both releases are unavailable', async ({page}) => {
     await openMenu(page);
-    await page.clock.install({time:new Date('2026-12-05T12:00:00Z')});
-    await page.clock.pauseAt(new Date('2026-12-05T12:00:01Z'));
+    await pauseArchiveClock(page);
     const attempts = [];
     await page.route(endpoint, route => {
         const q = new URL(route.request().url()).searchParams, release = q.get('release');
@@ -350,8 +355,7 @@ test('zooming out loads a wider cone and returning to the deep field reuses its 
         return csv(route,fields.join(',')+'\n'+rows.join('\n'));
     });
     await openMenu(page);
-    await page.clock.install({time:new Date('2026-12-05T12:00:00Z')});
-    await page.clock.pauseAt(new Date('2026-12-05T12:00:01Z'));
+    await pauseArchiveClock(page);
     await page.locator('#gaiaExplorerToggle').check();
     await expect(page.locator('#gaiaViewport canvas')).toBeVisible();
     await expect(page.locator('#gaiaArchiveNote')).toContainText('Hipparcos reference sky');
@@ -375,8 +379,7 @@ test('zooming out loads a wider cone and returning to the deep field reuses its 
 test('429 pulse, stop choice and Retry-After use independent wall-clock deadlines', async ({page}) => {
     test.setTimeout(120000);
     await openMenu(page);
-    await page.clock.install({time:new Date('2026-12-02T00:00:00Z')});
-    await page.clock.pauseAt(new Date('2026-12-02T00:00:05Z'));
+    await pauseArchiveClock(page);
     let attempts = 0;
     await page.route(endpoint, route => {
         attempts++;
