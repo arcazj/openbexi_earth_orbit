@@ -73,11 +73,17 @@ jobs:
           if-no-files-found: error
 
   browser-smoke:
-    name: Browser engines and core journeys (${{ matrix.browser }})
+    name: Browser engines and core journeys (${{ matrix.browser }}${{ matrix.part && format(' {0}/3', matrix.part) || '' }})
     strategy:
       fail-fast: false
       matrix:
-        browser: [chromium, mobile-chromium, firefox, webkit]
+        include:
+          - { browser: chromium, part: 1 }
+          - { browser: chromium, part: 2 }
+          - { browser: chromium, part: 3 }
+          - { browser: mobile-chromium }
+          - { browser: firefox }
+          - { browser: webkit }
     runs-on: ubuntu-latest
     timeout-minutes: 35
     steps:
@@ -111,7 +117,7 @@ jobs:
 
       - name: Run browser smoke test
         if: matrix.browser != 'firefox'
-        run: npm run test:browser -- --project=${{ matrix.browser }}
+        run: npm run test:browser -- --project=${{ matrix.browser }} ${{ matrix.part && format('--shard={0}/3', matrix.part) || '' }}
 
       - name: Verify Firefox software WebGL 2
         if: matrix.browser == 'firefox'
@@ -130,7 +136,7 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
-          name: playwright-report-${{ matrix.browser }}
+          name: playwright-report-${{ matrix.browser }}${{ matrix.part && format('-{0}', matrix.part) || '' }}
           path: playwright-report/
           if-no-files-found: ignore
           retention-days: 14
