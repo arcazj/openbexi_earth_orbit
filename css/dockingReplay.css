@@ -5,6 +5,10 @@
 }
 body > #dockingReplay {position:fixed;z-index:12050;top:12px;left:50%;transform:translateX(-50%);box-shadow:0 3px 14px #0007}
 body > #dockingReplay.dock-map-button {top:var(--dock-action-y,51px)}
+#selectedOrbitBar #dockingReplay {padding:5px 7px;}
+@media (min-width:761px) {
+    #selectedOrbitBar:has(#dockingReplay:not([hidden])) {max-width:max(360px,calc(100vw - 792px));}
+}
 .map-pair-active #selectedSatelliteControls :is(label:has(#showOrbitToggle),label:has(#showFootprintCheckbox),#orbitViewButton){display:none!important}
 #dockingReplay::before { content:'▶';margin-right:9px;font-size:10px;color:#78f0dd }
 #dockingReplay[hidden], #dockDirectory[hidden], #dockReplay [hidden] {display:none!important}

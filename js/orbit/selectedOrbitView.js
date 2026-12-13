@@ -133,10 +133,13 @@ export function createSelectedOrbitView({
     }, {capture: true});
 
     function showControls(framed, message = '') {
+        const wasHidden = toolbar.hidden;
         toolbar.toggleAttribute('hidden', !framed && !message);
         presets.toggleAttribute('hidden', !framed);
         locate.toggleAttribute('hidden', !message);
         if (locate.textContent !== message) locate.textContent = message;
+        // Settle all toolbar actions before prepareCameraView measures the available height.
+        if (wasHidden !== toolbar.hidden) toolbar.dispatchEvent(new Event('orbit-toolbar-change'));
     }
 
     function update(record, model, framed, propagation) {

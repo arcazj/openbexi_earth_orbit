@@ -101,13 +101,20 @@ export function mountReplayButton(options,workspace) {
         const place=()=>button.style.setProperty('--dock-action-y',Math.max(8,time.getBoundingClientRect().bottom+7)+'px');
         if(time){new ResizeObserver(place).observe(time);window.addEventListener('resize',place);place();}
     }
+    const orbitBar=options.getClock && document.getElementById('selectedOrbitBar');
     let selected='',other='',query='',running=false;
     const refresh=()=>{
         const paired=workspace.isConnected;
-        const parent=paired?workspace.querySelector('.pair-main-actions'):document.body;
-        if(button.parentElement!==parent)parent.prepend(button);
+        const parent=paired ? workspace.querySelector('.pair-main-actions') :
+            orbitBar && !orbitBar.hidden ? orbitBar : document.body;
+        if(button.parentElement!==parent){
+            if(parent===orbitBar)parent.append(button);
+            else parent.prepend(button);
+        }
         button.hidden=running||!(query||selected||other);
     };
+    // The orbit bar can open and close without changing the selected satellite.
+    if(orbitBar)orbitBar.addEventListener('orbit-toolbar-change',refresh);
     document.addEventListener('input',event=>{
         if(event.target.matches('#satelliteSearchInput,#modelSearchInput,#trackedResultsSearch,[data-search],#viewerSearch')){
             query=replayTarget(event.target.value);refresh();

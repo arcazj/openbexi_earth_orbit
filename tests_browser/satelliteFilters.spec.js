@@ -3132,6 +3132,13 @@ async function orbitCameraState(page) {
 test('ASTRA 3B full orbit shows its position, camera presets and an actionable Earth occlusion', async ({ page }, testInfo) => {
   await bootOrbitCamera(page, '36581');
   const bar = page.getByRole('group', {name:'Orbit camera views'});
+  const replay = page.getByRole('button', {name:'Docking replay', exact:true});
+  await expect(bar.getByRole('button', {name:'Docking replay'})).toBeVisible();
+  await expect(replay).toHaveCount(1);
+  await expect.poll(() => bar.evaluate(toolbar => [...toolbar.querySelectorAll('button:not([hidden])')].every(button => {
+    const {x,y,width,height} = button.getBoundingClientRect();
+    return button.contains(document.elementFromPoint(x+width/2,y+height/2));
+  }))).toBe(true);
   const marker = page.getByRole('img', {name:'ASTRA 3B'});
   await expect(marker).toBeVisible();
   const overview = await orbitCameraState(page);
@@ -3162,6 +3169,7 @@ test('ASTRA 3B full orbit shows its position, camera presets and an actionable E
   await expect(marker).toBeVisible();
   await page.getByRole('button', {name:'View spacecraft'}).click();
   await expect(bar).toBeHidden();
+  await expect(replay).toBeVisible();
   await expect(marker).toBeHidden();
   expect((await orbitCameraState(page)).model).toBe(true);
 });
@@ -3320,7 +3328,8 @@ test('Mercator overlay and fullscreen stay above operational panels with accessi
   const mercator = page.locator('#mercatorContainer');
   await expect(mercator).toHaveClass(/globe-overlay/);
   await expect(mercator).toBeVisible();
-  const globeCanvasPaint = await page.locator('body > canvas:not(#mercatorCanvas)').first().evaluate(element => {
+  // The globe is resized when the overlay opens. Check pixels after the next paint.
+  const globeCanvasPaint = () => page.locator('body > canvas:not(#mercatorCanvas)').first().evaluate(element => {
     const gl = element.getContext('webgl2') || element.getContext('webgl');
     if (!gl) return 0;
     const pixel = new Uint8Array(4);
@@ -3331,7 +3340,7 @@ test('Mercator overlay and fullscreen stay above operational panels with accessi
     }
     return painted;
   });
-  expect(globeCanvasPaint).toBeGreaterThan(0);
+  await expect.poll(globeCanvasPaint).toBeGreaterThan(0);
   const mercatorPaint = await page.locator('#mercatorCanvas').evaluate(element => {
     const context = element.getContext('2d');
     const pixels = context.getImageData(0, 0, element.width, element.height).data;
