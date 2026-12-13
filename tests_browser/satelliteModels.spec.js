@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { readFileSync } from 'node:fs';
 import { astra3b, horizons3e, mev2 as mev, intelsat as client } from '../tests/fixtures/lifeExtensionTles.js';
 import { propagate, twoline2satrec } from '../vendor/satellite.js/7.1.0/satellite.es.js';
 import { computeTleChecksum } from '../js/domain/catalogValidation.js';
@@ -576,7 +577,8 @@ test('catalog selections load Kuiper, AMC, Astra 3B and SES-17 with their design
     if (norad === '36581') {
       const metric = label => page.locator('.diagnostic-item').filter({ has: page.getByText(label, { exact: true }) }).locator('dd');
       await expect(metric('Original diameter')).toHaveText('39.800');
-      await expect(metric('Textures loaded')).toHaveText('3');
+      // Solar cells plus blanket colour, normal and roughness maps.
+      await expect(metric('Textures loaded')).toHaveText('4');
     }
     if (norad === '49332') {
       const diagnostics = page.locator('.diagnostics');
@@ -676,11 +678,21 @@ test('current and historical MEO spacecraft can be browsed, searched and reopene
 });
 
 test('a Starlink search offers each model once and keeps the loaded mesh when the NORAD selection changes', async ({ page }) => {
+  // A particular spacecraft can move into the historical catalog at any refresh.
+  const leo = JSON.parse(readFileSync(new URL('../json/satellites/leo.json', import.meta.url), 'utf8'));
+  const v1 = new Set(leo.starlink_V1.norad);
+  const active = JSON.parse(readFileSync(new URL('../json/gp/GP.json', import.meta.url), 'utf8'))
+    .filter(row => row.orbit_class === 'LEO' && row.lifecycle_status === 'ACTIVE' &&
+      v1.has(Number(row.norad_id)) && /^STARLINK-\d+$/.test(row.name))
+    .slice(-2);
+  expect(active).toHaveLength(2);
+  const [first, second] = active;
+  expect(second.norad_id).not.toBe(first.norad_id);
   let v1Requests = 0;
   page.on('request', request => {
     if (new URL(request.url()).pathname.endsWith('/leo/starlink_V1.obj')) v1Requests++;
   });
-  await page.goto('/display_satellite.html?catalog=leo&norad=44961', { waitUntil: 'domcontentloaded' });
+  await page.goto('/display_satellite.html?catalog=leo&norad=' + first.norad_id, { waitUntil: 'domcontentloaded' });
   await expect(page.locator('#statusMessage')).toContainText('Loaded obj/leo/starlink_V1.obj', { timeout: 45000 });
   await openModelLibrary(page);
   const search = page.getByRole('searchbox', {name:'Search catalog', exact:true});
@@ -690,7 +702,7 @@ test('a Starlink search offers each model once and keeps the loaded mesh when th
   await expect(page.locator('#modelCount')).toHaveText(/^3 models · [\d,]+ spacecraft$/);
   await expect(page.locator('#pageControls')).toBeHidden();
 
-  for (const [query, norad] of [['STARLINK-1090', '44968'], ['NORAD 44961', '44961']]) {
+  for (const [query, norad] of [[second.name, second.norad_id], ['NORAD ' + first.norad_id, first.norad_id]]) {
     await search.fill(query);
     await expect(names).toHaveText(['Starlink V1']);
     const card = page.locator('#modelList button');
