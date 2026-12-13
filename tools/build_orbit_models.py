@@ -46,6 +46,8 @@ ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / "json/satellites"
 MANIFEST = ROOT / "json/display_satellite_models.json"
 WAVEFRONT_EXPORTS = {
+    "geo/astra-3b.glb": "astra-3b",
+    "geo/mev.glb": "mev-1",
     "leo/hubble.glb": "telescope-hubble",
     "meo/ref-hipparcos-20169.glb": "telescope-hipparcos",
     "leo/ref-spherex-63182.glb": "telescope-spherex",

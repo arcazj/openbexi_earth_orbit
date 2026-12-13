@@ -8,19 +8,12 @@ import zipfile
 
 if __package__:
     from . import mep
-    from .spacecraft_textures import blanket_maps, observatory_foil
-    from .build_orbit_models import DATA, ROOT, WAVEFRONT_EXPORTS, Glb, cross, model, write_if_changed
+    from .spacecraft_textures import blanket_maps, geo_laminate, observatory_foil
+    from .build_orbit_models import DATA, ROOT, WAVEFRONT_EXPORTS, Glb, rotate, model, write_if_changed
 else:
     import mep
-    from spacecraft_textures import blanket_maps, observatory_foil
-    from build_orbit_models import DATA, ROOT, WAVEFRONT_EXPORTS, Glb, cross, model, write_if_changed
-
-
-def rotate(vector, quat):
-    axis = quat[:3]
-    v = cross(axis, vector)
-    w = cross(axis, v)
-    return [component + 2*(quat[3]*a+b) for component, a, b in zip(vector, v, w)]
+    from spacecraft_textures import blanket_maps, geo_laminate, observatory_foil
+    from build_orbit_models import DATA, ROOT, WAVEFRONT_EXPORTS, Glb, rotate, model, write_if_changed
 
 
 def numbers(row):
@@ -64,7 +57,8 @@ def wavefront(name, glb):
             # The author's blanket normals change bitangent sign with the OBJ V flip.
             # Wavefront roughness is a scalar image, glTF packs it in the green channel.
             if field in ("norm", "map_Pr"):
-                data = blanket_maps(wavefront=True)[0 if field == "norm" else 1]
+                size = struct.unpack_from(">I", data, 16)[0]
+                data = blanket_maps(wavefront=True, size=size)[0 if field == "norm" else 1]
             digest = hashlib.sha256(data).digest()
             if digest not in texture_paths:
                 suffix = {"norm": "-normal", "map_Pr": "-roughness"}.get(field, "")
@@ -115,6 +109,17 @@ def wavefront(name, glb):
     files["model-notes.txt"] = ("OpenBEXI original model and textures. Coordinates in metres.\n"
         +extras["dimensionNote"]+"\n"+(extras["catalogCredit"]+"\n" if telescope and extras.get("catalogCredit") else "")
         +"Visual references\n"+"\n".join(extras["visualReferences"])+"\n").encode()
+    if name in ("astra-3b", "mev-1"):
+        files["README.md"] = (f"# {doc['scenes'][0]['name']}\n\n"
+            f"Import `{name}.obj` with its adjacent MTL and textures. Lengths are metres. "
+            "The wings extend along X. Positive Z faces " +
+            ("Earth." if name == "astra-3b" else "the client. This is the shared MEV-1 and MEV-2 exterior.") +
+            "\n\nThe 2K cell map is assigned by default. The masters folder supplies a 4K replacement. "
+            "The MTL provides diffuse, normal, scalar roughness and constant metallic values. "
+            "Use the GLB for readers with limited MTL support.\n\n" + extras["dimensionNote"] + "\n").encode()
+        files["REFERENCES.md"] = ("# Sources\n\n"+extras["catalogCredit"]+"\n\n"+
+            "\n".join("- "+url for url in extras["visualReferences"])+"\n").encode()
+        files["masters/"+name+"-solar-4k.png"] = geo_laminate(name=="mev-1",4096)
     result = io.BytesIO()
     with zipfile.ZipFile(result, "w") as archive:
         for path, content in sorted(files.items()):
