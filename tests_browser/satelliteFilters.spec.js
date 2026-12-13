@@ -2652,6 +2652,7 @@ test('the right-hand comparison follows the primary selection and the main simul
   await selectSatellite(page,'28358');
   const panel=page.locator('#selectedComparison');
   await panel.getByRole('button',{name:'Compare with MEV-2'}).click();
+  await expect(panel.locator('[data-view],[data-earth],[data-footprint],[data-orbits],[data-reveal],[data-primary]')).toHaveCount(0);
   await expect(panel.locator('[data-distance]')).toHaveText('Docked');
   await expect(panel.locator('time')).toContainText('Paused');
   const search=panel.getByLabel('Find comparison object by name or NORAD ID');
@@ -2674,13 +2675,13 @@ test('the right-hand comparison follows the primary selection and the main simul
   await expect(main.locator('.pair-tag:visible')).toHaveCount(1);
   await expect(main.locator('.pair-tag:visible')).toContainText('ASTRA 3B');
   await main.getByRole('button',{name:'Reveal both'}).click();
-  await expect(panel.getByRole('button',{name:'Side view'})).toHaveAttribute('aria-pressed','true');
+  await expect(page.locator('.pair-camera-toolbar').getByRole('button',{name:'Side view'})).toHaveAttribute('aria-pressed','true');
   await main.getByLabel('Show Earth',{exact:true}).check();
   await main.getByRole('button',{name:'View full orbit'}).click();
   await main.getByLabel('Show Orbit',{exact:true}).check();
-  await expect(panel.getByLabel('Show Orbit',{exact:true})).toBeChecked();
+  await expect(page.locator('.pair-camera-toolbar').getByLabel('Show Orbit',{exact:true})).toBeChecked();
   await expect(main.locator('.pair-orbit-legend li')).toHaveCount(2);
-  await expect(panel.getByRole('button',{name:'View full orbit'})).toHaveAttribute('aria-pressed','true');
+  await expect(page.locator('.pair-camera-toolbar').getByRole('button',{name:'View full orbit'})).toHaveAttribute('aria-pressed','true');
   await main.locator('canvas').focus();
   await main.locator('canvas').press('ArrowRight');
   const expanded=panel.getByRole('link',{name:'Open full comparison'});

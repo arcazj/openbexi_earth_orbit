@@ -19,24 +19,30 @@ npm run serve
 
 Open [the local app](http://127.0.0.1:8000/index.html) in a WebGL 2 browser.
 
-## v2.7.1 screenshots
+## Interactive gallery
 
-The Andromeda view shows the offline M31 explorer. In the Maia view, the Gaia sidebar shows the selected star’s catalogue record.
+Select any screenshot to open the corresponding live demo. Start with Andromeda to explore the surrounding sky in Gaia, or open the Pleiades with Maia selected.
+
+[![Open the docking replay](images/v2.7.1/docking-replay.jpg)](https://arcazj.github.io/openbexi_earth_orbit/index.html?replay=docking)
+
+**[Explore the docking replay](https://arcazj.github.io/openbexi_earth_orbit/index.html?replay=docking)**
+
+Choose **Docked satellites** to browse confirmed pairings. Play, pause, change speed or move the time slider. The simulated approach is illustrative. Historical replay uses archived orbital data where available.
 
 | Starlink-1008 | Andromeda | Launch timeline |
 | :---: | :---: | :---: |
-| [![Starlink-1008 above Earth](images/v2.7.1/thumbs/starlink-v1-in-orbit.jpg)](images/v2.7.1/starlink-v1-in-orbit.jpg) | [![Andromeda and its surrounding star field](images/v2.7.1/thumbs/andromeda.jpg)](images/v2.7.1/andromeda.jpg) | [![Launch history in the orbital catalog](images/v2.7.1/thumbs/launch-timeline.jpg)](images/v2.7.1/launch-timeline.jpg) |
+| [![Starlink-1008 above Earth](images/v2.7.1/thumbs/starlink-v1-in-orbit.jpg)](https://arcazj.github.io/openbexi_earth_orbit/index.html?share=1&sat=44714&view3D=1&orbit=LEO&objects=PAYLOAD&onlySelected=1&dayNight=1) | [![Andromeda and its surrounding star field](images/v2.7.1/thumbs/andromeda.jpg)](https://arcazj.github.io/openbexi_earth_orbit/index.html?demo=andromeda) | [![Launch history in the orbital catalog](images/v2.7.1/thumbs/launch-timeline.jpg)](https://arcazj.github.io/openbexi_earth_orbit/index.html?demo=launch-timeline) |
 
 | Earth orbit | Spacecraft models | Solar System and sky |
 | :---: | :---: | :---: |
-| [![Galileo satellite search results](images/v2.7.1/thumbs/galileo-catalog.jpg)](images/v2.7.1/galileo-catalog.jpg) **Galileo catalog** | [![James Webb Space Telescope model](images/v2.7.1/thumbs/webb-model.jpg)](images/v2.7.1/webb-model.jpg) **Webb** | [![The inner planets and their orbits](images/v2.7.1/thumbs/inner-planets.jpg)](images/v2.7.1/inner-planets.jpg) **Inner planets** |
-| [![International Space Station ground track](images/v2.7.1/thumbs/iss-ground-track.jpg)](images/v2.7.1/iss-ground-track.jpg) **ISS ground track** | [![Tiangong space station model](images/v2.7.1/thumbs/tiangong-station.jpg)](images/v2.7.1/tiangong-station.jpg) **Tiangong** | [![Orbit of comet 2P/Encke](images/v2.7.1/thumbs/encke-orbit.jpg)](images/v2.7.1/encke-orbit.jpg) **Comet Encke** |
-| [![Satellite re-entry history](images/v2.7.1/thumbs/reentry-timeline.jpg)](images/v2.7.1/reentry-timeline.jpg) **Re-entry history** | [![Two geostationary spacecraft compared](images/v2.7.1/thumbs/geo-comparison.jpg)](images/v2.7.1/geo-comparison.jpg) **GEO comparison** | [![Euclid at Sun-Earth L2](images/v2.7.1/thumbs/euclid-l2.jpg)](images/v2.7.1/euclid-l2.jpg) **Euclid at L2** |
-| [![Hipparcos in its historical orbit](images/v2.7.1/thumbs/hipparcos-1991.jpg)](images/v2.7.1/hipparcos-1991.jpg) **Hipparcos in 1991** | [![Hubble above Earth](images/v2.7.1/thumbs/hubble-in-orbit.jpg)](images/v2.7.1/hubble-in-orbit.jpg) **Hubble** | [![Maia in the Pleiades star cluster](images/v2.7.1/thumbs/pleiades-maia.jpg)](images/v2.7.1/pleiades-maia.jpg) **Maia in the Pleiades** |
+| [![Galileo satellite search results](images/v2.7.1/thumbs/galileo-catalog.jpg)](https://arcazj.github.io/openbexi_earth_orbit/index.html?demo=galileo) **Galileo catalog** | [![James Webb Space Telescope model](images/v2.7.1/thumbs/webb-model.jpg)](https://arcazj.github.io/openbexi_earth_orbit/display_satellite.html?model=telescopes%2Fwebb.glb) **Webb** | [![The inner planets and their orbits](images/v2.7.1/thumbs/inner-planets.jpg)](https://arcazj.github.io/openbexi_earth_orbit/index.html?demo=inner-planets) **Inner planets** |
+| [![International Space Station ground track](images/v2.7.1/thumbs/iss-ground-track.jpg)](https://arcazj.github.io/openbexi_earth_orbit/index.html?share=1&sat=25544&mercator=1&view3D=0&showOrbit=1&onlySelected=1&orbit=LEO) **ISS ground track** | [![Tiangong space station model](images/v2.7.1/thumbs/tiangong-station.jpg)](https://arcazj.github.io/openbexi_earth_orbit/display_satellite.html?norad=48274&earth=1) **Tiangong** | [![Orbit of comet 2P/Encke](images/v2.7.1/thumbs/encke-orbit.jpg)](https://arcazj.github.io/openbexi_earth_orbit/index.html?observatory=2P&at=2026-12-02T00:00:00Z) **Comet Encke** |
+| [![Satellite re-entry history](images/v2.7.1/thumbs/reentry-timeline.jpg)](https://arcazj.github.io/openbexi_earth_orbit/index.html?demo=reentry-timeline) **Re-entry history** | [![Two geostationary spacecraft compared](images/v2.7.1/thumbs/geo-comparison.jpg)](https://arcazj.github.io/openbexi_earth_orbit/display_satellite.html?demo=geo-comparison) **GEO comparison** | [![Euclid at Sun-Earth L2](images/v2.7.1/thumbs/euclid-l2.jpg)](https://arcazj.github.io/openbexi_earth_orbit/index.html?observatory=euclid&at=2026-12-02T00:00:00Z) **Euclid at L2** |
+| [![Hipparcos in its historical orbit](images/v2.7.1/thumbs/hipparcos-1991.jpg)](https://arcazj.github.io/openbexi_earth_orbit/index.html?observatory=hipparcos&at=1991-03-09T00:00:00Z) **Hipparcos in 1991** | [![Hubble above Earth](images/v2.7.1/thumbs/hubble-in-orbit.jpg)](https://arcazj.github.io/openbexi_earth_orbit/index.html?observatory=hubble&observatoryView=object&at=2026-12-02T00:00:00Z) **Hubble** | [![Maia in the Pleiades star cluster](images/v2.7.1/thumbs/pleiades-maia.jpg)](https://arcazj.github.io/openbexi_earth_orbit/index.html?demo=maia) **Maia in the Pleiades** |
 
 ## Documentation
 
-- [ASTRA 3B and MEV-1 before and after](https://github.com/arcazj/openbexi_earth_orbit/blob/master/docs/spacecraft/MODEL_VALIDATION.md) compares the deployed spacecraft, antenna placement and historical docking views. Download [ASTRA 3B](obj/exports/astra-3b.zip) or [MEV-1](obj/exports/mev-1.zip) with OBJ, materials and solar textures.
+- The local server checks replay data hourly while background updates are enabled. Provider refresh limits apply. Start with `npm run serve -- --no-data-update` to disable scheduled checks. GitHub Pages reads the public archive packaged with each deployment.
 - [December 2026 catalog refresh](https://github.com/arcazj/openbexi_earth_orbit/blob/master/docs/spacecraft/ORBITAL_DATA_UPDATE.md) covers GP/OMM, compatibility TLEs, SATCAT and propagation limits.
 - [User guide](docs/USER_GUIDE.md) for catalog search, camera controls, spacecraft comparisons and screenshots.
 - [API reference](docs/SWAGGER.md) for local endpoints and [project documentation](docs/README.md) for setup, data sources and testing.

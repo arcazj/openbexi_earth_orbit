@@ -48,6 +48,7 @@ test('the primary is framed against Earth and documented assemblies stay togethe
     const panel=page.locator('#viewerComparison');
     const main=page.getByRole('region',{name:'Main spacecraft comparison view'});
     await panel.getByRole('button',{name:'Compare with MEV-2'}).click();
+    await expect(panel.locator('[data-view],[data-earth],[data-footprint],[data-orbits],[data-reveal],[data-primary]')).toHaveCount(0);
     await expect(panel.locator('[data-distance]')).toHaveText('Docked');
     await expect(panel.locator('[data-trend]')).toContainText('Shared orbit · Intelsat 10-02');
     await expect(main.getByLabel('Show Earth',{exact:true})).toBeChecked();
@@ -72,7 +73,7 @@ test('the primary is framed against Earth and documented assemblies stay togethe
     await expect.poll(async()=>(await renderedFrame(page)).members.flat().sort()).toEqual(['28358','36581','46113']);
     const utc=await panel.locator('time').innerText();
     await main.getByRole('button',{name:'Behind Intelsat 10-02',exact:true}).click();
-    await expect(panel.getByRole('button',{name:'Behind Intelsat 10-02',exact:true})).toHaveAttribute('aria-pressed','true');
+    await expect(page.locator('.pair-camera-toolbar').getByRole('button',{name:'Behind Intelsat 10-02',exact:true})).toHaveAttribute('aria-pressed','true');
     await expect(page.locator('.pair-line-value')).toBeVisible();
     await expect(page.locator('.pair-line-value')).toHaveText('17,830 km');
     await expect(main.locator('.pair-tag:visible')).toHaveCount(1);
@@ -80,7 +81,7 @@ test('the primary is framed against Earth and documented assemblies stay togethe
     await main.getByRole('button',{name:'Behind ASTRA 3B',exact:true}).click();
     await expect(main.locator('.pair-tag:visible')).toHaveCount(0);
     await main.getByRole('button',{name:'Reveal both'}).click();
-    await expect(panel.getByRole('button',{name:'Side view'})).toHaveAttribute('aria-pressed','true');
+    await expect(page.locator('.pair-camera-toolbar').getByRole('button',{name:'Side view'})).toHaveAttribute('aria-pressed','true');
     const globe=main.getByRole('button',{name:'Earth behind Intelsat 10-02'});
     await globe.click();await expect(page.locator('.pair-tag').last()).toContainText('Outside view');
     await main.getByRole('button',{name:'View full orbit'}).click();
@@ -92,7 +93,7 @@ test('the primary is framed against Earth and documented assemblies stay togethe
     await main.getByLabel('Show Orbit',{exact:true}).uncheck();
     expect((await renderedFrame(page)).tracks).toHaveLength(0);
     await expect(main.locator('.pair-line-value')).toBeVisible();
-    await panel.getByLabel('Show footprint',{exact:true}).check();
+    await page.locator('.pair-camera-toolbar').getByLabel('Show footprint',{exact:true}).check();
     await expect(panel.locator('[data-beam] a')).toHaveAttribute('href',/beam=5491/);
     await expect(panel.locator('time')).toHaveText(utc);
     await main.getByRole('button',{name:'Back to model'}).click();
@@ -179,7 +180,7 @@ test('a snapshot replays its original elements, camera and UTC after the catalog
     await page.goto('about:blank');
     await page.goto(link);
     await expect(panel.locator('[data-distance]')).toHaveText('17,830 km');
-    await expect(panel.getByRole('button',{name:'View full orbit',exact:true})).toHaveAttribute('aria-pressed','true');
+    await expect(page.locator('.pair-camera-toolbar').getByRole('button',{name:'View full orbit',exact:true})).toHaveAttribute('aria-pressed','true');
     await expect(panel.locator('[data-range-label]')).toContainText('from Intelsat 10-02 to ASTRA 3B');
     await panel.getByText('Orbit details',{exact:true}).click();
     await expect(panel.locator('[data-details]')).toContainText('Snapshot TLEs');
@@ -194,8 +195,8 @@ test('a model-only pod remains available for equal-scale inspection and keyboard
     const panel=page.locator('#viewerComparison');
     await expect(panel.locator('[data-distance]')).toHaveText('Distance unavailable');
     await expect(panel.locator('[data-status]')).toContainText('no independent TLE');
-    await expect(panel.getByRole('button',{name:'Inspect both models'})).toHaveAttribute('aria-pressed','true');
-    await expect(panel.getByRole('button',{name:'Side view'})).toBeDisabled();
+    await expect(page.locator('.pair-camera-toolbar').getByRole('button',{name:'Inspect both models'})).toHaveAttribute('aria-pressed','true');
+    await expect(page.locator('.pair-camera-toolbar').getByRole('button',{name:'Side view'})).toBeDisabled();
     await expect.poll(()=>page.locator('.pair-tag small').allTextContents()).toEqual(['','']);
     const stage=page.locator('.pair-stage');
     await expect(stage).toHaveClass(/pair-inspecting/);

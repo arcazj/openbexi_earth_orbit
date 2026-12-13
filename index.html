@@ -11,6 +11,7 @@
     <link rel="stylesheet" href="css/gaiaExplorer.css">
     <link rel="stylesheet" href="css/observatories.css">
     <link rel="stylesheet" href="css/spacecraftComparison.css">
+    <link rel="stylesheet" href="css/dockingReplay.css">
     <script src="./js/dependencyBootstrap.js"></script>
 </head>
 
@@ -249,6 +250,7 @@
         trackedObjectType
     } from './js/trackedObjectCatalog.js';
     import { extensionFamilies, lifeExtensionFamily } from './js/lifeExtensionCatalog.js';
+    import {openGalleryScene,openGalleryTimeline} from './js/galleryScenes.js';
     import { mountSpacecraftComparison } from './js/spacecraftComparisonPanel.js';
     import {
         APP_VERSION,
@@ -1967,6 +1969,7 @@
             launchTimelineHandle = initTimeline(satellites, handleTimelineSelection, { launchRecords });
             launchTimelineInitialized = true;
             setTimelineButtonState('launchTimelineToggle', 'Show Launch Timeline', false);
+            openGalleryTimeline('launch',setAccordionSectionCollapsed);
             startupPerf.mark('launch-timeline-ready', { count: launchRecords.length });
         } finally {
             launchTimelineInitializing = false;
@@ -1994,6 +1997,7 @@
                 reentryTimelineHandle.refreshData(confirmedDecays);
             }
             setTimelineButtonState('reentryTimelineToggle', 'Show Re-entry Timeline', false);
+            openGalleryTimeline('reentry',setAccordionSectionCollapsed);
             startupPerf.mark('reentry-timeline-ready', {
                 count: satellites.length,
                 confirmed: confirmedDecays?.size || 0,
@@ -6601,6 +6605,7 @@
 
     function animate(frameTimeMs) {
         requestAnimationFrame(animate);
+        if (document.body.classList.contains('docking-active')) { clock.getDelta(frameTimeMs); return; }
         observatories?.checkTime();
         if (observatories?.active) {
             const state = simulationClock.tick(clock.getDelta(frameTimeMs));
@@ -6911,6 +6916,13 @@
             updateSatelliteList();
             await syncConjunctionCatalog();
             await applyPendingShareStateAfterSatelliteLoad();
+            void openGalleryScene(async()=>{
+                await setGaiaActive(true);
+                return gaiaActive && gaiaExplorer;
+            },async()=>{
+                await ensureTrackedCatalogLoaded({loadAll:true});
+                trackedResultsController.setOpen(true,{...trackedResultsContext(),reset:true,query:'Galileo'});
+            });
             startupPerf.markOnce('first-interactive-ui', { count: satellites.length });
             startupPerf.logSummary();
             scheduleDeferredStartupWork();

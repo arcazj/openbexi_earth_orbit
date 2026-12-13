@@ -1,3 +1,4 @@
+import {mountReplayButton} from './dockingEntry.js';
 import { comparisonElements, comparisonLink, comparisonObject, comparisonSnapshot, findComparisonObjects,
     loadComparisonDirectory, servicingPartner } from './comparisonCatalog.js';
 import { loadPublishedTles } from './publishedTleCatalog.js';
@@ -17,11 +18,7 @@ const panelMarkup = '<h3>Compare with</h3><button type="button" data-partner hid
     '<div class="pair-time"><time data-time></time><button type="button" data-clock>Pause</button></div>'+
     '<div class="pair-positions" data-positions hidden><strong>TLE positions</strong><p></p><p></p></div>'+
     '<p class="pair-status" data-status role="status"></p><p data-visibility role="status"></p><p data-geometry role="status"></p>'+
-    '<div class="pair-views" role="group" aria-label="Comparison camera">'+cameraButtons+'</div>'+
-    '<div class="pair-earth"><label><input type="checkbox" data-earth> Show Earth</label>'+
-    '<label><input type="checkbox" data-orbits> Show Orbit</label>'+
-    '<label><input type="checkbox" data-footprint disabled> Show footprint</label></div><p data-beam hidden></p>'+
-    '<button type="button" data-reveal hidden>Reveal both</button> <button type="button" data-primary hidden>Back to primary</button>'+
+    '<p data-beam hidden></p>'+
     '<details data-details><summary>Orbit details</summary><div></div></details>'+
     '<div class="pair-actions"><button type="button" data-copy>Copy snapshot link</button><a data-expand target="_blank" rel="noopener" hidden>Open full comparison</a></div>'+
     '<div data-copy-status role="status"></div><input data-copy-field type="text" readonly aria-label="Snapshot link" hidden></div>';
@@ -36,7 +33,7 @@ export function mountSpacecraftComparison(host, options = {}) {
     workspace.innerHTML='<div class="pair-camera-toolbar" role="group" aria-label="Main comparison camera controls">'+
         '<div class="pair-main-presets">'+cameraButtons+'</div><div class="pair-main-actions">'+
         '<label><input type="checkbox" data-main-earth> Show Earth</label>'+
-        '<label><input type="checkbox" data-main-orbits> Show Orbit</label>'+
+        '<label><input type="checkbox" data-main-orbits> Show Orbit</label><label><input type="checkbox" data-main-footprint disabled> Show footprint</label>'+
         '<button type="button" data-reveal hidden>Reveal both</button><button type="button" data-primary hidden>Back to primary</button>'+
         '<button type="button" data-back></button></div></div><ul class="pair-orbit-legend" aria-label="Comparison orbit legend" hidden></ul>';
     workspace.querySelector('[data-back]').textContent=options.getClock ? 'Back to map' : 'Back to model';
@@ -44,7 +41,9 @@ export function mountSpacecraftComparison(host, options = {}) {
     const mainOrbits=workspace.querySelector('[data-main-orbits]');
     const legend=workspace.querySelector('.pair-orbit-legend');
     const mainReveal=workspace.querySelector('[data-reveal]');
-    const viewButtons=[...host.querySelectorAll('[data-view]'),...workspace.querySelectorAll('[data-view]')];
+    const footprint=workspace.querySelector('[data-main-footprint]');
+    const viewButtons=workspace.querySelectorAll('[data-view]');
+    const updateReplay=mountReplayButton(options,workspace);
     let primary, secondary, suggested, matches=[], generation=0, searchRequest=0, timer;
     let scene, api, beams, data, prepared, instant, outcome, stage, saved, errorMessage='';
     let view='earth', orbitView='earth', fixed=null, pinError='', clockStamp='', directoryRows=[], tleRows=[];
@@ -87,7 +86,7 @@ export function mountSpacecraftComparison(host, options = {}) {
     function end(notify=true) {
         generation++;clearInterval(timer);timer=null;hideResults();
         scene?.dispose();scene=null;stage?.remove();stage=null;workspace.remove();
-        secondary=null;data=prepared=instant=outcome=saved=null;errorMessage=pinError=clockStamp=missionStamp='';
+        secondary=null;updateReplay(primary,secondary);data=prepared=instant=outcome=saved=null;errorMessage=pinError=clockStamp=missionStamp='';
         homeZoom=1;legend.hidden=true;
         content.hidden=true;field.value='';el('copy-field').hidden=true;el('copy-status').textContent='';
         el('details').open=false;
@@ -99,6 +98,7 @@ export function mountSpacecraftComparison(host, options = {}) {
         if (secondary) end();
         else {hideResults();field.value='';}
         primary=item;
+        updateReplay(primary,secondary);
         host.hidden=!primary;
         if (!primary) return;
         updatePartner();
@@ -117,7 +117,7 @@ export function mountSpacecraftComparison(host, options = {}) {
     function makeLink(snapshot=false) {
         if (!data || !instant || !Number.isFinite(instant.getTime()) || pinError) return null;
         const url=comparisonLink({...data,date:snapshot || !clock().live ? instant : null,
-            view,earth:el('earth').checked,footprint:el('footprint').checked,orbits:el('orbits').checked,snapshot});
+            view,earth:mainEarth.checked,footprint:footprint.checked,orbits:mainOrbits.checked,snapshot});
         if (view==='models' && scene?.spin.some(v=>v!==0)) url.searchParams.set('spin',scene.spin.join(','));
         if (scene && scene.zoom!==1) url.searchParams.set('zoom',String(scene.zoom));
         const pose=scene?.pose;
@@ -164,10 +164,10 @@ export function mountSpacecraftComparison(host, options = {}) {
         box.append(rev);
     }
     function renderLegend(systems) {
-        legend.hidden=!systems?.length || (!el('orbits').checked && !['overview','models'].includes(view));
+        legend.hidden=!systems?.length || (!mainOrbits.checked && !['overview','models'].includes(view));
         if (legend.hidden) return;
         const labels=(outcome.shared ? systems.slice(0,1) : systems).map(system=>system.label);
-        const key=labels.join('|')+el('orbits').checked+view;
+        const key=labels.join('|')+mainOrbits.checked+view;
         if (legend.dataset.legend===key) return;
         legend.dataset.legend=key;
         legend.replaceChildren(...labels.map((label,i)=>{
@@ -176,7 +176,7 @@ export function mountSpacecraftComparison(host, options = {}) {
             li.textContent=label+(outcome.shared && view!=='models' ? ' · shared orbit' : '');
             return li;
         }));
-        legend.classList.toggle('pair-show-tracks',el('orbits').checked && view!=='models');
+        legend.classList.toggle('pair-show-tracks',mainOrbits.checked && view!=='models');
     }
     function notices(visibility,notes) {
         if (el('visibility').textContent!==visibility) el('visibility').textContent=visibility;
@@ -190,7 +190,7 @@ export function mountSpacecraftComparison(host, options = {}) {
         outcome=Number.isFinite(instant.getTime()) && !pinError ? api.comparisonAt(prepared,instant) : {errors:[pinError || 'Invalid comparison UTC.']};
         const valid=!!outcome.poses;
         view=valid ? orbitView : 'models';
-        if (!el('earth').checked && view==='earth') view=orbitView='primary';
+        if (!mainEarth.checked && view==='earth') view=orbitView='primary';
         const systems=outcome.systems;
         const references=systems?.map(system=>system.reference.item.name);
         el('range-label').textContent=outcome.shared ? systems[0].label : systems?.some(s=>s.attachment) && valid ?
@@ -224,16 +224,14 @@ export function mountSpacecraftComparison(host, options = {}) {
             button.disabled=key!=='models' && !valid;
             button.setAttribute('aria-pressed',String(key===view));
         });
-        mainReveal.hidden=el('reveal').hidden=!valid || !['behind-a','behind-b','earth','focus-b','primary'].includes(view);
-        workspace.querySelector('[data-primary]').hidden=el('primary').hidden=!valid || ['earth','primary'].includes(view);
-        mainEarth.checked=el('earth').checked;
-        mainOrbits.checked=el('orbits').checked;
-        mainOrbits.disabled=el('orbits').disabled=!valid;
-        el('footprint').disabled=!valid || !el('earth').checked || view==='models';
-        const footprintOn=!el('footprint').disabled && el('footprint').checked;
+        mainReveal.hidden=!valid || !['behind-a','behind-b','earth','focus-b','primary'].includes(view);
+        workspace.querySelector('[data-primary]').hidden=!valid || ['earth','primary'].includes(view);
+        mainOrbits.disabled=!valid;
+        footprint.disabled=!valid || !mainEarth.checked || view==='models';
+        const footprintOn=!footprint.disabled && footprint.checked;
         const beam=footprintOn ? systems.map(system=>beams.publishedBeam(system.host.key)).find(Boolean) : null;
         beams.showBeamNotice(el('beam'),beam,footprintOn ? 'No published beam in this catalog for either spacecraft.' : '');
-        scene?.update(outcome,view,el('earth').checked,beam,el('orbits').checked);
+        scene?.update(outcome,view,mainEarth.checked,beam,mainOrbits.checked);
         renderLegend(systems);
         const missions=(systems?.map(s=>s.key+'/'+s.reference.item.key+'/'+(s.attachment?.docked || '')).join('|') || '')+(ended?.docked || '');
         if(missions!==missionStamp) {missionStamp=missions;details();}
@@ -247,22 +245,22 @@ export function mountSpacecraftComparison(host, options = {}) {
         secondary=item;const token=generation;
         const preset=url?.searchParams.get('compareView') || url?.searchParams.get('view');
         const legacySnapshot=url?.searchParams.has('tleRevision') && !url.searchParams.has('earth');
-        el('earth').checked=!legacySnapshot && url?.searchParams.get('earth')!=='0';
-        orbitView=[...views,'primary','focus-b'].includes(preset) ? preset : el('earth').checked ? 'earth' : 'primary';
-        el('orbits').checked=url?.searchParams.has('orbits') ? url.searchParams.get('orbits')==='1' : !!options.orbits?.();
-        el('footprint').checked=url?.searchParams.get('footprint')==='1';
+        mainEarth.checked=!legacySnapshot && url?.searchParams.get('earth')!=='0';
+        orbitView=[...views,'primary','focus-b'].includes(preset) ? preset : mainEarth.checked ? 'earth' : 'primary';
+        mainOrbits.checked=url?.searchParams.has('orbits') ? url.searchParams.get('orbits')==='1' : !!options.orbits?.();
+        footprint.checked=url?.searchParams.get('footprint')==='1';
         el('distance').textContent='…'; el('trend').textContent=el('time').textContent='';
         el('status').textContent='Loading comparison…';notices('',[]);el('details').querySelector('div').replaceChildren();
         el('positions').hidden=true;
-        el('expand').hidden=true;el('copy').disabled=true;el('reveal').hidden=true;
+        el('expand').hidden=true;el('copy').disabled=true;mainReveal.hidden=true;
         viewButtons.forEach(button=>{button.disabled=true;button.setAttribute('aria-pressed','false');});
         content.hidden=false;stage=document.createRange().createContextualFragment(stageMarkup).firstElementChild;
-        mainEarth.checked=el('earth').checked;mainOrbits.checked=el('orbits').checked;mainReveal.hidden=true;
-        workspace.querySelector('[data-primary]').hidden=el('primary').hidden=true;
+        workspace.querySelector('[data-primary]').hidden=true;
         workspace.append(stage);(options.stageHost || el('slot')).append(workspace);options.onActive?.(true);
         if (!url && options.onLink && matchMedia('(max-width: 900px)').matches) {
             requestAnimationFrame(()=>workspace.scrollIntoView({block:'start'}));
         }
+        updateReplay(primary,secondary);
         el('names').textContent=primary.name+' / '+item.name;updatePartner();
         let lookup;
         try {
@@ -280,6 +278,7 @@ export function mountSpacecraftComparison(host, options = {}) {
             if(token!==generation) return;
             [api,beams]=modules;data=lookup;prepared=api.prepareComparison(data);
             const [a,b]=data.objects;
+            updateReplay(a,b);
             el('names').textContent=a.name+' / '+b.name;
             const names={'behind-a':'Behind '+a.name,'behind-b':'Behind '+b.name,earth:'Earth behind '+a.name};
             for (const button of viewButtons) {
@@ -337,35 +336,29 @@ export function mountSpacecraftComparison(host, options = {}) {
         const button=event.target.closest('[data-view],[data-reveal],[data-primary],[data-focus]');
         if(!button || button.disabled) return;
         if (['earth','primary'].includes(view)) homeZoom=scene?.zoom || 1;
-        if (button.hasAttribute('data-primary')) orbitView=el('earth').checked ? 'earth' : 'primary';
+        if (button.hasAttribute('data-primary')) orbitView=mainEarth.checked ? 'earth' : 'primary';
         else if (button.hasAttribute('data-focus')) orbitView='focus-b';
         else orbitView=button.dataset.view || 'side';
-        if (orbitView==='earth') el('earth').checked=true;
+        if (orbitView==='earth') mainEarth.checked=true;
         scene?.resetCamera({zoom: button.hasAttribute('data-primary') ? homeZoom : 1});
         update();syncLink();
         if (button.hasAttribute('data-focus')) workspace.querySelector('[data-primary]').focus({preventScroll:true});
         if (button.hasAttribute('data-primary')) (workspace.querySelector('[aria-pressed="true"]') || stage.querySelector('canvas'))?.focus({preventScroll:true});
     }
-    host.addEventListener('click',chooseView);
     workspace.addEventListener('click',chooseView);
-    mainEarth.addEventListener('change',()=>{
-        el('earth').checked=mainEarth.checked;
-        el('earth').dispatchEvent(new Event('change'));
-    });
     function setOrbits(checked,notify=false) {
-        el('orbits').checked=checked;
+        mainOrbits.checked=checked;
         if (notify) options.onOrbitsChange?.(checked);
         update();syncLink();
     }
     mainOrbits.addEventListener('change',()=>setOrbits(mainOrbits.checked,true));
-    el('orbits').addEventListener('change',()=>setOrbits(el('orbits').checked,true));
     workspace.querySelector('[data-back]').addEventListener('click',()=>{end();field.focus({preventScroll:true});});
-    el('earth').addEventListener('change',()=>{
-        if (!el('earth').checked) el('footprint').checked=false;
+    mainEarth.addEventListener('change',()=>{
+        if (!mainEarth.checked) footprint.checked=false;
         else if (orbitView==='primary') orbitView='earth';
         update();syncLink();
     });
-    el('footprint').addEventListener('change',()=>{update();syncLink();});
+    footprint.addEventListener('change',()=>{update();syncLink();});
     el('end').addEventListener('click',()=>{end();field.focus();});
     el('clock').addEventListener('click',()=>{
         if(!instant) return;
@@ -373,7 +366,7 @@ export function mountSpacecraftComparison(host, options = {}) {
         if(options.changeClock) options.changeClock(pause);
         else fixed=pause ? instant.getTime() : null;
         if(!pause && (saved || pinError)) {
-            const live=makeLink() || comparisonLink({objects:[primary,secondary],view,earth:el('earth').checked,orbits:el('orbits').checked,footprint:el('footprint').checked});
+            const live=makeLink() || comparisonLink({objects:[primary,secondary],view,earth:mainEarth.checked,orbits:mainOrbits.checked,footprint:footprint.checked});
             choose(secondary,live);
             return;
         }

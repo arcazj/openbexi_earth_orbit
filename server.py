@@ -31,6 +31,7 @@ from urllib.parse import quote, unquote, urlparse
 
 from services import catalog_api, gaia_archive, observatory_orbits
 from services.selected_elements import SelectedElements
+from services.docking_history import DockingHistory, BUNDLE as DOCKING_BUNDLE
 from services.catalog_models import model_library
 from services.v21.security import ApiProblem
 from services.v21.api import V21ApiService, configured_authenticator
@@ -184,6 +185,7 @@ STATIC_JSON_FILE_ALLOWLIST = frozenset(
         ("data", "standalone", "regions.json"),
         ("data", "standalone", "gaia-dr3-fields.json"),
         ("json", "decayed", "decayed.json"),
+        ("json", "servicing", "history.json"),
         ("json", "gp", "gp.json"),
         ("json", "gp", "gp.meta.json"),
         ("json", "launches", "launches.json"),
@@ -3819,6 +3821,13 @@ class OpenBexiHandler(SimpleHTTPRequestHandler):
         path = parsed.path.rstrip("/") or "/"
         host = safe_request_host(self.headers.get("Host"), self.server.server_port)
 
+        if path == "/api/docking-history":
+            archive = getattr(self.server, "docking_history", None)
+            if archive is None:
+                self._send_json_file(ROOT / DOCKING_BUNDLE, head_only=head_only)
+            else:
+                self._send_json(archive.read(), head_only=head_only)
+            return True
         if path == "/api/gaia/tap":
             gaia_archive.serve(self, parsed.query)
             return True
@@ -4196,6 +4205,8 @@ def main() -> None:
         if data_plane and v21_registered_pointer_identity is not None
         else None
     )
+    selected_elements = SelectedElements(runtime_root, max(2.0, args.selection_refresh_hours),
+                                         online=not args.no_selection_refresh)
     server = ThreadingHTTPServer(
         (args.host, args.port),
         make_handler(
@@ -4203,8 +4214,7 @@ def main() -> None:
             cors_origins=cors_origins,
             v21_router=v21_router,
             data_root_resolver=data_selection.resolve if data_selection else None,
-            selected_elements=SelectedElements(runtime_root, max(2.0, args.selection_refresh_hours),
-                                               online=not args.no_selection_refresh),
+            selected_elements=selected_elements,
         ),
     )
     scheduler = None
@@ -4232,6 +4242,9 @@ def main() -> None:
             ),
         )
         scheduler.start()
+        server.docking_history = DockingHistory(runtime_root, ROOT,
+            data_selection.resolve if data_selection else lambda: ROOT, selected_elements)
+        server.docking_history.thread.start()
     else:
         _set_data_update_status(
             enabled=False,
@@ -4289,6 +4302,7 @@ def main() -> None:
         print("\nStopping OpenBEXI server.")
     finally:
         if scheduler:
+            server.docking_history.close()
             scheduler.stop()
         if v21_service:
             v21_service.stop()

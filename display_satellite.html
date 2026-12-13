@@ -7,6 +7,7 @@
     <title>Satellite Model Viewer</title>
     <meta name="openbexi-deployment-mode" content="server-capable">
     <link rel="stylesheet" href="css/spacecraftComparison.css">
+    <link rel="stylesheet" href="css/dockingReplay.css">
     <link rel="stylesheet" href="css/trackedResults.css">
     <script>
         if (new URLSearchParams(location.search).get('embed') === '1') {
@@ -897,6 +898,12 @@
     });
     let observatoryViewer;
     const initialComparisonUrl = new URL(location.href);
+    if (initialComparisonUrl.searchParams.get('demo') === 'geo-comparison') {
+        initialComparisonUrl.search = new URLSearchParams({
+            norad:'28358',compare:'36581',view:'models',earth:'1'
+        });
+        history.replaceState(null,'',initialComparisonUrl);
+    }
     let singleEarthPreference = false;
     const comparison = !embedded && mountSpacecraftComparison(document.getElementById('viewerComparison'), {
         library:()=>state.manifest,
@@ -2392,6 +2399,7 @@
 
     function animate() {
         requestAnimationFrame(animate);
+        if (document.body.classList.contains('docking-active')) return;
         if (comparison?.active) return;
         controls.update();
         renderer.render(scene, camera);

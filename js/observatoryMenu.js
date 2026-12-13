@@ -1,3 +1,4 @@
+import {mountDockedFilter} from './dockingEntry.js';
 import {catalog, day, designation, findComet, hasOrbitCoverage} from './observatoryData.js';
 
 export function mountObservatoryMenu({viewer = false, choose, leave, results, seconds, clockGeneration}) {
@@ -110,6 +111,7 @@ export function mountObservatoryMenu({viewer = false, choose, leave, results, se
     for (const id of viewer ? ['viewerTagFilter','viewerHistoryFilter'] : ['companyFilter','includeHistoricalTrackedObjects']) {
         byId(id)?.addEventListener('change', close, true);
     }
+    const updateDocked = mountDockedFilter(types,orbit,viewer,seconds,results);
     search.addEventListener('input', () => { lookupJob?.abort(); lookup.disabled = false; });
     lookup.addEventListener('click', async () => {
         lookupJob?.abort();
@@ -129,6 +131,7 @@ export function mountObservatoryMenu({viewer = false, choose, leave, results, se
     });
     results.attachAstronomy({get category() { return category; }, records, update, select:choose, load, leaveDetails:leave, seconds});
     function checkTime() {
+        updateDocked();
         if (!data || !results.isOpen() || performance.now() < nextCheck) return;
         nextCheck = performance.now() + 500;
         const at = seconds();

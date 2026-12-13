@@ -1,0 +1,149 @@
+/* Rendezvous workspace. Scoped to avoid inheriting the map and viewer controls. */
+#dockingReplay, .pair-camera-toolbar #dockingReplay {
+    background:#133840; border:1px solid #63d3c9; border-radius:7px; color:#c7fff7;
+    font:600 13px/1.25 system-ui,sans-serif; padding:8px 14px; cursor:pointer; width:auto;
+}
+body > #dockingReplay {position:fixed;z-index:12050;top:12px;left:50%;transform:translateX(-50%);box-shadow:0 3px 14px #0007}
+body > #dockingReplay.dock-map-button {top:var(--dock-action-y,51px)}
+.map-pair-active #selectedSatelliteControls :is(label:has(#showOrbitToggle),label:has(#showFootprintCheckbox),#orbitViewButton){display:none!important}
+#dockingReplay::before { content:'▶';margin-right:9px;font-size:10px;color:#78f0dd }
+#dockingReplay[hidden], #dockDirectory[hidden], #dockReplay [hidden] {display:none!important}
+body:is(.gaia-active,.observatory-active) > #dockingReplay {display:none}
+:is(#objectTypeFilter,#viewerTypeFilter) .dock-filter {grid-column:1/-1;border-top:1px solid #555;border-right:none;min-height:27px}
+#dockDirectory {padding:10px;display:grid;gap:8px;background:#101c2b;color:#e6efff;font:12px/1.5 system-ui;}
+#dockDirectory div {border-top:1px solid #344051;padding-top:6px}
+#dockDirectory a, #dockDirectory small {display:block;color:#adbfcd;font-size:11px}
+#dockDirectory a {color:#9fece8;font-size:12px;padding:2px 0;text-decoration:none}
+#dockDirectory a:last-child {color:#abd2ff;font-size:11px}
+body.docking-active {overflow:hidden}
+#dockReplay {
+    box-sizing:border-box;position:fixed;inset:0;width:100vw;height:100dvh;max-width:100vw;max-height:100dvh;
+    margin:0;padding:0;overflow:hidden;border:0;background:#0b131e;color:#e9f1fc;
+    color-scheme:dark; font:13px/1.4 Inter,"Segoe UI",system-ui,sans-serif;text-align:left;
+    --dc-line:#2a3a4d;--dc-faint:#9aacbf;--dc-active:#75edda;--dc-warm:#ffbe75;
+}
+#dockReplay[open] {display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;}
+#dockReplay::backdrop {background:#040b14}
+#dockReplay * {box-sizing:border-box;}
+#dockReplay :is(h2,dl,dd,p){margin:0}
+#dockReplay :is(button,select){
+    background:#152334;border:1px solid #32475e;font-weight:550;font-family:inherit;font-size:12px;line-height:1.2;
+    min-width:0;min-height:32px;padding:6px 10px;color:#e1ecfa;border-radius:6px;white-space:nowrap;cursor:pointer;width:auto;
+}
+#dockReplay :is(button,select):disabled {opacity:.45;cursor:default}
+#dockReplay button:hover:not(:disabled){background:#263e50}
+#dockReplay button[aria-pressed="true"] {color:var(--dc-active);background:#16393f;border-color:#30635f}
+#dockReplay :focus-visible {outline:2px solid #82eee3;outline-offset:-2px}
+#dockReplay .dock-head,.dock-actions,.dock-actions>div,.dock-title,.dock-modes,.dock-cap,.dock-state {
+    display:flex;align-items:center;gap:7px;justify-content:space-between
+}
+#dockReplay .dock-head {padding:12px 19px;border-bottom:1px solid var(--dc-line);gap:14px;}
+.dock-title {justify-content:flex-start;gap:13px;}
+.dock-title svg {color:var(--dc-active)}
+.dock-title small {display:block;color:#8eacbf;font-size:10px;letter-spacing:.19em;font-weight:650}
+#dockReplay .dock-title h2 {font-size:17px;color:#f3f8ff;font-weight:620;letter-spacing:.01em;white-space:nowrap}
+.dock-title h2 span {color:#6d899f;margin:0 5px}
+#dockReplay [data-exit] span {color:#acd2db;font-size:16px;margin-left:5px}
+#dockReplay .dock-modes {border:1px solid #253750;border-radius:8px;padding:3px;background:#07101d;gap:2px}
+#dockReplay [data-mode]{border-color:transparent;background:transparent;color:var(--dc-faint)}
+#dockReplay [data-mode="sim"][aria-pressed="true"] {background:#382b1e;border-color:#845f36;color:#ffcc91}
+.dock-body {display:grid; grid-template-columns:minmax(0,1fr) clamp(238px,20.7vw,325px); min-height:0;}
+.dock-grid {position:relative;isolation:isolate;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));min-height:0;overflow:hidden;}
+#dockReplay .dock-grid canvas {position:absolute;inset:0;display:block;width:100%;height:100%;pointer-events:none;margin:0}
+.dock-grid.is-expanded {grid-template-columns:100%;grid-template-rows:100%}
+#dockReplay .dock-tile {position:relative;min-height:0;overflow:hidden;cursor:grab;touch-action:none;user-select:none;box-shadow:inset -1px -1px var(--dc-line);}
+.dock-tile:active{cursor:grabbing}
+.dock-cap {position:absolute;inset:0 0 auto 0;background:linear-gradient(#030913df,transparent);padding:10px 12px 23px;justify-content:start;font-weight:600;font-size:13px;}
+.dock-cap b {color:#77dacd;letter-spacing:.06em;font:12px ui-monospace,monospace;}
+.dock-cap div {margin-left:auto;display:flex;gap:5px}
+#dockReplay .dock-cap button {color:#d1e4f6;background:#0f1d2bc4;border:1px solid #47607580;width:28px;min-height:27px;font:16px/1 system-ui;padding:3px}
+.dock-data,.dock-badge,.dock-key {position:absolute;pointer-events:none;text-shadow:0 1px 4px #000,0 0 6px #000}
+.dock-data {inset:auto 1px 1px 0;padding:25px 12px 10px;background:linear-gradient(transparent,#020914ed);display:grid;gap:3px;}
+#dockReplay .dock-note {color:#b3c3d5;font-size:11px}
+#dockReplay .dock-data output {color:#e2f3ff;font:600 12px/1.4 ui-monospace,Consolas,monospace;}
+.dock-key {top:51px;left:12px;color:#62dfef;font-size:11px;}
+.dock-key em {font-style:normal;color:#ffb760;margin-left:7px}
+.dock-badge {bottom:11px;right:12px;color:#81e1d4;font-size:11px;letter-spacing:.055em;font-weight:620;}
+#dockReplay[data-mode="sim"] .dock-badge {color:#ffc587}
+.dock-gap {display:none}
+.dock-locators {position:absolute;inset:0;overflow:hidden;pointer-events:none}
+.dock-locators span {position:absolute;transform:translate(-50%,-50%);font:11px/1.2 system-ui;color:#7fe3fd;white-space:nowrap;text-align:center;text-shadow:0 0 4px #000}
+.dock-locators span:last-child {color:#ffb871}
+.dock-locators span::before {display:block;margin:0 auto 4px;content:"";width:11px;height:11px;border:1px solid currentColor;border-radius:50%;box-shadow:0 0 10px currentColor}
+.dock-unavailable .dock-gap {display:grid;place-items:center;position:absolute;inset:30% 3%;text-align:center;color:#97aec7}
+#dockReplay aside {display:flex;flex-direction:column;align-items:stretch;min-height:0;overflow:auto;background:#0e1927;border-left:1px solid var(--dc-line);padding:17px;gap:12px;scrollbar-width:thin}
+.dock-state b{font-size:18px;font-weight:590}
+#dockReplay [data-quality]{color:var(--dc-active);letter-spacing:.09em;font:600 10px/1.3 system-ui}
+#dockReplay[data-mode="sim"] [data-quality]{color:var(--dc-warm)}
+#dockReplay aside :is(p,dt,label,summary) {font-size:12px;color:var(--dc-faint);line-height:1.48}
+.dock-readings {display:grid;gap:11px}
+.dock-readings>div {display:grid;grid-template-columns:auto minmax(40px,1fr);border-top:1px solid var(--dc-line);padding-top:9px;column-gap:8px}
+.dock-readings label {grid-column:1/-1}
+.dock-readings strong {font:500 20px/1.5 ui-monospace,Consolas,monospace;white-space:nowrap;}
+.dock-readings svg {width:100%;height:30px;opacity:.9}
+#dockReplay dl {display:grid;gap:7px;border-block:1px solid var(--dc-line);padding:10px 0;}
+#dockReplay dl div {display:flex;justify-content:space-between;align-items:baseline;gap:0 6px;flex-wrap:wrap}
+#dockReplay dd {text-align:right;margin-left:auto;font:12px/1.5 ui-monospace,Consolas,monospace}
+#dockReplay summary {cursor:pointer}
+#dockReplay details a {display:block;color:#84e2db;margin-top:5px}
+#dockReplay [data-evidence] {white-space:pre-line;margin-top:6px;font:11px/1.5 ui-monospace,Consolas,monospace}
+#dockReplay .dock-exposure {display:flex;align-items:center;gap:12px;}
+#dockReplay input[type=range] {accent-color:var(--dc-active);cursor:pointer;position:static;max-width:none;min-width:0;width:100%;margin:0;display:block}
+#dockReplay .dock-tips {font-size:11px;color:#829ab2}
+.dock-footer {background:#0c1623;padding:7px 18px 12px;border-top:1px solid var(--dc-line)}
+.dock-marks {display:flex;justify-content:space-between;gap:3px;overflow:auto;scrollbar-width:thin}
+#dockReplay .dock-marks button {padding:4px;min-height:26px;border:0;font-size:11px;background:transparent;color:var(--dc-faint)}
+#dockReplay .dock-marks button[aria-pressed=true] {color:var(--dc-active);font-weight:bold}
+#dockReplay .dock-slider input {height:21px;margin-bottom:7px;}
+.dock-actions {gap:10px;flex-wrap:wrap}
+.dock-actions>div {gap:5px;flex-wrap:wrap}
+#dockReplay [data-play] {background:#85e3d5;color:#052527;border-color:#92eee0;min-width:64px;font-weight:700}
+#dockReplay [data-play]:hover {background:#b9fff5}
+#dockReplay [data-rate] {font:12px ui-monospace,monospace;color:var(--dc-active);min-width:46px}
+.dock-actions .dock-clock {display:grid;gap:0;text-align:center;font:12px/1.5 ui-monospace,Consolas,monospace}
+.dock-clock span {font-size:11px;color:var(--dc-faint)}
+#dockReplay .dock-load {position:absolute;inset:86px 0 0;display:grid;place-items:center;color:#9bbbd7;text-align:center;background:#08111e;}
+@media(max-width:1000px) {
+    .dock-body {grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto}
+    #dockReplay aside {flex-direction:row;max-height:105px;gap:16px;padding:8px 12px;align-items:start}
+    #dockReplay aside > * {flex:none}
+    .dock-state {display:grid}
+    #dockReplay aside p {max-width:155px;font-size:11px}
+    #dockReplay .dock-readings {display:flex}
+    #dockReplay .dock-readings>div {border:0;padding:0;display:block;}
+    .dock-readings strong {font-size:15px;display:block;}
+    .dock-readings svg {height:16px;display:block}
+    #dockReplay dl {min-width:230px;padding:0}
+    .dock-badge {bottom:30px;right:8px;font-size:10px}
+    #dockReplay .dock-note {display:none}
+    #dockReplay .dock-head {gap:6px;padding:7px;flex-wrap:wrap}
+    #dockReplay :is(button,select) {padding:5px 7px;font-size:11px}
+    .dock-footer {padding:4px 9px 7px}
+    .dock-actions {gap:4px}
+    .dock-actions .dock-clock {text-align:left;font-size:11px}
+}
+@media(max-width:670px) {
+    #dockReplay .dock-modes {order:3;width:100%}
+    .dock-cap {padding:6px;display:block;font-size:11px}
+    .dock-cap div {margin-top:4px}
+    .dock-cap b {font-size:10px}
+    .dock-key {top:60px;font-size:9px;left:6px}
+    #dockReplay .dock-data {padding:20px 6px 7px}
+    #dockReplay .dock-data output {font-size:10px}
+    .dock-badge {right:auto;left:6px;bottom:25px;font-size:9px}
+    #dockReplay aside {max-height:78px}
+    #dockReplay .dock-actions [data-rate]{min-width:0;font-size:10px}
+    #dockReplay .dock-clock {font-size:10px}
+    #dockReplay .dock-marks button {font-size:10px;min-width:max-content}
+    #dockReplay .dock-head, #dockReplay .dock-footer, #dockReplay .dock-body {min-width:0}
+    #dockReplay .dock-actions>div:first-child {width:100%;justify-content:center}
+    #dockReplay .dock-modes button {font-size:10px;padding-inline:4px}
+    #dockReplay [data-exit] {font-size:11px}
+    .dock-clock span{display:none}
+    .dock-actions>div:last-child {gap:3px}
+    #dockReplay .dock-actions button {padding:5px;min-height:30px}
+}
+@media(max-height:550px) {
+    #dockReplay {overflow-y:auto;grid-template-rows:auto minmax(370px,1fr) auto}
+    .dock-title svg {display:none}
+}

@@ -34,7 +34,7 @@ export async function loadObjMtl(entry, manager, warnings, basePath = 'obj/') {
 
 // Broad illumination from the planet or sunshield gives polished surfaces
 // something to reflect while leaving the orbit scene's background visible.
-function telescopeReflection(earthOrbit) {
+export function telescopeReflection(earthOrbit) {
     const width = 128, height = 64;
     const pixels = new Float32Array(width * height * 4);
     for (let y = 0; y < height; y++) {
