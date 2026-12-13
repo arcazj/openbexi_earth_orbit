@@ -22,6 +22,13 @@ for (const [file, maxBytes] of Object.entries(policy.files || {})) {
   }
   const actual = fs.statSync(file).size;
   if (actual > maxBytes) failures.push(`${file}: ${actual} bytes exceeds ${maxBytes}`);
+  const perRecord = policy.maxAverageRecordBytes?.[file];
+  if (perRecord) {
+    const records = JSON.parse(fs.readFileSync(file, 'utf8'));
+    if (!Array.isArray(records) || !records.length || actual > perRecord * records.length) {
+      failures.push(`${file}: expected a nonempty catalog averaging at most ${perRecord} bytes per record`);
+    }
+  }
 }
 
 for (const [name, group] of Object.entries(policy.groups || {})) {

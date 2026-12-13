@@ -1,23 +1,23 @@
 {
-  "fetched_at": "2026-12-01T21:07:39.634022Z",
-  "last_success_at": "2026-12-01T21:07:39.634022Z",
-  "last_attempt_at": "2026-12-01T21:07:39.634022Z",
+  "fetched_at": "2026-12-13T20:09:17.219471Z",
+  "last_success_at": "2026-12-13T20:09:17.219471Z",
+  "last_attempt_at": "2026-12-13T20:09:17.219471Z",
   "last_status": "ok",
   "source_url": "https://celestrak.org/pub/satcat.csv",
-  "catalog_revision": "sha256:1494b40da6a82e11254cf65a94182e7d879a8b5aa7a7ab9a677e667302374858",
-  "dataset_hash": "sha256:1494b40da6a82e11254cf65a94182e7d879a8b5aa7a7ab9a677e667302374858",
+  "catalog_revision": "sha256:68c10169f0137295e0671b3962357c867f3de0b8ce0893e7950b4c231c584e81",
+  "dataset_hash": "sha256:68c10169f0137295e0671b3962357c867f3de0b8ce0893e7950b4c231c584e81",
   "counts": {
-    "bytes": 6812699,
-    "records": 71478
+    "bytes": 6827859,
+    "records": 71648
   },
   "urls": {
     "https://celestrak.org/pub/satcat.csv": {
-      "etag": "\"8cf0d0e6fe80dd1:0\"",
-      "last_modified": "Mon, 30 Nov 2026 19:13:37 GMT",
+      "etag": "\"5b5c7c8a88add1:0\"",
+      "last_modified": "Sun, 13 Dec 2026 02:22:21 GMT",
       "status": 200,
-      "last_attempt_at": "2026-12-01T21:07:39.634022Z"
+      "last_attempt_at": "2026-12-13T20:09:17.219471Z"
     }
   },
-  "last_reconciled_at": "2026-12-01T21:07:39.634022Z",
-  "last_reconciled_catalog_revision": "sha256:1494b40da6a82e11254cf65a94182e7d879a8b5aa7a7ab9a677e667302374858"
+  "last_reconciled_at": "2026-12-13T20:09:17.219471Z",
+  "last_reconciled_catalog_revision": "sha256:68c10169f0137295e0671b3962357c867f3de0b8ce0893e7950b4c231c584e81"
 }

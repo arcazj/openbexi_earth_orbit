@@ -4,10 +4,10 @@
   "dataset_format": "CCSDS_OMM_JSON",
   "source_format": "CCSDS_OMM_JSON",
   "provider": "CelesTrak",
-  "fetched_at": "2026-12-01T21:07:39.634022Z",
-  "retrieval_timestamp": "2026-12-01T21:07:39.634022Z",
-  "last_success_at": "2026-12-01T21:07:39.634022Z",
-  "last_attempt_at": "2026-12-01T21:07:39.634022Z",
+  "fetched_at": "2026-12-13T20:09:17.219471Z",
+  "retrieval_timestamp": "2026-12-13T20:09:17.219471Z",
+  "last_success_at": "2026-12-13T20:09:17.219471Z",
+  "last_attempt_at": "2026-12-13T20:09:17.219471Z",
   "last_status": "ok",
   "last_error": null,
   "source_status": "COMPLETE",
@@ -44,59 +44,59 @@
   },
   "provider_completeness_claim": false,
   "celestrak_min_refresh_hours": 2.0,
-  "catalog_revision": "sha256:67cf9d7d33f39087a1cee558b821bc10578719875132cb7609274f0b933f58e1",
-  "dataset_hash": "sha256:67cf9d7d33f39087a1cee558b821bc10578719875132cb7609274f0b933f58e1",
-  "newest_orbital_epoch": "2026-12-02T21:26:49.371Z",
-  "newest_launch_date": "2026-11-29",
+  "catalog_revision": "sha256:6f04c4449a6b6dab80f0d562a9c1d89ea31a8e2a6b4f4b6faa1525f1d24c728b",
+  "dataset_hash": "sha256:6f04c4449a6b6dab80f0d562a9c1d89ea31a8e2a6b4f4b6faa1525f1d24c728b",
+  "newest_orbital_epoch": "2026-12-15T04:50:08.303Z",
+  "newest_launch_date": "2026-12-11",
   "counts": {
-    "existing": 19599,
-    "fetched": 19608,
-    "added": 78,
-    "updated": 19471,
-    "retained": 59,
-    "pruned": 69,
+    "existing": 19617,
+    "fetched": 19645,
+    "added": 68,
+    "updated": 19457,
+    "retained": 120,
+    "pruned": 40,
     "duplicates": 0,
     "quarantined": 0,
-    "total": 19608,
-    "omm": 19608,
+    "total": 19645,
+    "omm": 19645,
     "tle": 0,
-    "six_digit_ids": 1120,
+    "six_digit_ids": 1193,
     "nine_digit_ids": 0,
     "tag_enriched": 0,
-    "tag_source_matches": 15993,
-    "tagged": 16002,
-    "tag_unmatched": 3606,
+    "tag_source_matches": 15963,
+    "tagged": 15972,
+    "tag_unmatched": 3673,
     "orbit_reclassified": 0
   },
   "tag_enrichment": {
     "source": "json/tle/TLE.json",
-    "source_catalog_revision": "sha256:a23a6898b62109efb4d7325823eafc3c007b273b1ee46cd11a2092601e0d1e3c",
-    "tag_map_revision": "sha256:6b7348cee81312f9b8203eb59a972903d5de7f2393200b109dad5f544ee02d4a",
-    "available_tags": 16215,
-    "matched_records": 15993,
-    "tagged_records": 16002,
-    "unmatched_records": 3606
+    "source_catalog_revision": "sha256:df926e407f2c9419feb2ceb06121306df2aaca839e2d27c3902877083acb2cd7",
+    "tag_map_revision": "sha256:5af1fd26d997532ca7ec62e24f1282b43bdd2876b4b0b835930339b624cfd9a2",
+    "available_tags": 16229,
+    "matched_records": 15963,
+    "tagged_records": 15972,
+    "unmatched_records": 3673
   },
   "quarantine": [],
   "quarantine_truncated": 0,
   "urls": {
     "https://celestrak.org/NORAD/elements/gp.php?GROUP=active&FORMAT=json": {
       "status": 200,
-      "last_attempt_at": "2026-12-01T21:07:39.634022Z"
+      "last_attempt_at": "2026-12-13T20:09:17.219471Z"
     },
     "https://celestrak.org/NORAD/elements/gp.php?GROUP=fengyun-1c-debris&FORMAT=json": {
       "status": 200,
-      "last_attempt_at": "2026-12-01T21:07:39.634022Z"
+      "last_attempt_at": "2026-12-13T20:09:17.219471Z"
     },
     "https://celestrak.org/NORAD/elements/gp.php?GROUP=iridium-33-debris&FORMAT=json": {
       "status": 200,
-      "last_attempt_at": "2026-12-01T21:07:39.634022Z"
+      "last_attempt_at": "2026-12-13T20:09:17.219471Z"
     },
     "https://celestrak.org/NORAD/elements/gp.php?GROUP=cosmos-2251-debris&FORMAT=json": {
       "status": 200,
-      "last_attempt_at": "2026-12-01T21:07:39.634022Z"
+      "last_attempt_at": "2026-12-13T20:09:17.219471Z"
     }
   },
-  "last_reconciled_at": "2026-12-01T21:07:39.634022Z",
-  "last_reconciled_catalog_revision": "sha256:67cf9d7d33f39087a1cee558b821bc10578719875132cb7609274f0b933f58e1"
+  "last_reconciled_at": "2026-12-13T20:09:17.219471Z",
+  "last_reconciled_catalog_revision": "sha256:6f04c4449a6b6dab80f0d562a9c1d89ea31a8e2a6b4f4b6faa1525f1d24c728b"
 }
