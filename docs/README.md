@@ -9,6 +9,8 @@ The user guide covers catalog search, spacecraft controls and model comparisons.
 - [Security](SECURITY.md)
 - [OpenBEXI Earth Orbit Swagger API](SWAGGER.md)
 - [Catalog and model OpenAPI contract](catalog-api.openapi.json)
+- [ASTRA 3B antenna geometry](spacecraft/ASTRA_3B.md) and [MEV-1 optical and docking assemblies](spacecraft/MEV_1.md)
+- [Model comparisons](spacecraft/MODEL_VALIDATION.md), [rebuild instructions](spacecraft/MODELING_METHODOLOGY.md) and [orbital data checks](spacecraft/ORBITAL_DATA_UPDATE.md)
 - [Testing and evidence](TESTING.md)
 - [Third-party notices](THIRD_PARTY_NOTICES.md)
 - [ADR 0001: v2.0 Quality Gates and Local-First Server](adr/0001-v2-quality-gates-and-local-first-server.md)

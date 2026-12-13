@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ASTRA 3B and MEV-1 · Exterior review</title>
+<style>
+:root{color-scheme:dark;--muted:#9caec2;--rule:#29384a;--cyan:#88e0d4;--cut:43%;font:16px/1.5 system-ui,sans-serif;background:#060b13;color:#edf4fa}
+*{box-sizing:border-box}
+body{max-width:1390px;padding:26px 4vw;margin:auto}
+header,footer,.row,nav{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header,footer{font-size:.85rem;color:var(--muted)}
+header{border-bottom:1px solid var(--rule);padding-bottom:17px}
+b,small{font:600 .79rem/1.5 ui-monospace,monospace;letter-spacing:.09em;text-transform:uppercase;color:var(--cyan)}
+h1,h2,p{margin:0}
+h1{font-size:clamp(2rem,4vw,3.8rem);line-height:1.12;letter-spacing:-.04em;margin:12px 0}
+h2{font-size:1.2rem;line-height:1.35}
+p{color:var(--muted)}
+a{color:var(--cyan);text-underline-offset:4px}
+button,select{color:inherit;background:#101c2b;font:inherit;font-size:.9rem;border:1px solid #34475e;border-radius:8px;padding:10px 16px;cursor:pointer}
+button:hover,select:hover{border-color:var(--cyan)}
+button[aria-pressed=true]{background:var(--cyan);color:#06182a;border-color:var(--cyan);font-weight:650}
+:focus-visible{outline:3px solid #ffcd72;outline-offset:4px}
+main{display:grid;grid-template-columns:minmax(0,3fr) minmax(248px,1fr);gap:clamp(16px,3vw,44px);margin:24px 0}
+article{align-self:center}
+article p{font-size:.97rem;margin-top:10px}
+article a{display:inline-block;margin-top:12px}
+#frame{position:relative;aspect-ratio:8/5;overflow:hidden;background:#080f1d;border:1px solid var(--rule);border-radius:12px;isolation:isolate}
+img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+#old{clip-path:inset(0 calc(100% - var(--cut)) 0 0)}
+#handle{position:absolute;inset:0 auto 0 var(--cut);border-left:2px solid white;filter:drop-shadow(0 1px 3px #041124);pointer-events:none}
+#handle::after{content:"‹  ›";position:absolute;top:50%;background:white;color:#102033;transform:translate(-51%,-50%);text-align:center;font-weight:700;line-height:34px;width:34px;border-radius:50%}
+#frame small{position:absolute;top:12px;left:12px;padding:4px 9px;background:#030914d9;color:white;border-radius:5px}
+#frame small+small{left:auto;right:12px;color:var(--cyan)}
+input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:ew-resize;margin:0;touch-action:pan-y}
+#frame:focus-within{outline:3px solid var(--cyan)}
+.controls{padding:0 0 13px}
+.controls select{flex:auto;max-width:100%;min-width:0}
+.controls button{min-width:44px;padding:10px}
+#help{font-size:.85rem;margin-top:9px}
+dl{display:grid;grid-template-columns:1fr auto;gap:0;margin:26px 0 11px;font-size:.89rem}
+dt,dd{border-top:1px solid var(--rule);margin:0;padding:11px 0}
+dd{font-variant-numeric:tabular-nums}
+dt{color:var(--muted)}
+footer{padding:18px 0;border-top:1px solid var(--rule)}
+.title{padding:22px 0 0}
+@media(max-width:840px){body{padding:16px}main{grid-template-columns:1fr}.controls{flex-wrap:nowrap}.controls select{width:120px}nav{gap:7px}article{padding:0 3px}}
+@media(max-width:530px){.controls{display:grid;grid-template-columns:44px 1fr 44px;gap:8px}.controls select{width:100%;padding-inline:7px}#flip{grid-column:1/-1}}
+</style>
+</head>
+<body>
+<header><b>OpenBEXI / Earth Orbit</b><span>Spacecraft review · 13 December 2026</span></header>
+<div class="row title"><div><small id="identity"></small><h1 id="name"></h1></div>
+<nav aria-label="Spacecraft"><button id="astra">ASTRA 3B</button><button id="mev">MEV-1</button></nav></div>
+<main>
+<section aria-label="Comparison">
+<div class="row controls"><button id="prev" aria-label="Previous view">←</button><select id="view" aria-label="View"></select><button id="next" aria-label="Next view">→</button><button id="flip" aria-label="Toggle a full view of each version">Show after</button></div>
+<div id="frame">
+<img id="new" alt=""><img id="old" alt=""><small id="before">Before</small><small id="after">After</small><div id="handle"></div>
+<input aria-label="Amount of original model visible" type="range" min="0" max="100" value="43" aria-describedby="help">
+</div>
+<p id="help">Drag the divider or use the arrow keys to compare the same camera and lighting.</p>
+</section>
+<article>
+<h2 id="title"></h2><p id="description"></p>
+<dl><dt>Deployed span</dt><dd id="span"></dd><dt>Triangles</dt><dd id="faces"></dd><dt>Mesh draws</dt><dd id="draws"></dd></dl>
+<p id="limit"></p><a id="source">View original reference ↗</a>
+</article>
+</main>
+<footer><span id="count" aria-live="polite"></span><nav><a id="glb" download>GLB</a><a id="obj" download>OBJ, materials and 4K source</a></nav></footer>
+<script>
+const $=id=>document.getElementById(id);
+const slider=document.querySelector('input');
+const shared=[
+ ['reference','Reference angle'],['deployed','Full deployed span'],['oblique','Front three-quarter'],['reverse','Rear three-quarter'],
+ ['front','Front · +Z'],['rear','Rear · −Z'],['left','Left · −X'],['right','Right · +X'],['top','Top · +Y'],['bottom','Bottom · −Y'],
+ ['deck','Deck'],['aft','Aft adapter'],['antenna','Antenna detail'],['array','Solar cell strings'],['body','Bus and yoke'],
+ ['blankets','Insulation'],['propulsion','Propulsion']
+];
+const subjects={
+ astra:{name:'ASTRA 3B',key:'astra-3b',id:36581,bus:'Eurostar 3000M',span:'39.8 m',faces:'11,508 → 17,364',draws:'188 → 130',
+ title:'Four staggered reflectors',text:'Follow each rim to its hinge and offset feed. The smaller white aperture now sits near the negative Y edge of the Earth-facing deck.',
+ limit:'The launch kit confirms the span. Dish angles and hinge positions are estimates from artwork.',
+ url:'https://space.skyrocket.de/doc_sdat/astra-3b.htm',views:[...shared,['launch','Launch illustration angle']]},
+ mev:{name:'MEV-1',key:'mev',id:44625,bus:'GEOStar-3',span:'25 m est.',faces:'10,268 → 14,156',draws:'226 → 155',
+ title:'A closer look at the docking face',text:'Two optical benches flank the capture ring. The three contact pads meet the client adapter at a common plane. Switch to the aft view to see the long booms.',
+ limit:'Camera counts are documented. Window assignments, mast function and docking pose are illustrative. MEV-2 uses the same exterior.',
+ url:'https://www.collectspace.com/review/northropgrumman_mev1_intelsat901c-lg.jpg',
+ views:[...shared,['probe','Probe and optics'],...[[26824,'Intelsat 901'],[35756,'Optus D3'],[28358,'Intelsat 10-02 · MEV-2']].flatMap(([id,n])=>[['pair-'+id,n+' pair'],['joint-'+id,n+' interface']])]}
+};
+let item;
+function cut(){
+ const pct=Number(slider.value);
+ $('frame').style.setProperty('--cut',pct+'%');
+ $('flip').textContent=pct===0?'Show before':'Show after';
+ $('handle').hidden=pct===0||pct===100;
+ $('before').hidden=pct<20;
+ $('after').hidden=pct>80;
+}
+function show(){
+ const i=$('view').selectedIndex,[code,label]=item.views[i];
+ for (const [el,dir] of [['old','before'],['new','after']]){
+  $(el).src='views/'+dir+'/'+item.key+'-'+code+'.jpg';
+  $(el).alt=item.name+' '+label+' '+dir;
+ }
+ $('count').textContent='View '+(i+1)+' of '+item.views.length+' · '+label;
+ $('source').href=code==='launch'?'https://sky-brokers.com/wp-content/uploads/2020/12/Arianespace-Launchkit-SES-Astra-3B.pdf#page=6':item.url;
+}
+function select(key){
+ item=subjects[key];
+ for(const id of ['name','title','faces','draws','span','limit']) $(id).textContent=item[id];
+ $('description').textContent=item.text;
+ $('identity').textContent='NORAD '+item.id+' / '+item.bus;
+ $('glb').href='../../obj/geo/'+item.key+'.glb';
+ $('obj').href='../../obj/exports/'+item.name.toLowerCase().replace(' ','-')+'.zip';
+ for(const id of Object.keys(subjects)) $(id).setAttribute('aria-pressed',String(key===id));
+ $('view').replaceChildren(...item.views.map(([value,label])=>new Option(label,value)));
+ show();
+}
+for(const key of Object.keys(subjects)) $(key).onclick=()=>select(key);
+for(const [id,n] of [['prev',-1],['next',1]]) $(id).onclick=()=>{
+ $('view').selectedIndex=($('view').selectedIndex+n+item.views.length)%item.views.length;
+ show();
+};
+$('view').onchange=show;
+slider.oninput=cut;
+$('flip').onclick=()=>{slider.value=Number(slider.value)===0?100:0;cut()};
+select('astra');
+cut();
+</script>
+</body>
+</html>

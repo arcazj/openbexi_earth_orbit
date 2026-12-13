@@ -36,6 +36,8 @@ The Andromeda view shows the offline M31 explorer. In the Maia view, the Gaia si
 
 ## Documentation
 
+- [ASTRA 3B and MEV-1 before and after](https://github.com/arcazj/openbexi_earth_orbit/blob/master/docs/spacecraft/MODEL_VALIDATION.md) compares the deployed spacecraft, antenna placement and historical docking views. Download [ASTRA 3B](obj/exports/astra-3b.zip) or [MEV-1](obj/exports/mev-1.zip) with OBJ, materials and solar textures.
+- [December 2026 catalog refresh](https://github.com/arcazj/openbexi_earth_orbit/blob/master/docs/spacecraft/ORBITAL_DATA_UPDATE.md) covers GP/OMM, compatibility TLEs, SATCAT and propagation limits.
 - [User guide](docs/USER_GUIDE.md) for catalog search, camera controls, spacecraft comparisons and screenshots.
 - [API reference](docs/SWAGGER.md) for local endpoints and [project documentation](docs/README.md) for setup, data sources and testing.
 
