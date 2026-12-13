@@ -16,9 +16,14 @@ def solar_wings(g, width, extent, chord, rows, count=2, concentrators=False, whi
     yoke = min(reach*.19, width*.63) + drive_extension
     pitch = (reach-yoke) / len(rows)
     thickness = min(pitch, chord)*.024
+    detailed = cell_material in ("ASTRA cell strings", "MEV cell strings")
     for side in (1, -1)[:count]:
         root, shoulder = side*width/2, side*(width/2+yoke)
         g.rod("Array drive", (root-side*.08,0,0), (root+side*.14,0,0), width*.13)
+        if detailed:
+            g.rod("Yoke cross member", (shoulder,-.45*chord,0), (shoulder,.45*chord,0), .058)
+            g.rod("Drive coupling", (root+side*.095,0,0), (root+side*.16,0,0), .42, "Panel edge tape")
+            g.rod("Wing power loom", (root,.06*chord,-.052), (shoulder,.38*chord,-.052), .033, "Graphite")
         for sign in (-1, 1):
             fork = (root+side*drive_extension,sign*.06*chord,0)
             if drive_extension:
@@ -28,9 +33,17 @@ def solar_wings(g, width, extent, chord, rows, count=2, concentrators=False, whi
             x = shoulder + side*(station+.5)*pitch
             for row in range(abreast):
                 y = (row-(abreast-1)/2 + (row_offsets[station] if row_offsets else 0))*chord
-                g.part("Solar panel frame", "box", "Graphite", (pitch*.99,chord*.99,thickness), (x,y,0))
-                g.part("Solar cell panel", "panel", cell_material,
-                       (pitch*.962,chord*.95,thickness*.25), (x,y,thickness*.50))
+                g.part("Solar panel frame", "box", "Panel edge tape" if detailed else "Graphite",
+                       (pitch*.99,chord*.99,thickness), (x,y,0))
+                if detailed:
+                    g.part("Glazing bed", "box", "Graphite", (pitch*.974,chord*.972,.004), (x,y,thickness*.5+.001))
+                    g.part("Backplane conduit", "box", "Copper navigation patch",
+                           (pitch*.99,.027,.02), (x,y-chord*.34,-thickness*.69))
+                    g.part("Solar cell panel", "foil-box", cell_material,
+                           (pitch*.962,chord*.95,.0025), (x,y,thickness*.50+.00375))
+                else:
+                    g.part("Solar cell panel", "panel", cell_material,
+                           (pitch*.962,chord*.95,thickness*.25), (x,y,thickness*.50))
                 g.part("Rear array substrate", "box", "Array backsheet", (pitch*.96,chord*.95,thickness*.15),
                        (x,y,-thickness*.53))
                 for rail in (-.33,.33):

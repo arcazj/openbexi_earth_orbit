@@ -272,11 +272,10 @@ def reflector_composite():
     return rgb_png(size,pixels)
 
 
-@lru_cache(maxsize=2)
-def blanket_maps(wavefront=False):
+@lru_cache(maxsize=4)
+def blanket_maps(wavefront=False, size=256):
     # Finite buckled ridges give the insulation a different response to light
     # as the spacecraft turns. Heights and slopes use the same panel UV space.
-    size = 256
     step = 1 / size
     heights = [0.] * (size * size)
     rng = random.Random(36581)
@@ -306,3 +305,68 @@ def blanket_maps(wavefront=False):
             rough = round(161 + 68 * min(1, math.hypot(dx, dy)))
             roughness.extend((rough, rough, rough) if wavefront else (255, rough, 255))
     return rgb_png(size, normals), rgb_png(size, roughness)
+
+
+@lru_cache(maxsize=4)
+def geo_laminate(indigo=False, size=2048):
+    """Build at 4096 for source plates or 2048 for the embedded flight panels."""
+    # Use the same string boundaries and cell colours at both resolutions.
+    # Reuse scan lines inside each row to keep the generator dependency-free.
+    scale = size // 2048
+    if size not in (2048, 4096):
+        raise ValueError("Unsupported solar laminate resolution")
+    rows, cols = (24, 32) if indigo else (36, 48)
+    rng = random.Random(44625 if indigo else 36581)
+    base = (42, 55, 109) if indigo else (30, 73, 123)
+    out = bytearray()
+    gap, ribbon, bus = bytes((16,24,40)), bytes((124,147,174)), bytes((192,158,99))
+    for j in range(rows):
+        # Chamfered corners, connectors and two collecting fingers per cell.
+        lines = [bytearray() for _ in range(5)]
+        for i in range(cols):
+            w = ((i+1)*2048//cols - i*2048//cols)*scale
+            variation = rng.randrange(-8,9) + 3*(i//4 % 2)
+            tone = bytes(c+variation for c in base)
+            row = bytearray(tone*w)
+            row[:3*scale] = (bus if i%8==0 else gap)*scale
+            for x in (w//3, 2*w//3):
+                row[3*x:3*(x+scale)] = bytes(c+21 for c in tone)*scale
+            lines[0].extend(gap*w)
+            lines[1].extend(gap*w)
+            for x in (w//3, 2*w//3):
+                start = len(lines[1])-3*(w-x)
+                lines[1][start:start+6*scale] = ribbon*(2*scale)
+            for k in range(2):
+                n = (4-2*k)*scale
+                lines[2+k].extend(gap*n+row[n*3:-n*3]+gap*n)
+            lines[4].extend(row)
+        h = ((j+1)*2048//rows-j*2048//rows)*scale
+        for k, count in ((0,scale if j%6==0 else 0),(1,2*scale),(2,2*scale),(3,2*scale),
+                         (4,h-(11 if j%6==0 else 10)*scale),(3,2*scale),(2,2*scale)):
+            out.extend(lines[k]*count)
+    assert len(out) == 3*size*size
+    return rgb_png(size,out)
+
+
+@lru_cache(maxsize=2)
+def stitched_foil(dark=False):
+    """Original blanket seam tape, corner patches and fasteners. Tint in PBR."""
+    size = 512
+    pixels = bytearray()
+    for y in range(size):
+        v = min(y, size-1-y)
+        for x in range(size):
+            u = min(x, size-1-x)
+            edge = min(u,v)
+            value = 246 if edge>11 else (191 if edge in (2,10) else 218)
+            if u+v < 38:
+                value = 207
+            if edge in (6,7) and (x+y)%9<5:
+                value = 149
+            radius = (u-16)**2 + (v-16)**2
+            if radius<=28:
+                value = 131 if radius>14 else 251
+            if dark:
+                value = 255 if edge < 9 else int(value*.84)
+            pixels.extend((value,value,value))
+    return rgb_png(size,pixels)

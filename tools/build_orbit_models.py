@@ -14,6 +14,7 @@ from functools import lru_cache
 from pathlib import Path
 
 if __package__:
+    from .spacecraft_textures import geo_laminate, stitched_foil
     from . import argos, argos_geometry, beidou, communications_exteriors, galileo, gravitas, kuiper as amazon_leo, ses_exteriors, ses_models, telesat_leo, tiangong
     from .spacecraft_textures import gravitas_laminate, spacebus_cells, sstl_backplane, sstl_cells, station_insulation, station_solar_blanket
     from .geo_geometry import ats6, communications_spacecraft, ekran, gorizont, tdrs, weather_spacecraft
@@ -22,6 +23,7 @@ if __package__:
     from .intelsat_40e import spectrometer_enclosure
     from .spacecraft_textures import blanket_maps, blue_solar_cells, four_string_laminate, horizons_solar_cells, observatory_foil, pod_solar_cells, radiator_mosaic, reflector_composite
 else:
+    from spacecraft_textures import geo_laminate, stitched_foil
     import beidou
     import communications_exteriors
     import argos
@@ -63,6 +65,15 @@ WAVEFRONT_EXPORTS = {
 TAU = 2 * math.pi
 # Linear RGB, metallic and roughness factors for original schematic surfaces.
 SURFACES = {
+    "ASTRA cell strings": ([1,1,1], .18, .40),
+    "MEV cell strings": ([1,1,1], .14, .44),
+    "Amber MLI": ([.93,.53,.092], .51, .62),
+    "Graphite MLI": ([.060,.067,.083], .46, .55),
+    "Aluminized MLI": ([.63,.68,.75], .63, .58),
+    "Optical coating": ([.018,.091,.139], .55, .12),
+    "Ceramic coating": ([.82,.84,.87], .07, .45),
+    "Reflector edge": ([.48,.53,.56], .57, .36),
+    "Panel edge tape": ([.72,.35,.052], .59, .42),
     "Observatory silver blanket": ([.86,.88,.90], .89, .38),
     "Sunshield silicon coating": ([.70,.48,.58], .75, .44),
     "Polished instrument alloy": ([.80,.82,.84], .84, .21),
@@ -141,6 +152,13 @@ def cross(a, b):
     return (a[1]*b[2]-a[2]*b[1], a[2]*b[0]-a[0]*b[2], a[0]*b[1]-a[1]*b[0])
 
 
+def rotate(vector, quat):
+    axis = quat[:3]
+    v = cross(axis, vector)
+    w = cross(axis, v)
+    return [component + 2*(quat[3]*a+b) for component, a, b in zip(vector, v, w)]
+
+
 def aim_z(direction):
     """Quaternion orienting the local +Z axis along direction."""
     x, y, z = unit(direction)
@@ -183,6 +201,16 @@ class Surface:
             self.uvs.extend(uvs)
         for i in range(1, len(points)-1):
             self.indices.extend((start, start+i, start+i+1))
+
+    def append_hardware(self, other, scale, translation, rotation):
+        """Bake like fittings together in metres, with inverse-transpose normals."""
+        assert not other.uvs and len(self.points)+len(other.points) <= 65535
+        offset = len(self.points)
+        self.indices.extend(offset+i for i in other.indices)
+        for point, normal in zip(other.points, other.normals):
+            pos = rotate([a*b for a,b in zip(point,scale)],rotation)
+            self.points.append(tuple(a+b for a,b in zip(pos, translation)))
+            self.normals.append(unit(rotate([a/b for a,b in zip(normal,scale)],rotation)))
 
     def planar_tangents(self):
         # The blanket faces have flat normals, independent vertices and affine
@@ -457,6 +485,7 @@ class Glb:
         self.binary = bytearray()
         self.g = {key: [] for key in ("nodes","meshes","materials","bufferViews","accessors")}
         self.geometries, self.meshes, self.materials = {}, {}, {}
+        self.hardware = {}
 
     def buffer_view(self, data, target=None):
         self.binary.extend(b"\0" * (-len(self.binary) % 4))
@@ -504,6 +533,15 @@ class Glb:
                 pbr["baseColorTexture"] = self.texture(image)
             self.materials[name] = len(self.g["materials"])
             material = {"name":name,"pbrMetallicRoughness":pbr}
+            if name in ("ASTRA cell strings", "MEV cell strings"):
+                pbr["baseColorTexture"] = self.texture(geo_laminate(name=="MEV cell strings"), panel=True)
+            if name in ("Amber MLI", "Graphite MLI", "Aluminized MLI"):
+                pbr["baseColorTexture"] = self.texture(stitched_foil(name=="Graphite MLI"), panel=True)
+                # Both finishes on the MEV use the same tangent field and roughness.
+                if not hasattr(self, "foil_maps"):
+                    self.foil_maps = [self.texture(img, panel=True) for img in blanket_maps(size=512)]
+                material["normalTexture"] = {**self.foil_maps[0], "scale":.72}
+                pbr["metallicRoughnessTexture"] = self.foil_maps[1]
             if name in ("Blue photovoltaic cells", "Indigo photovoltaic cells", "C-class silicon cells",
                         "BeiDou CAST solar cells", "BeiDou SECM solar cells"):
                 pbr["baseColorTexture"] = self.texture(blue_solar_cells(indigo=name in
@@ -538,9 +576,16 @@ class Glb:
         return self.materials[name]
 
     def part(self, name, kind, material, scale, xyz=(0,0,0), rotation=None, sides=24):
+        # Keep functional parts and inspection targets as individually named
+        # nodes. Batch only static untextured fittings of the same kind.
+        if name in self.hardware:
+            group = self.hardware[name].setdefault(material, Surface())
+            group.append_hardware(primitive(kind,sides), scale, xyz, rotation or (0,0,0,1))
+            return
         key = (kind,sides)
         if key not in self.geometries:
-            s = reflector_faces(sides) if kind == "reflectors" else primitive(kind,sides)
+            s = kind if isinstance(kind, Surface) else (
+                reflector_faces(sides) if kind == "reflectors" else primitive(kind,sides))
             attrs = {"POSITION":self.accessor(s.points,3,bounds=True),"NORMAL":self.accessor(s.normals,3)}
             if s.uvs:
                 attrs["TEXCOORD_0"] = self.accessor(s.uvs,2)
@@ -571,6 +616,10 @@ class Glb:
             "extras":{"inspectionView":key,"label":label,"target":target,"radius":radius}})
 
     def bytes(self):
+        groups, self.hardware = self.hardware, {}
+        for name, materials in groups.items():
+            for material, surface in materials.items():
+                self.part(name, surface, material, (1,1,1))
         view = (.35,-.62,1.12)
         appearance = self.profile.get("appearance", {})
         if self.profile["design"].startswith("geo-"):
@@ -987,6 +1036,14 @@ def model(profile):
     elif profile.get("appearance", {}).get("deployedExterior"):
         communications_exteriors.spacecraft(g, profile["appearance"], length, width, span)
     elif design == "geo-fleet":
+        if profile["appearance"].get("body") in ("astra-3b","mev"):
+            g.hardware = {key:{} for key in (
+                "Hinge pin", "Reflector back rib", "Blanket retaining clip", "Silver panel edge clip",
+                "Solar panel hinge", "Flap hinge", "Panel hold-down insert", "Panel centre insert",
+                "Array hinge barrel", "Backplane conduit", "Rear stiffener", "Rear array substrate",
+                "Solar panel frame", "Glazing bed", "Blanket edge rail", "Collar fastener",
+                "Docking leg brace", "Radiator tile seam", "Yoke anchor", "Frame fastener",
+                "Harness", "Sheath clamp", "Radiator edge", "Aperture brace")}
         fleet_spacecraft(g, profile["appearance"], length, width, span)
     elif design == "geo-telecom":
         communications_spacecraft(g, profile["appearance"], length, width, span)
