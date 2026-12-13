@@ -8,49 +8,63 @@ else:
 
 
 def docking_deck(g, deck):
-    silver, dark = "Structural alloy", "Black multilayer insulation"
+    silver, dark = "Structural alloy", "Graphite MLI"
     g.part("Docking face blanket", "blanketed chassis", dark, (2.34, 2.34, .12), (0, 0, deck-.025))
-    g.part("Capture mechanism recess", "cylinder", "Graphite", (1.31, 1.31, .05), (0, 0, deck+.022), sides=56)
-    g.part("Capture mechanism collar", "annulus", silver, (1.03, 1.03, .15), (0, 0, deck+.10), sides=48)
-    for k in range(12):
-        angle = k*math.tau/12
+    g.part("Capture mechanism recess", "thin annulus", "Graphite", (1.48, 1.48, .05), (0, 0, deck+.022), sides=56)
+    g.part("Capture mechanism collar", "thin annulus", silver, (1.44, 1.44, .15), (0, 0, deck+.10), sides=64)
+    g.part("Docking ring face", "thin annulus", "Ceramic coating", (1.42,1.42,.019), (0,0,deck+.178), sides=64)
+    for k in range(18):
+        angle = k*math.tau/18
         g.part("Collar fastener", "cylinder", "Graphite", (.034,.034,.018),
-               (.45*math.cos(angle),.45*math.sin(angle),deck+.18), sides=6)
+               (.682*math.cos(angle),.682*math.sin(angle),deck+.19), sides=6)
     g.part("Probe actuator bellows", "frustum", "Thermal blanket", (.52, .52, .32), (0, 0, deck+.24))
     for i in range(6):
         g.part("Actuator rib", "annulus", silver, (.46-i*.023, .46-i*.023, .020), (0, 0, deck+.12+i*.045))
     g.part("Capture probe shaft", "cylinder", silver, (.128, .128, .59), (0, 0, deck+.64))
     g.part("Capture probe head", "nose", "Gold thermal foil", (.20, .20, .19), (0, 0, deck+.99), sides=32)
+    g.part("Capture probe ferrule","thin annulus","Graphite",(.21,.21,.048),(0,0,deck+.909))
 
     # A tripod bears on the client's launch ring. Only the probe enters the
     # nozzle. The empty node is the bearing plane for a composed pair in metres.
     contact = deck+.66
     for i in range(3):
-        angle = i*math.tau/3 + math.pi/2
+        angle = i*math.tau/3 + math.pi
         x, y = math.cos(angle), math.sin(angle)
-        foot = (.76*x, .76*y, contact-.038)
+        foot = (.715*x, .715*y, contact-.038)
+        turn = (0,0,math.sin(angle/2),math.cos(angle/2))
+        g.part("Leg hinge cassette","box","Graphite",(.30,.42,.17),(1.01*x,1.01*y,deck+.115),turn)
+        g.rod("Docking hinge", (1.02*x-.24*y,1.02*y+.24*x,deck+.195),
+              (1.02*x+.24*y,1.02*y-.24*x,deck+.195),.08,silver)
         for side in (-1, 1):
-            g.rod("Docking leg brace", (.95*x-side*.13*y, .95*y+side*.13*x, deck+.03), foot, .065, silver)
-        g.part("Docking contact pad", "cylinder", "Thermal blanket", (.23,.23,.076), foot, sides=32)
+            g.rod("Docking leg brace", (1.02*x-side*.17*y,1.02*y+side*.17*x,deck+.195), foot,.082,silver)
+        g.part("Foot bearing","cylinder","Graphite",(.208,.208,.08),(*foot[:2],contact-.10),sides=24)
+        g.part("Docking contact pad", "cylinder", "Ceramic coating", (.224,.224,.076), foot, sides=32)
     g.g["nodes"].append({"name": "MEV docking plane", "translation": [0,0,contact]})
 
-    # The manufacturer's imager paper specifies six visible cameras and four
-    # infrared cameras. Their housings are illustrative, as is the lidar window.
+    # Match the paired square housings flanking the collar in the MEV-1
+    # integration photograph. Spectral assignments to apertures are estimates.
     for side in (-1, 1):
-        g.part("Sensor bench", "box", silver, (.38, .92, .15), (side*.94, 0, deck+.09))
-        for i, y in enumerate((-.31, -.10, .19, .34)):
-            x, bore = side*(.91 + (i%2)*.075), (.16,.125,.15,.12)[i]
-            g.part("Visible camera baffle" if i < 2 else "IR camera baffle", "cylinder", "Graphite",
-                   (bore,bore,.12), (x,y,deck+.21), sides=24)
-            g.part("Camera objective", "cylinder", "Reflector glass", (bore*.70,bore*.70,.012), (x,y,deck+.275))
-        g.part("Docking camera", "box", "Equipment panels", (.17,.14,.16), (side*.53,-.65,deck+.10))
-        g.part("Docking camera objective", "cylinder", "Reflector glass", (.086,.086,.026), (side*.53,-.65,deck+.19))
-    g.part("Scanning lidar housing", "box", "Equipment panels", (.42,.28,.24), (.04,-.92,deck+.12))
-    g.part("Lidar window", "box", "Reflector glass", (.30,.17,.014), (.04,-.92,deck+.247))
+        g.part("Sensor bench", "box", silver, (.74,.39,.09), (0,side*.968,deck+.075))
+        g.part("Sensor bench tile", "box","Graphite",(.72,.37,.016),(0,side*.968,deck+.126))
+        for i,(x,y,bore) in enumerate(((-.146,.958,.207),(.146,.958,.207),(.983,.263,.152),(.983,.518,.129))):
+            y *= side
+            width = bore*1.22
+            g.part("Camera jacket","box","Ceramic coating" if i<2 else silver,
+                   (width,width,.147 if i<2 else .242),(x,y,deck+(.205 if i<2 else .155)))
+            g.part("IR camera baffle" if i<2 else "Visible camera baffle", "thin annulus", "Graphite",
+                   (bore,bore,.062), (x,y,deck+.304), sides=28)
+            g.part("Camera objective", "cylinder", "Optical coating", (bore*.93,bore*.93,.018), (x,y,deck+.293))
+        g.part("Docking camera", "box", silver, (.18,.18,.16), (side*.26,side*.26,deck+.15))
+        g.part("Docking camera objective", "cylinder", "Optical coating", (.133,.133,.046), (side*.26,side*.26,deck+.247))
+        g.part("Deck illumination panel","box","Equipment panels",(.195,.139,.042),
+               (side*.26,-side*.26,deck+.094),(0,0,.38268343,.92387953))
+        g.rod("Bench wiring",(.31,side*1.088,deck+.10),(.87,side*1.09,deck+.084),.033,"Graphite")
+    g.part("Scanning lidar housing", "box", "Equipment panels", (.35,.255,.24), (.99,0,deck+.149))
+    g.part("Lidar window", "box", "Optical coating", (.233,.174,.014), (.99,0,deck+.275))
 
 
 def spacecraft(g, spec, length, width, span):
-    silver, dark = "Silver multilayer insulation", "Black multilayer insulation"
+    silver, dark = "Aluminized MLI", "Graphite MLI"
     depth, height = spec["busDepth"], length*.64
     deck = height/2
     g.part("Service bus", "blanketed chassis", silver, (width, depth, height), (0,0,0))
@@ -58,8 +72,14 @@ def spacecraft(g, spec, length, width, span):
         for z, fraction in ((-.25,.455), (.245,.485)):
             g.part("Side blanket bay", "foil-box", dark, (width*.83,.055,height*fraction),
                    (0,side*depth*.502,z*height))
-            g.part("Radiator panel", "box", "Radiator tiles", (.045,depth*.79,height*fraction),
+            g.part("Radiator panel", "box", "Graphite", (.045,depth*.79,height*fraction),
                    (side*(width/2+.022),0,z*height))
+            for end in (-1,1):
+                g.part("Radiator edge", "box", "Equipment panels", (.061,.049,height*fraction),
+                       (side*(width/2+.023),end*depth*.39,z*height))
+                for y in (-.32,.32):
+                    g.part("Frame fastener","box","Panel edge tape",(.063,.075,.077),
+                           (side*(width/2+.035),depth*y,height*(z+end*.198)))
             for y in (-.27,-.09,.09,.27):
                 g.part("Radiator tile seam", "box", "Structural alloy", (.006,.012,height*fraction),
                        (side*(width/2+.048),depth*y,z*height))
@@ -70,36 +90,55 @@ def spacecraft(g, spec, length, width, span):
             g.part("Equipment access panel", "foil-box", silver, (.64,.075,.49),
                    (side*.45,side*depth*.507,z*height))
 
-        # The deployed launch rendering shows small propulsion heads clear of
-        # the two yokes. Model the articulating elbow, paired struts and nozzle.
-        pivot = (side*.60, side*depth*.49, -deck*.52)
-        elbow = (side*.81, side*1.74, -.92)
-        head = (side*1.17, side*2.15, -1.16)
+        # Two diagonal booms at the aft rim and a distinct smaller terminal on
+        # a side mast are visible in the ILS and SpaceLogistics artwork.
+        pivot = (side*.12, side*depth*.49, -deck+.15)
+        elbow = (side*.17, side*2.32, -1.98)
+        head = (side*.22, side*3.23, -2.38)
         g.part("Propulsion boom pivot", "box", "Structural alloy", (.28,.25,.32), pivot)
         for dx in (-.061,.061):
             g.rod("Propulsion boom", (pivot[0]+dx,*pivot[1:]), (elbow[0]+dx,*elbow[1:]), .047)
-        g.rod("Thruster arm", elbow, head, .105)
-        g.part("Thruster assembly", "foil-box", silver, (.40,.32,.24), head)
-        g.part("Thruster exit", "annulus", "Graphite", (.245,.245,.043), (*head[:2],head[2]-.135))
-        for x in (-.92,.92):
-            g.part("Corner thruster block", "box", "Graphite", (.20,.19,.20), (x,side*.93,-deck+.08))
-            g.part("Corner thruster nozzle", "frustum", "Structural alloy", (.13,.13,.18), (x,side*.93,-deck-.08))
+        g.rod("Boom knuckle", (elbow[0]-.12,*elbow[1:]),(elbow[0]+.12,*elbow[1:]),.142)
+        g.rod("Thruster arm", elbow, head, .081)
+        g.part("Thruster assembly", "foil-box", silver, (.50,.35,.23), head)
+        for offset in (-.118,.118):
+            pos = (head[0]+offset,head[1])
+            g.part("Thruster exit","thin annulus","Structural alloy",(.196,.196,.08),(*pos,head[2]-.15))
+            g.part("Discharge face","cylinder","Graphite",(.178,.178,.02),(*pos,head[2]-.135))
+        for x in (-.93,.93):
+            g.part("Corner thruster block", "box", "Graphite", (.23,.21,.18), (x,side*.93,-deck-.035))
+            g.part("Corner thruster nozzle", "frustum", "Structural alloy", (.13,.13,.18), (x,side*.93,-deck-.203))
+        for end in (-1,1):
+            g.part("Yoke anchor", "box", "Panel edge tape", (.072,.104,.175),
+                   (side*(width/2+.08),end*.67,.05))
+        g.part("Drive rail","box","Structural alloy",(.074,1.92,.10),(side*(width/2+.037),0,0))
+    mast=(.08,3.38,.18)
+    g.part("Mast hinge", "box","Structural alloy",(.18,.20,.26),(.07,1.26,.65))
+    g.rod("Antenna mast",(.07,1.26,.65),mast,.054)
+    g.part("Mast terminal","box","Graphite",(.215,.091,.223),mast)
+    g.part("Mast aperture","box","Ceramic coating",(.162,.014,.162),(mast[0],mast[1]+.048,mast[2]))
     g.part("Aft deck blanket", "blanketed chassis", dark, (width*.94,depth*.94,.09), (0,0,-deck))
-    g.part("Launch adapter ring", "annulus", "Structural alloy", (1.87,1.87,.17), (0,0,-deck-.12), sides=56)
-    g.part("Aft engine bell", "frustum", "Thermal blanket", (.47,.47,.43), (0,0,-deck-.24))
-    g.part("Engine exit", "cylinder", "Graphite", (.424,.424,.015), (0,0,-deck-.46))
+    g.part("Launch adapter ring", "thin annulus", "Structural alloy", (1.87,1.87,.26), (0,0,-deck-.16), sides=64)
+    g.part("Adapter flange","thin annulus","Panel edge tape",(1.91,1.91,.037),(0,0,-deck-.29),sides=64)
+    g.part("Aft recess","cylinder","Graphite",(1.74,1.74,.019),(0,0,-deck-.051),sides=64)
+    g.part("Inner ring","thin annulus","Silver thermal panel",(1.49,1.49,.105),(0,0,-deck-.11),sides=56)
     docking_deck(g, deck)
 
     chord = 1.95
     rows = spec["wingRows"]
-    pitch = solar_wings(g, width, span, chord, rows, cell_material="Indigo photovoltaic cells")
+    pitch = solar_wings(g, width, span, chord, rows, cell_material="MEV cell strings")
     for side in (-1,1):
+        g.part("Solar array tip rail","box","Structural alloy",(.018,chord*.99,.053),
+               (side*(span-.018)/2,0,0))
         for station in range(len(rows)):
             x = side*(span/2-(station+.5)*pitch)
-            for dx in (-.24*pitch,.24*pitch):
+            g.part("Panel centre insert","box","Graphite",(.145,.156,.019),(x,0,.037))
+            for dx in (-.27*pitch,.27*pitch):
                 for y in (-.48,.48):
-                    g.part("Panel hold-down insert", "cylinder", "Graphite", (.082,.082,.012), (x+dx,y,.034), sides=16)
+                    g.part("Panel hold-down insert", "box", "Graphite", (.083,.088,.018), (x+dx,y,.037))
         for station in range(1,len(rows)):
             x = side*(span/2-station*pitch)
             for y in (-.70,.70):
                 g.rod("Array hinge barrel", (x,y-.085,0), (x,y+.085,0), .061)
+    g.inspection_camera("docking","Docking face",(0,0,deck+.33),(.29,.1,1),1.79)
+    g.inspection_camera("aft","Aft equipment",(0,0,-deck),(.47,.36,-1),3.8)
