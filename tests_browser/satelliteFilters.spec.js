@@ -1382,6 +1382,8 @@ test('Model Viewer combines orbit and tag, includes inactive spacecraft and open
   await routeJson(page, ['**/json/gp/GP.json'], () => state.gpCatalog);
   await routeTrackedCatalog(page, state);
   await page.route('**/api/v1/objects/*/refresh-elements', route => route.fulfill({ json: {element_set:null} }));
+  // The synthetic HEO record can pass below Earth when propagated away from its epoch.
+  await page.clock.setFixedTime(new Date(EPOCH));
   await page.goto('/display_satellite.html');
   const left = page.locator('#viewerSelectionPanel');
   const open = page.getByRole('button', { name:'Browse catalog results' });
