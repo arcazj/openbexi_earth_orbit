@@ -9,6 +9,8 @@ from tools import argos, ses_models
 
 ROOT = Path(__file__).resolve().parents[1]
 PACKAGES = {
+    "astra-3b": ("geo/astra-3b.glb",0,39.8),
+    "mev-1": ("geo/mev.glb",0,25.0),
     "kuiper-production": ("leo/kuiper-production.glb",0,5.0),
     "kuiper-protoflight": ("leo/ref-kuiper-58013.glb",0,10.0),
     "giove-a": ("meo/ref-sstl-600-28922.glb",0,9.60),
