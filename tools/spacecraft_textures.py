@@ -307,8 +307,36 @@ def blanket_maps(wavefront=False, size=256):
     return rgb_png(size, normals), rgb_png(size, roughness)
 
 
-@lru_cache(maxsize=4)
-def geo_laminate(indigo=False, size=2048):
+@lru_cache(maxsize=1)
+def honeycomb_backplane():
+    """Panel backsheet with bonded tile joints, copper traces and hold-down washers."""
+    size, pixels = 512, bytearray()
+    for y in range(size):
+        for x in range(size):
+            # Low-contrast woven substrate covered by patches and route tape.
+            a, b = min(x,511-x), min(y,511-y)
+            shade = ((x*7+y*3)%7) - 3 + (3 if (x+y)%4 else -3)
+            shade += ((x//128)+3*(y//128))%4*2
+            value = (111+shade,118+shade,128+shade)
+            if x%128<2 or y%128<2:
+                value = (75,80,88)
+            if a in (3,8) or b in (3,8) or a in (28,29):
+                value = (190,191,188)
+            if a in (56,57,60) and b<222:
+                value = (175,112,56)
+            if b in (120,121) and 60<a<215:
+                value = (169,117,61)
+            if b in (122,123) and 60<a<215:
+                value = (60,66,72)
+            d = (a-92)**2 + (b-62)**2
+            if d<53:
+                value = (30,34,42) if d<18 else (183,173,146)
+            pixels.extend(value)
+    return rgb_png(size,pixels)
+
+
+@lru_cache(maxsize=8)
+def geo_laminate(indigo=False, size=2048, *, intelsat=False):
     """Build at 4096 for source plates or 2048 for the embedded flight panels."""
     # Use the same string boundaries and cell colours at both resolutions.
     # Reuse scan lines inside each row to keep the generator dependency-free.
@@ -318,6 +346,10 @@ def geo_laminate(indigo=False, size=2048):
     rows, cols = (24, 32) if indigo else (36, 48)
     rng = random.Random(44625 if indigo else 36581)
     base = (42, 55, 109) if indigo else (30, 73, 123)
+    if intelsat:
+        rows, cols = 32, 40
+        rng = random.Random(28358)
+        base = (39, 52, 104)
     out = bytearray()
     gap, ribbon, bus = bytes((16,24,40)), bytes((124,147,174)), bytes((192,158,99))
     for j in range(rows):

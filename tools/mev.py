@@ -126,7 +126,8 @@ def spacecraft(g, spec, length, width, span):
 
     chord = 1.95
     rows = spec["wingRows"]
-    pitch = solar_wings(g, width, span, chord, rows, cell_material="MEV cell strings")
+    pitch = solar_wings(g, width, span, chord, rows, cell_material="MEV cell strings",
+                        open_frame=spec["body"] == "mev-2")
     for side in (-1,1):
         g.part("Solar array tip rail","box","Structural alloy",(.018,chord*.99,.053),
                (side*(span-.018)/2,0,0))

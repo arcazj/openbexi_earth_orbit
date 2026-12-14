@@ -6,11 +6,14 @@ import zipfile
 from pathlib import Path
 import server
 from tools import argos, ses_models
+from tools.import_orbit_profiles import apply_geo_reviews
 
 ROOT = Path(__file__).resolve().parents[1]
 PACKAGES = {
     "astra-3b": ("geo/astra-3b.glb",0,39.8),
     "mev-1": ("geo/mev.glb",0,25.0),
+    "mev-2": ("geo/mev-2.glb",0,25.0),
+    "intelsat-10-02-mev-2": ("exports/intelsat-10-02-mev-2.glb",0,35),
     "kuiper-production": ("leo/kuiper-production.glb",0,5.0),
     "kuiper-protoflight": ("leo/ref-kuiper-58013.glb",0,10.0),
     "giove-a": ("meo/ref-sstl-600-28922.glb",0,9.60),
@@ -46,6 +49,19 @@ for slug, spec in argos.SPECS.items():
 
 
 class WavefrontPackageTests(unittest.TestCase):
+    def test_geo_import_preserves_the_flight_models(self):
+        # Simulate both MEVs starting in their common bus family in a fresh import.
+        profiles = json.loads((ROOT/"json/satellites/geo.json").read_bytes())
+        expected = {}
+        for model, parent in (("mev", "ref-geostar-3-43272"), ("mev-2", "ref-geostar-3-43272"),
+                              ("intelsat-10-02", "ref-eurostar-3000-28187")):
+            asset = "geo/"+model+".glb"
+            expected[asset] = profiles.pop(asset)
+            profiles["geo/"+parent+".glb"]["norad"].extend(expected[asset]["norad"])
+        apply_geo_reviews(profiles, {})
+        for asset, profile in expected.items():
+            self.assertEqual(profiles[asset], profile)
+
     def test_only_published_packages_are_served(self):
         for name in PACKAGES:
             self.assertTrue(server.static_request_is_exposed("/obj/exports/"+name+".zip"))

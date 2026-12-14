@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import { orbitLibraryEntries, resolveSatelliteModel } from '../js/satelliteModelResolver.js';
-import { extensionFamilies } from '../js/lifeExtensionCatalog.js';
+import { extensionFamilies, serviceAttachments } from '../js/lifeExtensionCatalog.js';
 import { trackedObjectTags } from '../js/trackedObjectCatalog.js';
 
 const read = file => JSON.parse(fs.readFileSync(file, 'utf8'));
@@ -74,6 +74,11 @@ for (const family of Object.values(extensionFamilies)) {
 for (const mission of read('data/ephemeris/observatories/catalog.json').telescopes) {
   const asset = mission.model || 'telescopes/'+mission.id+'.glb';
   meshPaths(models.get(asset)).forEach(file => assignedFiles.add(file));
+}
+for (const mission of serviceAttachments.filter(record => record.assembly)) {
+  const assembly = models.get(mission.assembly);
+  assert(assembly && assembly.displayName.includes(mission.host.name) && assembly.displayName.includes(mission.vehicle.name));
+  meshPaths(assembly).forEach(file => assignedFiles.add(file));
 }
 assert.deepEqual(assignedFiles, physicalFiles, 'Every published mesh belongs to a catalog payload or a documented mission family');
 let records = 0;
@@ -261,7 +266,8 @@ for (const side of [-1, 1]) {
   assert.equal(leaves.length, 3);
   assert(Math.abs(Math.max(...leaves.map(node => Math.abs(node.translation[0]) + node.scale[0]/2)) - 13) < .02);
 }
-assert.equal(pathFor(46113), pathFor(44625));
+assert.equal(pathFor(44625), 'obj/geo/mev.glb');
+assert.equal(pathFor(46113), 'obj/geo/mev-2.glb');
 assert.equal(pathFor(28358), 'obj/geo/intelsat-10-02.glb');
 assert.equal(pathFor(43633),'obj/geo/horizons-3e.glb');
 assert.equal(pathFor(38749),'obj/geo/ref-bss-702mp-38098.glb');

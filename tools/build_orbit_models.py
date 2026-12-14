@@ -14,16 +14,17 @@ from functools import lru_cache
 from pathlib import Path
 
 if __package__:
-    from .spacecraft_textures import geo_laminate, stitched_foil
+    from .spacecraft_textures import geo_laminate, honeycomb_backplane, stitched_foil
     from . import argos, argos_geometry, beidou, communications_exteriors, galileo, gravitas, kuiper as amazon_leo, ses_exteriors, ses_models, telesat_leo, tiangong
     from .spacecraft_textures import gravitas_laminate, spacebus_cells, sstl_backplane, sstl_cells, station_insulation, station_solar_blanket
     from .geo_geometry import ats6, communications_spacecraft, ekran, gorizont, tdrs, weather_spacecraft
     from .geo_fleet_geometry import fleet_spacecraft
     from .horizons_3e import engine_bell, gantry_plate, petal_frame
     from .intelsat_40e import spectrometer_enclosure
+    from .intelsat_10_02 import aperture as intelsat_aperture
     from .spacecraft_textures import blanket_maps, blue_solar_cells, four_string_laminate, horizons_solar_cells, observatory_foil, pod_solar_cells, radiator_mosaic, reflector_composite
 else:
-    from spacecraft_textures import geo_laminate, stitched_foil
+    from spacecraft_textures import geo_laminate, honeycomb_backplane, stitched_foil
     import beidou
     import communications_exteriors
     import argos
@@ -40,6 +41,7 @@ else:
     from geo_fleet_geometry import fleet_spacecraft
     from horizons_3e import engine_bell, gantry_plate, petal_frame
     from intelsat_40e import spectrometer_enclosure
+    from intelsat_10_02 import aperture as intelsat_aperture
     from spacecraft_textures import blanket_maps, blue_solar_cells, four_string_laminate, horizons_solar_cells, observatory_foil, pod_solar_cells, radiator_mosaic, reflector_composite
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -48,6 +50,7 @@ MANIFEST = ROOT / "json/display_satellite_models.json"
 WAVEFRONT_EXPORTS = {
     "geo/astra-3b.glb": "astra-3b",
     "geo/mev.glb": "mev-1",
+    "geo/mev-2.glb": "mev-2",
     "leo/hubble.glb": "telescope-hubble",
     "meo/ref-hipparcos-20169.glb": "telescope-hipparcos",
     "leo/ref-spherex-63182.glb": "telescope-spherex",
@@ -68,6 +71,8 @@ TAU = 2 * math.pi
 # Linear RGB, metallic and roughness factors for original schematic surfaces.
 SURFACES = {
     "ASTRA cell strings": ([1,1,1], .18, .40),
+    "Intelsat cell strings": ([1,1,1], .12, .43),
+    "Bonded honeycomb": ([1,1,1], .24, .62),
     "MEV cell strings": ([1,1,1], .14, .44),
     "Amber MLI": ([.93,.53,.092], .51, .62),
     "Graphite MLI": ([.060,.067,.083], .46, .55),
@@ -406,6 +411,8 @@ def primitive(kind, sides=24):
         gantry_plate(s)
     elif kind == "spectrometer enclosure":
         spectrometer_enclosure(s)
+    elif kind in ("IS reflector", "IS reflector blanket", "IS reflector rim"):
+        intelsat_aperture(s, sides, kind)
     elif kind in ("bell jacket","bell interior"):
         engine_bell(s,sides,interior=kind=="bell interior")
     elif kind in ("paraboloid", "shaped reflector", "net reflector", "reflector shell", "rounded reflector shell", "composite reflector shell", "insulated reflector back", "quilted reflector back"):
@@ -535,6 +542,10 @@ class Glb:
                 pbr["baseColorTexture"] = self.texture(image)
             self.materials[name] = len(self.g["materials"])
             material = {"name":name,"pbrMetallicRoughness":pbr}
+            if name == "Bonded honeycomb":
+                pbr["baseColorTexture"] = self.texture(honeycomb_backplane(), panel=True)
+            if name == "Intelsat cell strings":
+                pbr["baseColorTexture"] = self.texture(geo_laminate(intelsat=True), panel=True)
             if name in ("ASTRA cell strings", "MEV cell strings"):
                 pbr["baseColorTexture"] = self.texture(geo_laminate(name=="MEV cell strings"), panel=True)
             if name in ("Amber MLI", "Graphite MLI", "Aluminized MLI"):
@@ -617,11 +628,14 @@ class Glb:
             "translation":[t+d*radius*3.2 for t,d in zip(target,direction)],
             "extras":{"inspectionView":key,"label":label,"target":target,"radius":radius}})
 
-    def bytes(self):
+    def flush_hardware(self):
         groups, self.hardware = self.hardware, {}
         for name, materials in groups.items():
             for material, surface in materials.items():
                 self.part(name, surface, material, (1,1,1))
+
+    def bytes(self):
+        self.flush_hardware()
         view = (.35,-.62,1.12)
         appearance = self.profile.get("appearance", {})
         if self.profile["design"].startswith("geo-"):
@@ -1006,6 +1020,17 @@ def mission_model(g, p, length, width, span):
         wings(g,count,width,span,min(width,length)*.85,5 if p["name"]=="GOES-R series" else 3)
 
 
+def group_geo_hardware(g, profile):
+    if profile["appearance"].get("body") in ("astra-3b","mev","mev-2"):
+        g.hardware = {key:{} for key in (
+            "Hinge pin", "Reflector back rib", "Blanket retaining clip", "Silver panel edge clip",
+            "Solar panel hinge", "Flap hinge", "Panel hold-down insert", "Panel centre insert",
+            "Array hinge barrel", "Backplane conduit", "Rear stiffener", "Rear array substrate",
+            "Solar panel frame", "Glazing bed", "Blanket edge rail", "Collar fastener",
+            "Docking leg brace", "Radiator tile seam", "Yoke anchor", "Frame fastener",
+            "Harness", "Sheath clamp", "Radiator edge", "Aperture brace")}
+
+
 def model(profile):
     if profile["name"] in ("HIPPARCOS", "SPHEREX (MIDEX 9)"):
         if __package__:
@@ -1038,14 +1063,7 @@ def model(profile):
     elif profile.get("appearance", {}).get("deployedExterior"):
         communications_exteriors.spacecraft(g, profile["appearance"], length, width, span)
     elif design == "geo-fleet":
-        if profile["appearance"].get("body") in ("astra-3b","mev"):
-            g.hardware = {key:{} for key in (
-                "Hinge pin", "Reflector back rib", "Blanket retaining clip", "Silver panel edge clip",
-                "Solar panel hinge", "Flap hinge", "Panel hold-down insert", "Panel centre insert",
-                "Array hinge barrel", "Backplane conduit", "Rear stiffener", "Rear array substrate",
-                "Solar panel frame", "Glazing bed", "Blanket edge rail", "Collar fastener",
-                "Docking leg brace", "Radiator tile seam", "Yoke anchor", "Frame fastener",
-                "Harness", "Sheath clamp", "Radiator edge", "Aperture brace")}
+        group_geo_hardware(g, profile)
         fleet_spacecraft(g, profile["appearance"], length, width, span)
     elif design == "geo-telecom":
         communications_spacecraft(g, profile["appearance"], length, width, span)

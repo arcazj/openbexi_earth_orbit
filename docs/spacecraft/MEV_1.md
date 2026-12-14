@@ -16,7 +16,7 @@ The [ILS MEV-1 mission overview, October 2019, page 1](https://www.ilslaunch.com
 | --- | --- |
 | ![Bench and collar alignment](views/after/mev-reference.jpg) | ![Probe, camera housings and tripod](views/after/mev-probe.jpg) |
 
-[Pyrak and Anderson, AMOS 2021](https://amostech.com/TechnicalPapers/2021/Poster/Pyrak.pdf) describe the visible cameras on pages 2–3, show the docking view in Fig. 9 on page 7, describe the infrared channels on page 7 and identify a single scanning lidar on page 11. These observations support a common sensor inventory across the two flights. None of the reviewed material established a different external layout requiring a separate MEV-2 mesh. NORAD 46113 retains its own mission history and resolves to the shared GLB.
+[Pyrak and Anderson, AMOS 2021](https://amostech.com/TechnicalPapers/2021/Poster/Pyrak.pdf) describe the visible cameras on pages 2–3, show the docking view in Fig. 9 on page 7, describe the infrared channels on page 7 and identify a single scanning lidar on page 11. These observations support a common sensor inventory across the two flights. [MEV-2 and Intelsat 10-02](INTELSAT_10_02_MEV_2.md) now have separate meshes and a docked assembly. The MEV-2 model uses the common bus with additional detail on the camera housings, booms and aft deck.
 
 ## Component register
 

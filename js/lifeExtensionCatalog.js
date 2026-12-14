@@ -18,17 +18,20 @@ export const extensionFamilies = {
 // confirms undocking, without publishing the physical separation time.
 const eventCatalog = 'https://planet4589.org/space/gcat/tsv/cat/ecat.tsv';
 export const mevFlights = {
-    '44625': { name: 'MEV-1', missions: [
+    '44625': { name: 'MEV-1', model: MEV_ASSET, missions: [
         { norad: '26824', name: 'Intelsat 901', docked: '2020-02-25T07:15:00Z',
             released: '2025-04-04T20:00:00Z', source: serviceUpdate },
         { norad: '35756', name: 'Optus D3', docked: '2025-05-20', source: eventCatalog,
             releaseReport: {publishedAt:'2026-08-13T18:55:00Z',
                 source:'https://news.northropgrumman.com/civil-space/northrop-grumman-continues-in-space-industry-leadership-second-mission-extension-vehicle-undocking'} }
     ] },
-    '46113': { name: 'MEV-2', missions: [
-        { norad: '28358', name: 'Intelsat 10-02', docked: '2021-04-12T17:34:00Z', source: serviceUpdate }
+    '46113': { name: 'MEV-2', model: 'geo/mev-2.glb', missions: [
+        { norad: '28358', name: 'Intelsat 10-02', assembly: 'exports/intelsat-10-02-mev-2.glb',
+            docked: '2021-04-12T17:34:00Z', source: serviceUpdate }
     ] }
 };
+
+export const isMevAsset = id => Object.values(mevFlights).some(flight => flight.model === id);
 
 // Each entry describes a dated installation on a named host. A pod without a
 // NORAD ID can use its own model:flight key and the host's published orbit.
@@ -36,7 +39,7 @@ export const serviceAttachments = Object.entries(mevFlights).flatMap(([key, flig
     flight.missions.map(mission => ({
         kind: 'MEV', docked: mission.docked, released: mission.released, releaseReport:mission.releaseReport, source: mission.source,
         host: {key: mission.norad, name: mission.name},
-        vehicle: {key, name: flight.name, model: MEV_ASSET},
+        vehicle: {key, name: flight.name, model: flight.model}, assembly: mission.assembly,
         hostInterface: 'Launch_adapter_ring', vehicleInterface: 'MEV_docking_plane', roll: -Math.PI/2
     })));
 

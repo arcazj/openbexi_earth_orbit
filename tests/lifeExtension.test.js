@@ -45,7 +45,8 @@ const filters = { orbitSelection: ['GEO'], tagSelection: [LIFE_EXTENSION_TAG] };
 assert(trackedObjectMatchesFilters(vehicle, filters));
 assert(!trackedObjectMatchesFilters(client, filters));
 assert(!trackedObjectMatchesFilters(vehicle, { ...filters, orbitSelection: ['LEO'] }));
-for (const id of ['44625','46113']) assert.equal(resolveSatelliteModel({ norad_id: id }).assetId, 'geo/mev.glb');
+assert.equal(resolveSatelliteModel({ norad_id: '44625' }).assetId, 'geo/mev.glb');
+assert.equal(resolveSatelliteModel({ norad_id: '46113' }).assetId, 'geo/mev-2.glb');
 assert.notEqual(resolveSatelliteModel({ norad_id: '43272' }).assetId, 'geo/mev.glb');
 
 const originalFetch = globalThis.fetch, originalNow = Date.now;

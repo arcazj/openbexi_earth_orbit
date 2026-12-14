@@ -694,7 +694,7 @@
     import { mountSpacecraftComparison } from './js/spacecraftComparisonPanel.js';
     import { comparisonObject } from './js/comparisonCatalog.js';
     import { uniqueModelNorad } from './js/satelliteModelResolver.js';
-    import { attachmentAt, extensionFamilies, lifeExtensionFamily, lifeExtensionSearchText, MEP_ASSET, MEV_ASSET, mevFlights } from './js/lifeExtensionCatalog.js';
+    import { attachmentAt, extensionFamilies, lifeExtensionFamily, lifeExtensionSearchText, MEP_ASSET, isMevAsset, mevFlights } from './js/lifeExtensionCatalog.js';
 
     const DISPLAY_MODEL_API_URL = '/api/display-satellite-models';
     const DISPLAY_MODEL_MANIFEST_URL = 'json/display_satellite_models.json';
@@ -975,16 +975,19 @@
         earthBox.dispatchEvent(new Event('change'));
     }
     function updateDownload(entry, view) {
-        const file = view?.shownPair && view.client?.norad === '28358' ? 'geo/intelsat-10-02.glb' : entry?.files.glb;
+        const pair = view?.shownPair && view.attachment?.assembly;
+        const file = pair || entry?.files.glb;
         const name = {'geo/mep.glb':'Mission Extension Pod', 'geo/intelsat-10-02.glb':'Intelsat 10-02',
             'geo/horizons-3e.glb':'Horizons 3e'}[file];
-        const archive = name ? 'exports/'+file.slice(4,-4)+'.zip' : entry?.files.wavefront;
+        const archive = pair ? pair.replace(/\.glb$/, '.zip') :
+            name ? 'exports/'+file.slice(4,-4)+'.zip' : entry?.files.wavefront;
         wavefrontDownload.hidden = !archive;
         glbDownload.hidden = !archive || !file;
         glbDownload.removeAttribute('href');
         if (!archive) { wavefrontDownload.removeAttribute('href'); return; }
         wavefrontDownload.href = 'obj/'+archive;
-        wavefrontDownload.textContent = 'Download '+(name || entry.displayName)+' OBJ with materials';
+        const label = pair ? view.attachment.host.name+' + '+view.attachment.vehicle.name : name || entry.displayName;
+        wavefrontDownload.textContent = 'Download '+label+' OBJ with materials';
         if (file) glbDownload.href = 'obj/'+file;
     }
     const studioLights = new THREE.Group();
@@ -1228,7 +1231,7 @@
         for (const [norad, flight] of Object.entries(mevFlights)) {
             if (!listed.has(norad)) vehicles.push({ norad_id: norad, satellite_name: flight.name, object_type: 'PAYLOAD', orbit_class: 'GEO' });
         }
-        const modeled = vehicles.filter(record => resolveSatelliteModel(record).assetId === MEV_ASSET);
+        const modeled = vehicles.filter(record => isMevAsset(resolveSatelliteModel(record).assetId));
         const entries = groupSpacecraft(modeled, resolveSatelliteModel);
         // Keep an unassigned family searchable without assigning an anonymous
         // launch object, a host's TLE or another spacecraft's geometry to it.
@@ -1340,7 +1343,7 @@
         const matches = [];
         for (const entry of catalogEntries()) {
             let members = entry.members;
-            if (members?.length && (state.scope === 'life-extension' || entry.id === MEV_ASSET)) {
+            if (members?.length && (state.scope === 'life-extension' || isMevAsset(entry.id))) {
                 for (const member of members) {
                     if (!query || member.searchText.includes(query) || (!/\bmev[- ]?\d/.test(query) && entry.searchText.includes(query))) {
                         matches.push({ entry, member, count: 1 });
@@ -2013,7 +2016,7 @@
         const attachment = attachmentAt(key,Number.isFinite(instant) ? instant : Date.now());
         const flight = attachment ? {norad:key,name:entry.displayName} : member;
         const pod = entry.family === 'MEP' || entry.id === MEP_ASSET;
-        const service = attachment || pod || member?.family || entry.type === 'mission' || entry.id === MEV_ASSET;
+        const service = attachment || pod || member?.family || entry.type === 'mission' || isMevAsset(entry.id);
         const reuse = !service && !reload && entry.type !== 'position' && (state.currentModel || state.loadingManager) && state.selectedEntry
             && !state.lastDiagnostics?.servicing && !state.selectedMember?.family && state.selectedEntry.type !== 'mission' && modelFileKey(state.selectedEntry) === modelFileKey(entry);
         if (!togglePair) inspectAlone = false;

@@ -60,7 +60,7 @@ Measurements are from a local Chromium session using ANGLE SwiftShader. Vertex a
 
 [Wavefront archive](../../obj/exports/mev-1.zip) · [GLB](../../obj/geo/mev.glb)
 
-The client scenes are historical geometric checks. Intelsat 10-02 uses MEV-2 as a compatibility check of the same exterior.
+The client scenes are historical geometric checks. The current [Intelsat 10-02 and MEV-2 models](INTELSAT_10_02_MEV_2.md) include a separate MEV-2 exterior and a docked assembly.
 
 | Camera | Before | After |
 | --- | --- | --- |

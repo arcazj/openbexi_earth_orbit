@@ -11,12 +11,12 @@ def tilt_x(angle):
 
 
 def solar_wings(g, width, extent, chord, rows, count=2, concentrators=False, white_tips=False, row_offsets=None,
-                drive_extension=0, cell_material="Solar cells"):
+                drive_extension=0, cell_material="Solar cells", open_frame=False):
     reach = (extent - width) / count
     yoke = min(reach*.19, width*.63) + drive_extension
     pitch = (reach-yoke) / len(rows)
     thickness = min(pitch, chord)*.024
-    detailed = cell_material in ("ASTRA cell strings", "MEV cell strings")
+    detailed = cell_material in ("ASTRA cell strings", "MEV cell strings", "Intelsat cell strings")
     for side in (1, -1)[:count]:
         root, shoulder = side*width/2, side*(width/2+yoke)
         g.rod("Array drive", (root-side*.08,0,0), (root+side*.14,0,0), width*.13)
@@ -33,19 +33,35 @@ def solar_wings(g, width, extent, chord, rows, count=2, concentrators=False, whi
             x = shoulder + side*(station+.5)*pitch
             for row in range(abreast):
                 y = (row-(abreast-1)/2 + (row_offsets[station] if row_offsets else 0))*chord
-                g.part("Solar panel frame", "box", "Panel edge tape" if detailed else "Graphite",
-                       (pitch*.99,chord*.99,thickness), (x,y,0))
-                if detailed:
+                if open_frame:
+                    # Four edge rails instead of several coincident opaque plates.
+                    # Leave the photovoltaic surface unobstructed even at a distance.
+                    for edge in (-1, 1):
+                        g.part("Solar panel frame", "box", "Panel edge tape",
+                               (.014*pitch,.99*chord,thickness), (x+edge*.488*pitch,y,0))
+                        g.part("Solar panel frame", "box", "Structural alloy",
+                               (.962*pitch,.020*chord,thickness), (x,y+edge*.485*chord,0))
+                    g.part("Solar cell panel", "foil-box", cell_material,
+                           (pitch*.962,chord*.95,thickness*.80), (x,y,thickness*.15))
+                    g.part("Wing backplane", "foil-box", "Bonded honeycomb",
+                           (pitch*.962,chord*.95,thickness*.39), (x,y,-thickness*.445))
+                    g.part("Backplane conduit", "box", "Copper navigation patch",
+                           (pitch*.99,.027,.02), (x,y-chord*.34,-thickness*.69))
+                else:
+                    g.part("Solar panel frame", "box", "Panel edge tape" if detailed else "Graphite",
+                           (pitch*.99,chord*.99,thickness), (x,y,0))
+                if detailed and not open_frame:
                     g.part("Glazing bed", "box", "Graphite", (pitch*.974,chord*.972,.004), (x,y,thickness*.5+.001))
                     g.part("Backplane conduit", "box", "Copper navigation patch",
                            (pitch*.99,.027,.02), (x,y-chord*.34,-thickness*.69))
                     g.part("Solar cell panel", "foil-box", cell_material,
                            (pitch*.962,chord*.95,.0025), (x,y,thickness*.50+.00375))
-                else:
+                elif not open_frame:
                     g.part("Solar cell panel", "panel", cell_material,
                            (pitch*.962,chord*.95,thickness*.25), (x,y,thickness*.50))
-                g.part("Rear array substrate", "box", "Array backsheet", (pitch*.96,chord*.95,thickness*.15),
-                       (x,y,-thickness*.53))
+                if not open_frame:
+                    g.part("Rear array substrate", "box", "Array backsheet", (pitch*.96,chord*.95,thickness*.15),
+                           (x,y,-thickness*.53))
                 for rail in (-.33,.33):
                     g.part("Rear stiffener", "box", "Structural alloy", (pitch*.94,chord*.012,thickness*.20),
                            (x,y+rail*chord,-thickness*.66))

@@ -109,17 +109,25 @@ def wavefront(name, glb):
     files["model-notes.txt"] = ("OpenBEXI original model and textures. Coordinates in metres.\n"
         +extras["dimensionNote"]+"\n"+(extras["catalogCredit"]+"\n" if telescope and extras.get("catalogCredit") else "")
         +"Visual references\n"+"\n".join(extras["visualReferences"])+"\n").encode()
-    if name in ("astra-3b", "mev-1"):
+    if name in ("astra-3b", "mev-1", "mev-2", "intelsat-10-02", "intelsat-10-02-mev-2"):
+        joined = name == "intelsat-10-02-mev-2"
+        axes = ("The IS1002 parts use the client frame with its wings on X and Earth along +Z. "
+                "The MEV2 wings extend along Y. The three pads bear on the aft ring. "
+                "Use the object prefixes to separate the vehicles." if joined else
+                "The wings extend along X. Positive Z faces " +
+                ("the client." if name.startswith("mev-") else "Earth."))
+        solar = ("The default solar cell textures are 2K. The masters folder supplies 4K replacements. "
+                 if joined else "The 2K cell map is assigned by default. The masters folder supplies a 4K replacement. ")
         files["README.md"] = (f"# {doc['scenes'][0]['name']}\n\n"
             f"Import `{name}.obj` with its adjacent MTL and textures. Lengths are metres. "
-            "The wings extend along X. Positive Z faces " +
-            ("Earth." if name == "astra-3b" else "the client. This is the shared MEV-1 and MEV-2 exterior.") +
-            "\n\nThe 2K cell map is assigned by default. The masters folder supplies a 4K replacement. "
+            + axes + "\n\n" + solar +
             "The MTL provides diffuse, normal, scalar roughness and constant metallic values. "
             "Use the GLB for readers with limited MTL support.\n\n" + extras["dimensionNote"] + "\n").encode()
         files["REFERENCES.md"] = ("# Sources\n\n"+extras["catalogCredit"]+"\n\n"+
             "\n".join("- "+url for url in extras["visualReferences"])+"\n").encode()
-        files["masters/"+name+"-solar-4k.png"] = geo_laminate(name=="mev-1",4096)
+        for vehicle in (("intelsat-10-02","mev-2") if joined else (name,)):
+            files["masters/"+vehicle+"-solar-4k.png"] = geo_laminate(
+                vehicle.startswith("mev-"), 4096, intelsat=vehicle=="intelsat-10-02")
     result = io.BytesIO()
     with zipfile.ZipFile(result, "w") as archive:
         for path, content in sorted(files.items()):
@@ -129,6 +137,16 @@ def wavefront(name, glb):
     return result.getvalue()
 
 
+def build_docked_pair(directory, geo):
+    if __package__:
+        from .intelsat_mev_pair import SLUG, docked_glb
+    else:
+        from intelsat_mev_pair import SLUG, docked_glb
+    joined = docked_glb(geo)
+    write_if_changed(directory/(SLUG+".glb"), joined)
+    write_if_changed(directory/(SLUG+".zip"), wavefront(SLUG, joined))
+
+
 def build(orbits=("geo","leo","meo")):
     directory = ROOT/"obj"/"exports"
     directory.mkdir(exist_ok=True)
@@ -136,6 +154,7 @@ def build(orbits=("geo","leo","meo")):
         pod = Glb(mep.PROFILE)
         mep.spacecraft(pod)
         geo = json.loads((DATA/"geo.json").read_bytes())
+        build_docked_pair(directory, geo)
         assets = {"mep": pod.bytes()[1]}
         for name in ("intelsat-10-02","horizons-3e"):
             assets[name] = model(geo["geo/"+name+".glb"])[1]

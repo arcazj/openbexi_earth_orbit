@@ -296,11 +296,15 @@ test('life-extension catalog compares two identified TLEs and switches between f
   await page.locator('#modelFootprint').check();
   await expect(page.locator('#modelBeamNotice')).toContainText('Intelsat 10-02 · Beam 5491');
   await expect(page.locator('#diagnosticsGrid')).toContainText('obj/geo/intelsat-10-02.glb');
+  await expect(page.locator('#wavefrontDownload')).toHaveAttribute('href','obj/exports/intelsat-10-02-mev-2.zip');
+  await expect(page.locator('#glbDownload')).toHaveAttribute('href','obj/exports/intelsat-10-02-mev-2.glb');
   await page.getByText('MEV-2 TLE · NORAD 46113 · fresh').click();
   await expect(page.locator('#servicePanel pre').first()).toHaveText(mev.tle_line1 + '\n' + mev.tle_line2);
   await expect(page.getByRole('link', { name: 'Download available TLEs' })).toHaveAttribute('download', 'norad-46113-28358.tle');
   await page.getByRole('button', { name: 'Show MEV alone' }).click();
   await expect(heading).toHaveText('MEV-2 alone');
+  await expect(page.locator('#wavefrontDownload')).toHaveAttribute('href','obj/exports/mev-2.zip');
+  await expect(page.locator('#glbDownload')).toHaveAttribute('href','obj/geo/mev-2.glb');
   await expect(page.locator('#modelBeamNotice')).toContainText('No published beam');
   await expect(page.locator('#modelBeamNotice a')).toHaveCount(0);
   await page.locator('#modelEarth').uncheck();

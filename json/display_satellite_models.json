@@ -170,6 +170,15 @@
       "textures": []
     },
     {
+      "id": "exports/intelsat-10-02-mev-2.glb",
+      "displayName": "Intelsat 10-02 + MEV-2",
+      "type": "glb",
+      "description": "Docked configuration of Intelsat 10-02 and MEV-2. The wing angles and fitted hardware are illustrative.",
+      "tags": ["GEO", "Satellite life extension", "Docked"],
+      "files": {"glb": "exports/intelsat-10-02-mev-2.glb", "wavefront": "exports/intelsat-10-02-mev-2.zip"},
+      "textures": []
+    },
+    {
       "id": "mep.glb",
       "displayName": "Mission Extension Pod (MEP)",
       "type": "glb",
@@ -668,8 +677,9 @@
     {"id": "geo/amc-21-geostar.glb", "displayName": "AMC-21 / SES-1", "type": "glb", "description": "Representative deployed exterior based on Orbital ATK's AMC-21 spacecraft data sheet.", "tags": ["GEO", "Orbital STAR-2"], "files": {"glb": "geo/amc-21-geostar.glb", "wavefront": "exports/amc-21-ses-1.zip"}, "textures": []},
     {"id": "geo/amc-23-spacebus.glb", "displayName": "AMC-23 (GE-23 / Eutelsat 174A)", "type": "glb", "description": "Representative deployed exterior based on Alcatel's AMC-23 illustration.", "tags": ["GEO", "Alcatel Spacebus 4000C3"], "files": {"glb": "geo/amc-23-spacebus.glb"}, "textures": []},
     {"id": "geo/astra-3b.glb", "displayName": "SES ASTRA 3B", "type": "glb", "description": "Representative deployed exterior based on the Arianespace launch kit and two Astrium views of ASTRA 3B.", "tags": ["GEO", "Eurostar 3000M"], "files": {"glb": "geo/astra-3b.glb", "wavefront": "exports/astra-3b.zip"}, "textures": []},
-    {"id": "geo/mev.glb", "displayName": "Mission Extension Vehicle (MEV-1 / MEV-2)", "type": "glb", "description": "Representative deployed exterior based on the ILS MEV-1 launch rendering, Space Logistics cleanroom photography and the MEV team's imager paper.", "tags": ["GEO", "Northrop Grumman GEOStar-3 MEV"], "files": {"glb": "geo/mev.glb", "wavefront": "exports/mev-1.zip"}, "textures": []},
-    {"id": "geo/intelsat-10-02.glb", "displayName": "Intelsat 10-02", "type": "glb", "description": "Representative deployed exterior based on MEV-2's on-orbit image of Intelsat 10-02 and the deployed spacecraft artwork.", "tags": ["GEO", "Airbus / Astrium Eurostar 3000"], "files": {"glb": "geo/intelsat-10-02.glb"}, "textures": []},
+    {"id": "geo/mev.glb", "displayName": "Mission Extension Vehicle 1 (MEV-1)", "type": "glb", "description": "Representative deployed exterior based on the ILS MEV-1 launch rendering, Space Logistics cleanroom photography and the MEV team's imager paper.", "tags": ["GEO", "Northrop Grumman GEOStar-3 MEV"], "files": {"glb": "geo/mev.glb", "wavefront": "exports/mev-1.zip"}, "textures": []},
+    {"id": "geo/mev-2.glb", "displayName": "Mission Extension Vehicle 2 (MEV-2)", "type": "glb", "description": "Second Mission Extension Vehicle with instrument benches, three docking legs, an axial capture probe and two articulated propulsion booms.", "tags": ["GEO", "Northrop Grumman GEOStar-3 MEV"], "files": {"glb": "geo/mev-2.glb", "wavefront": "exports/mev-2.zip"}, "textures": []},
+    {"id": "geo/intelsat-10-02.glb", "displayName": "Intelsat 10-02", "type": "glb", "description": "Intelsat 10-02 with unequal rounded apertures, foil backs, crossed yokes, a recessed apogee engine and two deployed five-panel wings.", "tags": ["GEO", "Airbus / Astrium Eurostar 3000"], "files": {"glb": "geo/intelsat-10-02.glb"}, "textures": []},
     {"id": "geo/horizons-3e.glb", "displayName": "Horizons 3e (Intelsat / SKY Perfect JSAT)", "type": "glb", "description": "Representative deployed exterior based on Boeing’s deployed Horizons 3e artwork published by JSAT International and the supplied aft close-up.", "tags": ["GEO", "Boeing 702MP"], "files": {"glb": "geo/horizons-3e.glb"}, "textures": []},
     {"id": "geo/ciel-2.glb", "displayName": "Spacebus 4000C4 · Ciel-2", "type": "glb", "description": "Representative deployed exterior based on Thales Alenia Space's Ciel-2 illustration.", "tags": ["GEO", "Spacebus 4000C4"], "files": {"glb": "geo/ciel-2.glb", "wavefront": "exports/spacebus-4000c4.zip"}, "textures": []},
     {"id": "geo/govsat-1.glb", "displayName": "SES-16 / GovSat-1", "type": "glb", "description": "Orbital ATK's GovSat-1 with silver radiator walls, dark antenna faces and straight solar wings.", "tags": ["GEO", "GEOStar-3"], "files": {"glb": "geo/govsat-1.glb", "wavefront": "exports/govsat-1.zip"}, "textures": []},

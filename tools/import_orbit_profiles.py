@@ -246,7 +246,7 @@ def apply_geo_reviews(profiles, catalog):
             credit = review["illustration"]
             meta["reference_status"] = "Illustrated design"
             meta["reference_illustration"] = credit
-            profile["description"] = "Representative deployed exterior based on "+credit+"."
+            profile["description"] = review.get("description", "Representative deployed exterior based on "+credit+".")
         else:
             meta["reference_status"] = "Catalog outline"
         meta["dimension_note"] = review.get("note",
