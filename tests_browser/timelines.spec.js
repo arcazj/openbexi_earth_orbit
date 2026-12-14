@@ -341,7 +341,16 @@ test('OMM selection and static catalog revisions refresh both timelines without 
   expect(await catalogPanel.locator('#selectedSatelliteControls, #yprSlidersRow, .selected-satellite-data-section, .selected-satellite-omm-section, #selectedModelViewer, #trackedRecordSummary')
     .evaluateAll(nodes => nodes.map(node => node.id || node.querySelector('summary > span').textContent.trim())))
     .toEqual(['selectedSatelliteControls', 'yprSlidersRow', 'selectedModelViewer', 'Catalog data', 'OMM details', 'trackedRecordSummary']);
-  await expect(catalogPanel.locator('#selectedSatelliteControls input[type="checkbox"]')).toHaveCount(5);
+  const panelOptions = catalogPanel.locator('#selectedSatelliteControls input[type="checkbox"]');
+  await expect.poll(() => panelOptions.evaluateAll(nodes => nodes.map(node => node.id))).toEqual([
+    'showYPRToggle', 'showOnlySelectedSatellite', 'showOrbitFrameToggle'
+  ]);
+  const toolbar = page.locator('#selectedOrbitBar');
+  await expect(toolbar.getByRole('button', { name: 'Back to model' })).toBeVisible();
+  for (const name of ['Show Earth', 'Show Orbit', 'Show footprint']) {
+    await expect(toolbar.getByRole('checkbox', { name, exact: true })).toBeVisible();
+    await expect(catalogPanel.getByRole('checkbox', { name, exact: true, includeHidden: true })).toHaveCount(0);
+  }
   await ommDetails.locator('summary').press('Enter');
   await expect(ommDetails.locator('table')).toBeVisible();
   await expect(recordSummary).toHaveJSProperty('open', false);
