@@ -1,3 +1,4 @@
+import {cameraSubjects, labelCamera, rearDirection, setupModelToolbar} from '../modelToolbar.js';
 import { MathUtils, Matrix4, Quaternion, Vector3 } from 'three';
 
 function modelDiameter(model) {
@@ -18,8 +19,27 @@ function reflectorCamera(model) {
 export function createSelectedOrbitView({
     camera, controls, canvas, toolbar, marker, earthRadius, inspectionDistance, orbitalFrame, earthOccludes
 }) {
+    setupModelToolbar(toolbar);
     const presets = toolbar.querySelector('.pair-main-presets');
     const buttons = [...presets.querySelectorAll('button')];
+    const behind = presets.querySelector('[data-orbit-view="behind"]');
+    const partner = presets.querySelector('[data-orbit-view="partner"]');
+    const radial = presets.querySelector('[data-orbit-view="radial"]');
+    const inspectPair = presets.querySelector('[data-orbit-view="inspect"]');
+    let subjects, selectedName, attachment;
+    function namePresets(record, model) {
+        const flight = model?.userData.servicing;
+        const pair = flight?.shownPair && flight.attachment;
+        const name = record.satellite_name || record.norad_id;
+        if (selectedName === name && attachment === pair) return;
+        selectedName = name;
+        attachment = pair;
+        subjects = cameraSubjects(name, flight);
+        labelCamera(behind, 'Behind', subjects.primary);
+        labelCamera(radial, 'Earth behind', subjects.primary);
+        partner.hidden = inspectPair.hidden = !subjects.partner;
+        if (subjects.partner) labelCamera(partner, 'Behind', subjects.partner);
+    }
     const reflectorButton = presets.querySelector('[data-orbit-view="reflectors"]');
     const locate = toolbar.querySelector('#selectedOrbitLocate');
     const menu = document.getElementById('controlsContainer');
@@ -79,8 +99,19 @@ export function createSelectedOrbitView({
         const target = object.position.clone();
         const radius = modelDiameter(model) / 2;
         const range = Math.max(inspectionDistance, 1.2 * radius / Math.sin(halfAngle));
-        const direction = view === 'nadir' ? axes.zAxis : axes.yAxis;
-        return {position: target.clone().addScaledVector(direction, range), target, range, radius, up: axes.xAxis};
+        let direction = view === 'nadir' ? axes.zAxis : axes.yAxis;
+        let up = axes.xAxis;
+        if (view === 'home' || view === 'radial') {
+            direction = target.clone().normalize();
+        } else if (view === 'behind' || view === 'partner') {
+            direction = model ? new Vector3(0,0,rearDirection(subjects, view === 'partner')).applyQuaternion(model.quaternion)
+                : axes.xAxis.clone().negate();
+            if (Math.abs(direction.dot(up)) > .98) up = axes.yAxis;
+        } else if (view === 'inspect' && model) {
+            direction = new Vector3(.65,-1,.6).normalize().applyQuaternion(model.quaternion);
+            up = new Vector3(0,0,1).applyQuaternion(model.quaternion);
+        }
+        return {position: target.clone().addScaledVector(direction, range), target, range, radius, up};
     }
 
     function bodyRotation(model, axes) {
@@ -90,12 +121,11 @@ export function createSelectedOrbitView({
 
     function select(view, object, model, axes) {
         followed = null;
-        autoFitView = view === 'orbit' || view === 'earth' ? view : null;
-        if (!view) showControls(false);
+        autoFitView = view;
         if (object && view !== 'orbit' && view !== 'earth') {
             followed = {model, position: object.position.clone(), rotation: bodyRotation(model, axes).clone()};
         }
-        for (const button of buttons) button.setAttribute('aria-pressed', String(button.dataset.orbitView === view));
+        for (const button of buttons) button.setAttribute('aria-pressed', String(button.dataset.orbitView === (view === 'home' ? 'radial' : view)));
     }
 
     function follow(position, model, propagation) {
@@ -142,13 +172,14 @@ export function createSelectedOrbitView({
         if (wasHidden !== toolbar.hidden) toolbar.dispatchEvent(new Event('orbit-toolbar-change'));
     }
 
-    function update(record, model, framed, propagation) {
+    function update(record, model, framed, propagation, selection = record) {
+        if (selection) namePresets(selection, model);
         if (!record) {
             if (zoomActive) controls.zoomSpeed = defaultZoomSpeed;
             zoomActive = false;
-            inspect(null);
+            inspect(selection ? model : null);
             marker.toggleAttribute('hidden', true);
-            showControls(framed);
+            showControls(!!selection);
             return null;
         }
         zoomActive = true;
@@ -173,7 +204,7 @@ export function createSelectedOrbitView({
             marker.style.transform = `translate(${x}px, ${y}px) translate(-50%, -50%)`;
             if (marker.alt !== record.satellite_name) marker.alt = record.satellite_name;
         }
-        showControls(framed, behindEarth ? 'Behind Earth · Locate' : !onScreen ? 'Outside view · Locate' : '');
+        showControls(!!selection, behindEarth ? 'Behind Earth · Locate' : !onScreen ? 'Outside view · Locate' : '');
         return record;
     }
 

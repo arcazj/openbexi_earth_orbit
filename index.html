@@ -26,15 +26,25 @@
 <div id="ob_menu"></div>
 <section id="gaiaViewport" aria-label="Gaia sky view" hidden></section>
 <section id="mapComparisonStageHost" aria-label="Main spacecraft comparison view"></section>
-<div id="selectedOrbitBar" class="pair-camera-toolbar" role="group" aria-label="Orbit camera views" hidden>
+<div id="selectedOrbitBar" class="pair-camera-toolbar model-toolbar" role="group" aria-label="Orbit camera views" hidden>
+    <button type="button" class="model-home" data-orbit-view="home" title="Centre the selected object with Earth behind it">Back to model</button>
     <div class="pair-main-presets">
-        <button type="button" data-orbit-view="orbit">Full orbit</button>
-        <button type="button" data-orbit-view="earth">Fit Earth</button>
-        <button type="button" data-orbit-view="nadir" title="Look at the spacecraft from the Earth-facing side">Earth-facing side</button>
         <button type="button" data-orbit-view="side">Side view</button>
+        <button type="button" data-orbit-view="behind"></button>
+        <button type="button" data-orbit-view="partner" hidden></button>
+        <button type="button" data-orbit-view="radial"></button>
+        <button type="button" id="orbitViewButton" data-orbit-view="orbit">View full orbit</button>
+        <button type="button" data-orbit-view="earth">Fit Earth</button>
+        <button type="button" data-orbit-view="nadir" title="Look from the Earth-facing side">Earth-facing side</button>
+        <button type="button" data-orbit-view="inspect" hidden>Inspect both models</button>
         <button type="button" data-orbit-view="reflectors" hidden>Reflector front</button>
     </div>
-    <button type="button" id="selectedOrbitLocate" hidden></button>
+    <div class="pair-main-actions">
+        <label><input type="checkbox" id="selectedShowEarth" checked> Show Earth</label>
+        <label><input type="checkbox" id="showOrbitToggle"> Show Orbit</label>
+        <label><input type="checkbox" id="showFootprintCheckbox"> Show footprint</label>
+        <button type="button" id="selectedOrbitLocate" hidden></button>
+    </div>
 </div>
 <img id="selectedOrbitMarker" src="icons/ob_satellite.png" width="20" height="20" alt="Selected satellite" draggable="false" hidden>
 <aside id="dataRefreshStatus" class="data-refresh-banner" aria-label="Satellite data status" hidden>
@@ -464,7 +474,8 @@
     let renderableSatellites = [];
     let textureLoader;
     let detailedSatelliteModel = null;
-    let framedOrbitRecord = null, orbitViewButton, selectedOrbitView;
+    let framedOrbitRecord = null, selectedOrbitView;
+    const selectedEarth = document.getElementById('selectedShowEarth');
     let satelliteModelLoadToken = 0;
     let selectedModelFillLight = null;
     let selectedModelEarthAlbedoLight = null;
@@ -2130,6 +2141,10 @@
         if (framedOrbitRecord && framedOrbitRecord !== satData) setFramedOrbit(null);
         const hasActiveSatellite = !satData?.isDecayedTimelineRecord &&
             hasActiveSatelliteSceneRecord(satData);
+        if (!hasActiveSatellite && !selectedEarth.checked) setSelectedEarth(true);
+        for (const id of ['showOrbitToggle','showFootprintCheckbox','selectedShowEarth']) {
+            document.getElementById(id).disabled = !hasActiveSatellite || id === 'showFootprintCheckbox' && !selectedEarth.checked;
+        }
         if (selectedSatelliteControls) {
             selectedSatelliteControls.hidden = !hasActiveSatellite;
             selectedSatelliteControls.setAttribute('aria-hidden', hasActiveSatellite ? 'false' : 'true');
@@ -2637,6 +2652,9 @@
         if (clockWidth && clockEl.textContent) document.body.style.setProperty('--catalog-panel-width', `${clockWidth}px`);
         document.body.style.setProperty('--catalog-panel-right', `${clockRight}px`);
         document.body.style.setProperty('--catalog-panel-top', `${panelTop}px`);
+        // The clock occupies the catalogue column. Only the time slider sits above the camera toolbar.
+        const cameraTop = timeControlsRect?.bottom ? Math.ceil(timeControlsRect.bottom + 6) : panelTop;
+        document.body.style.setProperty('--camera-panel-top', `${cameraTop}px`);
         if (clockWidth > 0 && solarSystemPlanetHudElement) {
             solarSystemPlanetHudElement.style.width = `${clockWidth}px`;
             solarSystemPlanetHudElement.style.right = `${clockRight}px`;
@@ -3987,7 +4005,7 @@
         if (starPoints) starPoints.visible = showSky;
         if (raDecGrid) raDecGrid.visible = showSky && !!simParams.showRaDecGrid;
         if (brightStarLabelGroup) brightStarLabelGroup.visible = showSky && !!simParams.showBrightStarLabels;
-        if (starAtmosphereMesh) starAtmosphereMesh.visible = showSky && !!simParams.showStarAtmosphere;
+        if (starAtmosphereMesh) starAtmosphereMesh.visible = showSky && !!simParams.showStarAtmosphere && selectedEarth.checked;
         syncStarsMilkyWayControlsVisibility();
         updateStarCatalogSummaryVisibility();
     }
@@ -4129,7 +4147,7 @@
             document.getElementById('selectedModelViewer')?.removeAttribute('open');
             if (mapComparison?.active) mapComparison.end();
         }
-        if (earthMesh) earthMesh.visible = !active;
+        if (earthMesh) earthMesh.visible = !active && selectedEarth.checked;
         if (moon) moon.visible = !active;
         if (mars) mars.visible = !active;
         satellites.forEach(s => {
@@ -4495,11 +4513,20 @@
             camera, controls, canvas: renderer.domElement, toolbar: orbitToolbar,
             marker: document.getElementById('selectedOrbitMarker'), earthRadius: EARTH_SCENE_RADIUS,
             inspectionDistance: SELECTED_MODEL_OBSERVER_DISTANCE_SCENE_UNITS,
-            orbitalFrame: currentSelectedOrbitalFrame, earthOccludes: isScenePointOccludedByEarth
+            orbitalFrame: currentSelectedOrbitalFrame, earthOccludes: (...args) => selectedEarth.checked && isScenePointOccludedByEarth(...args)
         });
         orbitToolbar.addEventListener('click', event => {
             const button = event.target.closest('button');
-            if (button?.dataset.orbitView) applyOrbitCameraPreset(button.dataset.orbitView);
+            const view = button?.dataset.orbitView;
+            if (view) {
+                if (gaiaActive) setGaiaActive(false);
+                if (simParams.solarSystemOverview) setSolarSystemOverviewMode(false);
+                if (!simParams.view3D) view3DToggle.click();
+                if (simParams.viewMercator) viewMercatorToggle.click();
+                if (view === 'orbit' && !simParams.showOrbit) showOrbitToggle.click();
+                if (['home','radial','earth'].includes(view)) setSelectedEarth(true);
+                applyOrbitCameraPreset(view);
+            }
             if (button?.id === 'selectedOrbitLocate') {
                 if (framedOrbitRecord) applyOrbitCameraPreset('side');
                 else flyCameraToSelectedSatellite(selectedSatelliteDisplayObject(), 0);
@@ -4700,8 +4727,7 @@
         showStarAtmosphereToggleElement = document.getElementById('showStarAtmosphereToggle');
         starCatalogSummaryElement = document.getElementById('starCatalogSummary');
         showOrbitToggle = document.getElementById('showOrbitToggle');
-        orbitViewButton = document.getElementById('orbitViewButton');
-        orbitViewButton.addEventListener('click', toggleFullOrbitView);
+        selectedEarth.addEventListener('change', () => setSelectedEarth(selectedEarth.checked));
         selectFirstStarlinkButton = document.getElementById('selectFirstStarlinkButton');
         selectIssButton = document.getElementById('selectIssButton');
 
@@ -4725,6 +4751,10 @@
                 if (showOrbitToggle.checked===checked) return;
                 showOrbitToggle.checked=checked;
                 showOrbitToggle.dispatchEvent(new Event('change'));
+            },
+            onBackToModel() {
+                setSelectedEarth(true);
+                applyOrbitCameraPreset('home');
             },
             onActive(active) {
                 document.body.classList.toggle('map-pair-active',active);
@@ -4996,7 +5026,7 @@
             if (mapComparison?.active) mapComparison.setOrbits(wantOrbit);
 
             if (!wantOrbit) {
-                if (framedOrbitRecord && !simParams.solarSystemOverview && !mapComparison?.active) toggleFullOrbitView();
+                if (selectedOrbitView.autoFitView === 'orbit' && !simParams.solarSystemOverview && !mapComparison?.active) applyOrbitCameraPreset('home');
                 simParams.showOrbit = false;
                 removeAllGeometry(scene);
                 return;
@@ -6076,7 +6106,6 @@
             controls.enablePan = false;
         }
         framedOrbitRecord = record;
-        if (orbitViewButton) orbitViewButton.textContent = record ? 'View spacecraft' : 'View full orbit';
     }
 
     function applyOrbitCameraPreset(view) {
@@ -6097,6 +6126,7 @@
             return;
         }
         if (!framedOrbitRecord) restoreEarthControlLimits();
+        disableSelectedModelTracking();
         controls.enablePan = true;
         controls.minDistance = close ? Math.max(SELECTED_MODEL_CAMERA_NEAR_SCENE_UNITS * 1.5, frame.range * 0.08) : EARTH_MODE_MIN_DISTANCE;
         controls.maxDistance = Math.max(defaultControlsMaxDistance, frame.range * 1.2);
@@ -6110,19 +6140,11 @@
         selectedOrbitView.update(currentSelectedSatellite, detailedSatelliteModel, true);
     }
 
-    function toggleFullOrbitView() {
-        if (!hasActiveSatelliteSceneRecord(currentSelectedSatellite)) return;
-        if (simParams.solarSystemOverview) setSolarSystemOverviewMode(false);
-        if (!simParams.view3D) view3DToggle.click();
-        if (simParams.viewMercator) viewMercatorToggle.click();
-        if (framedOrbitRecord === currentSelectedSatellite) {
-            const object = selectedSatelliteDisplayObject();
-            restoreEarthControlLimits();
-            flyCameraToSelectedSatellite(object, 0, object === currentSelectedSatellite.mesh);
-            return;
-        }
-        if (!simParams.showOrbit) showOrbitToggle.click();
-        applyOrbitCameraPreset('orbit');
+    function setSelectedEarth(visible) {
+        selectedEarth.checked = visible;
+        if (earthMesh) earthMesh.visible = visible && !simParams.solarSystemOverview;
+        updateStarSkyVisibility();
+        document.getElementById('showFootprintCheckbox').disabled = !visible;
     }
 
     function flyCameraToSelectedSatellite(targetObject, millis = 1500, isSprite = false) {
@@ -6721,7 +6743,10 @@
         const showSelectedObject = showOrbitCamera && (framed || (selectedModelTracking && !cameraMove)) &&
             selectedPropagation && propagatableSelectedSatellite?.mesh?.userData.filterVisible;
         const markedRecord = selectedOrbitView.update(showSelectedObject ? propagatableSelectedSatellite : null,
-            detailedSatelliteModel, framed, selectedPropagation);
+            detailedSatelliteModel, framed, selectedPropagation,
+            !mapComparison?.active && !observatories?.active &&
+                hasActiveSatelliteSceneRecord(currentSelectedSatellite) && !currentSelectedSatellite?.propagationInvalid
+                ? currentSelectedSatellite : null);
         updateSelectedModelLighting(jDay);
 
         if (!simParams.solarSystemOverview && simParams.showOrbitFrame && orbitFrame && currentSelectedSatellite?.satrec) {
@@ -6763,7 +6788,7 @@
         const footprintOptions = {
             selection: currentSelectedSatellite,
             servicing: detailedSatelliteModel?.userData.servicing,
-            showFootprint: !!simParams.showFootprint && !simParams.solarSystemOverview,
+            showFootprint: !!simParams.showFootprint && !simParams.solarSystemOverview && selectedEarth.checked,
             mercatorCtx: null,
             simDate: SIM_DATE,
             propagation: selectedPropagation
@@ -6789,7 +6814,7 @@
             if (simParams.showOrbit && !simParams.solarSystemOverview && propagatableSelectedSatellite) {
                 refreshOrbitTrajectoryIfNeeded(scene, simParams, propagatableSelectedSatellite, { realTimeMs: nowPerf });
                 refreshSelectedOrbitOcclusion(camera, {
-                    earthRadiusScene: EARTH_SCENE_RADIUS,
+                    earthRadiusScene: selectedEarth.checked ? EARTH_SCENE_RADIUS : 0,
                     viewportHeight: renderer.domElement.height,
                     satellitePosition: selectedPropagation ? propagatableSelectedSatellite.mesh.position : null,
                     simTimeMs: SIM_DATE.getTime()

@@ -13,6 +13,7 @@ const html = `
  <div class="dock-title"><svg width="34" height="34" viewBox="0 0 36 36" fill="none" stroke="currentColor" aria-hidden="true"><circle cx="18" cy="18" r="11"/><ellipse cx="18" cy="18" rx="18" ry="5" transform="rotate(-33 18 18)"/><path d="M18 2v8m0 16v8M2 18h8m16 0h8"/><circle cx="18" cy="18" r="2" fill="currentColor"/></svg>
  <div><small>DOCKING REPLAY</small><h2 id="dockName">ASTRA 3B <span>/</span> MEV-1</h2></div></div>
  <div class="dock-modes" role="group" aria-label="Replay mode">${Object.entries(modes).map(([id,title])=>`<button data-mode="${id}">${title}</button>`).join('')}</div>
+ <button data-home>Back to model</button>
  <button data-exit>Exit replay <span aria-hidden="true">×</span></button>
 </header>
 <div class="dock-body">
@@ -124,6 +125,7 @@ export async function showReplay(params) {
         });
         invalidate();
     }
+    element('home').onclick=()=>dialog.close('model');
     element('exit').onclick=()=>dialog.close();
     dialog.addEventListener('cancel',e=>{if(maximum>=0){e.preventDefault();expand(maximum);}});
     dialog.addEventListener('keydown',e=>{
@@ -321,4 +323,5 @@ export async function showReplay(params) {
         for(const key of ['replay','frame','mode','rev','v'])originUrl.searchParams.delete(key);
         history.replaceState(null,'',originUrl);
     }
+    return dialog.returnValue;
 }

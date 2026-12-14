@@ -1,4 +1,6 @@
 import * as THREE from 'three';
+import { createComparisonOrbitLayer } from './comparisonOrbitLayer.js';
+import { fullOrbitCameraFrame } from './orbit/selectedOrbitCurve.js';
 import { eciToGeodetic, gstime, json2satrec, propagate, twoline2satrec } from '../vendor/satellite.js/7.1.0/satellite.es.js';
 import { isHistoricalTrackedRecord } from './trackedObjectCatalog.js';
 import { uniqueModelNorad } from './satelliteModelResolver.js';
@@ -122,7 +124,11 @@ export function createModelEarthView({scene, camera, controls, axes, grid, viewp
     const locationText = document.getElementById('modelOrbitPosition');
     const cameraDistance = document.getElementById('modelCameraDistance');
     const tleDetails = document.getElementById('modelPositionTle');
-    const cameraButtons = [...cameras.querySelectorAll('[data-earth-camera]')];
+    const orbitBox = document.getElementById('modelOrbit');
+    const fullOrbit = document.getElementById('modelFullOrbit');
+    const behindEarth = document.getElementById('modelBehindEarth');
+    const paths = createComparisonOrbitLayer(scene);
+    const cameraButtons = [behindEarth, fullOrbit, ...cameras.querySelectorAll('[data-earth-camera]')];
     const studioButtons = ['toggleAxesBtn','toggleGridBtn'].map(id => document.getElementById(id));
     const atlasFacingCamera = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0), -Math.PI/2);
     let earth, marker, layer, active, timer, serial = 0, cameraMode = 'inspect', followBehind = false;
@@ -144,8 +150,35 @@ export function createModelEarthView({scene, camera, controls, axes, grid, viewp
         layer?.set(beam);
         showBeamNotice(notice, beam, enabled && footprint.checked ? 'No published beam in this catalog for the selected spacecraft.' : '');
     }
+    function setLayers() {
+        if (!active) return;
+        earth.visible = earthBox.checked;
+        updateFootprint();
+        if (!active.elements) return;
+        const {pose, elements, timeMs, id} = active;
+        active.segments = paths.update({
+            poses:[pose], timeMs,
+            systems:[{label:id, reference:{elements, pose}}]
+        },orbitBox.checked);
+        if (cameraMode === 'orbit' && !orbitBox.checked) preset('inspect');
+        redraw();
+    }
+    function noOrbit() {
+        orbitBox.checked = false;
+        fullOrbit.disabled = orbitBox.disabled = true;
+        fullOrbit.title = orbitBox.title = 'No usable orbit at the selected time';
+        const url = new URL(location.href);
+        if (url.searchParams.has('orbits')) {
+            url.searchParams.delete('orbits');
+            history.replaceState(null,'',url);
+        }
+    }
     function reset() {
         serial++;
+        paths.dispose();
+        fullOrbit.disabled = orbitBox.disabled = false;
+        fullOrbit.title = orbitBox.title = '';
+        manualView();
         clearInterval(timer);
         if (active) {
             const {root, saved} = active;
@@ -167,7 +200,7 @@ export function createModelEarthView({scene, camera, controls, axes, grid, viewp
             controls.target.copy(saved.target);
             controls.update();
         }
-        if (!earthBox.checked) cameraMode = 'inspect';
+        if (!earthBox.checked && !orbitBox.checked) cameraMode = 'inspect';
         updateFootprint();
         cameras.hidden = true;
         status.textContent = '';
@@ -177,10 +210,16 @@ export function createModelEarthView({scene, camera, controls, axes, grid, viewp
         tleDetails.open = false;
         tleDetails.querySelector('pre').textContent = locationText.textContent = '';
     }
-    controls.addEventListener('start', () => {
-        if (!active) return;
+    function manualView() {
         followBehind = false;
-        cameraButtons.forEach(button => button.setAttribute('aria-pressed', 'false'));
+        cameraButtons.forEach(button => button.setAttribute('aria-pressed','false'));
+        if (marker) marker.visible = false;
+    }
+    controls.addEventListener('start', () => {
+        if (active) {
+            followBehind = false;
+            cameraButtons.forEach(button => button.setAttribute('aria-pressed','false'));
+        }
     });
     function reportCameraDistance() {
         if (!active) return;
@@ -196,8 +235,9 @@ export function createModelEarthView({scene, camera, controls, axes, grid, viewp
     controls.addEventListener('change', reportCameraDistance);
     function preset(mode = cameraMode) {
         if (!active) return false;
-        cameraMode = mode;
-        followBehind = mode === 'inspect';
+        cameraMode = mode === 'orbit' && !active.segments?.length ? 'inspect' : mode;
+        for (const button of document.querySelectorAll('#modelInspectionViews [aria-pressed=true]')) button.setAttribute('aria-pressed','false');
+        followBehind = cameraMode === 'inspect';
         cameraButtons.forEach(button => {
             button.setAttribute('aria-pressed', String(button.dataset.earthCamera === cameraMode));
         });
@@ -210,8 +250,20 @@ export function createModelEarthView({scene, camera, controls, axes, grid, viewp
         camera.fov = active.saved.fov;
         const radial = earth.position.clone().normalize().negate();
         const tan = Math.tan(THREE.MathUtils.degToRad(camera.fov/2));
-        marker.visible = cameraMode === 'overview' && !active.root.isPoints;
-        if (cameraMode === 'overview') {
+        marker.visible = cameraMode !== 'inspect' && !active.root.isPoints;
+        if (cameraMode === 'orbit') {
+            const {pose, segments} = active;
+            const normal = pose.position.clone().cross(pose.velocity).normalize();
+            const frame = fullOrbitCameraFrame(segments,normal,camera,{
+                earthRadius:radius, halfAngle:Math.atan(tan*Math.min(1,aspect))
+            });
+            if (!frame) return preset('inspect');
+            controls.target.copy(frame.target).sub(pose.position);
+            camera.position.copy(frame.position).sub(pose.position);
+            camera.up.copy(radial);
+            camera.near = frame.range/10000;
+            camera.far = frame.range+frame.radius*4;
+        } else if (cameraMode === 'overview') {
             const side = new THREE.Vector3().crossVectors(radial, new THREE.Vector3(0,1,0));
             if (side.lengthSq() < .001) side.crossVectors(radial, new THREE.Vector3(1,0,0));
             side.normalize();
@@ -255,23 +307,28 @@ export function createModelEarthView({scene, camera, controls, axes, grid, viewp
         axes.visible = grid.visible = false;
         studioButtons.forEach(button => { button.disabled = true; });
         scene.add(earth, marker);
+        earth.visible=earthBox.checked;
         cameras.hidden = false;
     }
     function showReference(root, scaleInfo, entry) {
+        noOrbit();
         activate(root, scaleInfo, null, null);
         const asset = entry.files.glb || entry.files.obj || entry.id;
         const altitudeKm = asset.startsWith('leo/') ? 550 : asset.startsWith('meo/') ? 20200 : 35786;
         earth.name = 'Reference Earth at stated altitude';
-        const radial = active.saved.eye.clone().sub(active.saved.target).normalize();
+        const radial = root.getObjectByName('OpenBEXIPreview')?.getWorldDirection(new THREE.Vector3()).negate()
+            || new THREE.Vector3(.35,.2,1).normalize();
         earth.position.copy(radial).multiplyScalar(-(radius+altitudeKm*1000));
         earth.quaternion.copy(camera.quaternion).multiply(atlasFacingCamera);
         preset('inspect');
         updateFootprint();
         const label = asset === 'geo/mep.glb' ? 'The standalone pod' : 'This model';
         status.textContent = 'True-scale Earth · Reference altitude '+altitudeKm.toLocaleString('en')+
-            ' km. '+label+' has no selected NORAD orbit. Position and pointing are illustrative.';
+            ' km. '+label+' has no usable NORAD orbit here. Position and pointing are illustrative.';
     }
     function applyPose(pose, date) {
+        active.pose = pose;
+        active.timeMs = date.getTime();
         active.root.quaternion.copy(pose.attitude);
         const host = active.root.userData.attachedHostFrame;
         if (host) {
@@ -284,13 +341,21 @@ export function createModelEarthView({scene, camera, controls, axes, grid, viewp
         locationText.hidden = false;
         locationText.textContent = date.toISOString().slice(0,19).replace('T',' ')+' UTC · '+formatTlePosition(pose.geodetic);
     }
-    async function refresh({root, entry, member, view, scaleInfo, elements: selectedSet}) {
+    async function refresh({root, entry, member, view, scaleInfo, elements: selectedSet, requested}) {
         reset();
-        if (!earthBox.checked || !entry) return;
+        if ((!earthBox.checked && !orbitBox.checked) || !entry) return;
         const token = serial;
         status.hidden = false;
+        function unavailable(message) {
+            noOrbit();
+            status.hidden = false;
+            if (requested && root && !root.isPoints) {
+                showReference(root,scaleInfo,entry);
+                status.textContent = message+' '+status.textContent;
+            } else status.textContent = message;
+        }
         if (member?.record && (isHistoricalTrackedRecord(member.record) || (!selectedSet?.omm && member.record.metadata_only))) {
-            status.textContent = 'Position unavailable for this catalog record.';
+            unavailable('Position unavailable for this catalog record.');
             return;
         }
         if (!root) { status.textContent = 'A loaded spacecraft model is required.'; return; }
@@ -324,11 +389,12 @@ export function createModelEarthView({scene, camera, controls, axes, grid, viewp
             }
             if (token !== serial) return;
             activate(root, scaleInfo, selected || id, view);
+            active.elements = elements;
             root.position.set(0,0,0);
             earth.name = 'Earth at propagated UTC';
             applyPose(pose,date);
-            preset();
-            updateFootprint();
+            setLayers();
+            preset(requested || cameraMode);
             tleDetails.hidden = false;
             tleDetails.querySelector('summary').textContent = elements.line1 ? 'Position TLE' : 'Position OMM';
             tleDetails.querySelector('pre').textContent = elements.line1 ? elements.line1+'\n'+elements.line2 : JSON.stringify(elements.omm, null, 2);
@@ -342,7 +408,14 @@ export function createModelEarthView({scene, camera, controls, axes, grid, viewp
                 try {
                     const now = new Date();
                     const next = orbitalPose(elements,now,id,orientation);
+                    const delta = active.pose.position.clone().sub(next.position);
                     applyPose(next,now);
+                    if (cameraMode === 'orbit') {
+                        controls.target.add(delta);
+                        camera.position.add(delta);
+                        controls.update();
+                    }
+                    if (orbitBox.checked) setLayers();
                     if (followBehind) {
                         camera.position.copy(next.position.clone().setLength(camera.position.distanceTo(controls.target)));
                         controls.update();
@@ -350,15 +423,13 @@ export function createModelEarthView({scene, camera, controls, axes, grid, viewp
                     redraw();
                 } catch (error) {
                     reset();
-                    status.hidden = false;
-                    status.textContent = error.message;
+                    unavailable(error.message);
                 }
             }, 1000);
         } catch (error) {
             if (token === serial) {
                 reset();
-                status.hidden = false;
-                status.textContent = error.message;
+                unavailable(error.message);
             }
         }
     }
@@ -370,5 +441,9 @@ export function createModelEarthView({scene, camera, controls, axes, grid, viewp
         const button = event.target.closest('[data-earth-camera]');
         if (button) preset(button.dataset.earthCamera);
     });
-    return {refresh, reset, preset, get active() { return Boolean(active); }};
+    return {
+        refresh, reset, preset, setLayers,
+        inspectDetail() { manualView(); cameraMode = 'inspect'; },
+        get active() { return Boolean(active); }
+    };
 }

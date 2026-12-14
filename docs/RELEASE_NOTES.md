@@ -1,5 +1,15 @@
 # Release notes
 
+## v2.7.2 — December 13, 2026
+
+- Use the camera toolbar above the scene to switch viewpoints, see a full orbit or return to a model with Earth behind it. **More views** keeps additional angles accessible on small screens.
+- Inspect the updated ASTRA 3B and MEV-1 models, the Intelsat 10-02 and MEV-2 assembly, and their downloadable Wavefront assets.
+- Find docked pairs in the catalog and explore a synchronized four-view docking replay. The replay distinguishes simulated motion from archived orbital data.
+- Open a live example from any screenshot in the README. The gallery is grouped by subject.
+- The December 13 catalog refresh includes GP/OMM, TLE, SATCAT and derived tracking data. Where a spacecraft has no usable elements, the viewer labels the reference Earth as illustrative.
+
+[Tagged source](https://github.com/arcazj/openbexi_earth_orbit/tree/v2.7.2) · [User guide](USER_GUIDE.md) · [Runtime dependencies](../release/evidence/openbexi-node-sbom-2.7.2.cdx.json)
+
 ## v2.7.1 — December 6, 2026
 
 - Open `M31-standalone.html` for a fitted view of Andromeda. Both standalone viewers carry their survey images and saved Gaia DR3 fields in the HTML file.

@@ -73,8 +73,13 @@ test('static replay is responsive and restores a bookmarked simulated instant',a
     await expect(dialog.locator('[data-phase]')).toHaveText('Drift');
     await dialog.locator('[aria-label="Go to bookmark"]').selectOption('0');
     await expect(dialog.locator('[data-phase]')).toHaveText('Final');
-    await dialog.locator('[data-exit]').click();
+    const home=dialog.getByRole('button',{name:'Back to model'});
+    await expect(home).toBeInViewport();
+    await home.click();
+    await expect(page).toHaveURL(/display_satellite\.html\?norad=36581/);
     await expect(dialog).toHaveCount(0);
+    await expect(page.locator('#modelEarth')).toBeChecked();
+    await expect(page.locator('#modelBehindEarth')).toHaveAttribute('aria-pressed','true',{timeout:30000});
 });
 
 test('Andromeda live gallery opens Gaia and can navigate to a different field',async({page})=>{

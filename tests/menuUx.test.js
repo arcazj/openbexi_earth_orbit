@@ -265,10 +265,15 @@ function run() {
   const previewDetails = catalogPanel.match(/<details\b[^>]*\bid="selectedModelViewer"[^>]*>/)?.[0];
   assert(previewDetails && !/\sopen\b/.test(previewDetails), 'the model viewer starts collapsed');
   assert(html.includes('id="selectedSatelliteControls" class="satellite-option-grid" aria-label="Selected tracked-object options" aria-hidden="true" hidden'), 'object controls are hidden until a positioned selection');
-  assert(html.includes('id="showFootprintCheckbox"><span>Show Footprint</span>'), 'Show Footprint checkbox exists and is unchecked by default');
+  const cameraBar = indexHtml.slice(indexHtml.indexOf('id="selectedOrbitBar"'),indexHtml.indexOf('id="selectedOrbitMarker"'));
+  for (const id of ['selectedShowEarth','showOrbitToggle','showFootprintCheckbox','orbitViewButton']) {
+    assert(!catalogPanel.includes('id="'+id+'"'), id+' must not be duplicated in the catalogue');
+    assert.equal(cameraBar.split('id="'+id+'"').length,2);
+  }
+  assert(cameraBar.includes('id="showFootprintCheckbox"> Show footprint'), 'Show footprint defaults off');
   assert(html.includes('id="showOnlySelectedSatellite" checked'), 'Show only selected satellite checkbox is checked by default when shown');
   assert(html.includes('id="showOrbitFrameToggle"> Orbit Frame (LVLH)'), 'Orbit Frame checkbox exists and is unchecked by default');
-  assert(html.includes('id="showOrbitToggle"> Show Orbit'), 'Show Orbit checkbox exists and is unchecked by default');
+  assert(cameraBar.includes('id="showOrbitToggle"> Show Orbit'), 'Show Orbit checkbox exists and is unchecked by default');
   assert(!html.includes('No satellite selected'), 'visible no-selection placeholder text is removed from generated menu');
   assert(!html.includes('id="satelliteInfo"'), 'Satellite Selection no longer contains the detailed metadata/TLE table');
 

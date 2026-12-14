@@ -1,3 +1,4 @@
+import {labelCamera,setupModelToolbar} from './modelToolbar.js';
 import {assetFor, catalog, cometSource, covers, day, findComet, frameAt, loadOrbit, timeUrl} from './observatoryData.js';
 import {mountObservatoryMenu} from './observatoryMenu.js';
 import {syncSelectedModelPreview} from './SatelliteMenuLoader.js';
@@ -11,25 +12,30 @@ export function mountObservatoryMain(clock, results, holdCamera, globeVisuals) {
     let item=null, track, pending, failed='', context=false, saved, scene, tickAt=0, lastSecond, poseSecond;
     const viewport=document.createElement('section');
     viewport.id='observatoryViewport';viewport.hidden=true;viewport.setAttribute('aria-label','Selected object orbit');
-    viewport.innerHTML=`<div id="observatoryOrbitBar" class="pair-camera-toolbar" role="group" aria-label="Orbit camera views" hidden>
+    viewport.innerHTML=`<div id="observatoryOrbitBar" class="pair-camera-toolbar model-toolbar" role="group" aria-label="Orbit camera views">
+        <button type="button" class="model-home" title="Centre the selected object with Earth behind it">Back to model</button>
         <div class="pair-main-presets">
-        <button type="button" data-camera="orbit">Full orbit</button>
+        <button type="button" data-camera="side">Side view</button>
+        <button type="button" data-camera="behind"></button>
+        <button type="button" data-camera="home"></button>
+        <button type="button" data-camera="orbit" id="observatoryFollow">View full orbit</button>
         <button type="button" data-camera="reference"></button>
         <button type="button" data-camera="nadir"></button>
-        <button type="button" data-camera="side">Side view</button></div>
-        <button id="observatoryLocate" type="button" hidden></button></div><div id="observatorySky"></div>`;
+        <button id="observatoryInspect" type="button">Inspect model</button>
+        <button id="observatoryContext" type="button" hidden>Show Sun and Earth</button></div>
+        <div class="pair-main-actions">
+        <label><input id="observatoryShowEarth" type="checkbox" checked> Show Earth</label>
+        <label><input id="observatoryShowOrbit" type="checkbox" checked> Show Orbit</label>
+        <button id="observatoryLocate" type="button" hidden></button></div></div><div id="observatorySky"></div>`;
     document.body.append(viewport);
+    setupModelToolbar(el('observatoryOrbitBar'));
     const panel=document.createElement('section');
     panel.className='observatory-tools';
     panel.id='observatorySelection';
     panel.setAttribute('aria-label','Selected telescope or comet');
     panel.innerHTML=`
         <div class="observatory-heading"><h2 id="observatoryName"></h2><button id="observatoryBack" type="button">Back</button></div>
-        <p id="observatoryFrame"></p><div class="observatory-actions">
-        <button id="observatoryFollow" type="button" disabled></button>
-        <button id="observatoryInspect" type="button">Inspect model</button>
-        <button id="observatoryContext" type="button" hidden>Show Sun and Earth</button></div>
-        <label><input id="observatoryShowOrbit" type="checkbox" checked disabled> Show Orbit</label>
+        <p id="observatoryFrame"></p>
         <p id="observatoryModelStatus" role="status" hidden></p>
         <label for="observatoryAt">Simulation date (UTC)</label><input id="observatoryAt" type="datetime-local" step="1">
         <button id="observatoryGo" type="button">Go</button>
@@ -44,6 +50,9 @@ export function mountObservatoryMain(clock, results, holdCamera, globeVisuals) {
         `;
     el('selectedModelViewer').before(panel);
     const presets=[...viewport.querySelectorAll('[data-camera]')];
+    const preset=mode=>presets.find(b=>b.dataset.camera===mode);
+    const home=viewport.querySelector('.model-home');
+    const showEarth=el('observatoryShowEarth');
     const download=document.createElement('a');
     download.id='observatoryDownload';download.textContent='Download OBJ with materials';download.download='';
     el('selectedModelViewerLink').after(download);
@@ -87,7 +96,8 @@ export function mountObservatoryMain(clock, results, holdCamera, globeVisuals) {
     function onView(mode) {
         el('observatoryOrbitBar').hidden=false;
         presets.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.camera===mode)));
-        el('observatoryFollow').textContent=scene.isClose ? 'View full orbit' : item.kind==='comet'?'View comet':'View spacecraft';
+        showEarth.disabled=scene.local && !scene.isClose;
+        showEarth.checked=!showEarth.disabled && scene.showEarth;
         el('observatoryModelStatus').hidden=!scene.isClose || !el('observatoryModelStatus').textContent;
     }
     function onModel(message) {
@@ -102,9 +112,9 @@ export function mountObservatoryMain(clock, results, holdCamera, globeVisuals) {
         el('observatorySpeed').textContent=speed.toFixed(2)+' km/s';
     }
     function availability(available) {
-        el('observatoryFollow').disabled=!available;
-        el('observatoryShowOrbit').disabled=!available;
-        el('observatoryOrbitBar').hidden=!available;
+        for (const button of presets) button.disabled=!available;
+        showEarth.disabled=el('observatoryShowOrbit').disabled=!available;
+        if (!available) onLocate('');
         if (!available) {
             el('observatoryRange').textContent='Unavailable';
             el('observatorySpeed').textContent='Unavailable';
@@ -140,7 +150,9 @@ export function mountObservatoryMain(clock, results, holdCamera, globeVisuals) {
         previewAddress();
         el('observatoryName').textContent=item.name;el('observatoryInspect').hidden=item.kind!=='telescope';
         el('observatoryInspect').setAttribute('aria-expanded','false');
-        el('observatoryFollow').textContent=item.kind==='comet'?'View comet':'View spacecraft';
+        labelCamera(preset('behind'),'Behind',item.name);
+        labelCamera(preset('home'),'Earth behind',item.name);
+        showEarth.checked=true;
         el('observatoryIdentityLabel').textContent=item.kind==='comet'?'Comet designation':'Mission';
         el('observatoryIdentity').textContent=item.kind==='comet'?item.id:(item.scienceEnd?'Retired':'Operating')+(item.norad?' · NORAD '+item.norad:'');
         el('observatoryShowOrbit').checked=true;
@@ -176,8 +188,8 @@ export function mountObservatoryMain(clock, results, holdCamera, globeVisuals) {
     }
     function show(seconds) {
         const local=track.frame==='l2' && !context;
-        presets[1].textContent=track.frame==='earth'?'Fit Earth':local?'Fit L2':'Fit Sun';
-        presets[2].textContent=(track.frame==='earth' || local?'Earth':'Sun')+'-facing side';
+        preset('reference').textContent=track.frame==='earth'?'Fit Earth':local?'Fit L2':'Fit Sun';
+        preset('nadir').textContent=(track.frame==='earth' || local?'Earth':'Sun')+'-facing side';
         el('observatoryRangeLabel').textContent='Distance from '+(local?'Sun–Earth L2':track.frame==='earth'?'Earth’s centre':'the Sun');
         el('observatorySpeedLabel').textContent=track.frame==='earth'?'Earth-relative speed':'Sun-relative speed';
         poseSecond=undefined;
@@ -225,9 +237,26 @@ export function mountObservatoryMain(clock, results, holdCamera, globeVisuals) {
         }).finally(()=>{if (pending===job) pending=null;});
     }
     el('observatoryBack').onclick=()=>{close();results.restore();};
-    presets.forEach(b=>b.onclick=()=>scene?.setView(b.dataset.camera));
-    el('observatoryFollow').onclick=()=>scene?.setView(scene.isClose?'orbit':'object');
-    el('observatoryLocate').onclick=()=>scene?.setView('object');
+    function chooseCamera(mode) {
+        if (!scene?.track) return;
+        if (mode==='home' || mode==='reference') scene.setEarth(true);
+        if (mode==='orbit') {
+            el('observatoryShowOrbit').checked=true;
+            scene.setPath(true);
+        }
+        scene.setView(mode);
+    }
+    presets.forEach(b=>b.onclick=()=>chooseCamera(b.dataset.camera));
+    home.onclick=()=>{
+        if (scene?.track) chooseCamera('home');
+        else if (item?.kind==='telescope') {
+            // A retired telescope can still be inspected without inventing an orbit.
+            location.href=timeUrl('display_satellite.html',{model:assetFor(item),earth:1,camera:'home',at:utc(clock.state().timeMs/1000)});
+        } else if (!el('observatoryHistory').hidden) el('observatoryHistory').click();
+        else el('observatoryAt').focus();
+    };
+    el('observatoryLocate').onclick=()=>chooseCamera('home');
+    showEarth.onchange=()=>scene?.setEarth(showEarth.checked);
     el('observatoryShowOrbit').onchange=e=>scene?.setPath(e.target.checked);
     el('observatoryContext').onclick=()=>{
         if(track){context=!context;scene.mode='orbit';show(clock.state().timeMs/1000);}
@@ -259,7 +288,8 @@ export function mountObservatoryMain(clock, results, holdCamera, globeVisuals) {
             const data=await catalog();
             const target=data.telescopes.find(m=>m.id===id) || await findComet(id);
             await menu.open(target.kind==='telescope'?'telescopes':'comets',false);
-            const view=query.get('observatoryView')==='object'?'object':'orbit';
+            const preset=query.get('observatoryView');
+            const view=['object','home'].includes(preset)?preset:'orbit';
             await menu.select(target,Date.parse(query.get('at'))/1000,view);
         })().catch(async error=>{
             await menu.open('comets',false);

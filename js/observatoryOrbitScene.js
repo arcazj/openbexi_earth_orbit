@@ -60,7 +60,7 @@ export class ObservatoryOrbitScene {
         this.resize.observe(host);
     }
 
-    get isClose() {return this.mode==='object' || this.mode==='side' || this.mode==='nadir';}
+    get isClose() {return ['object','side','nadir','home','behind'].includes(this.mode);}
 
     syncVisuals() {
         const {earth,stars,sky,radius,showSky,dayNight}=this.globeVisuals();
@@ -91,7 +91,7 @@ export class ObservatoryOrbitScene {
         this.item=item;
         this.mode=mode;
         this.frameKey=null;
-        this.showPath=true;
+        this.showPath=this.showEarth=true;
         this.clear();
     }
 
@@ -154,12 +154,18 @@ export class ObservatoryOrbitScene {
         this.arcRadius=new THREE.Sphere().setFromPoints(this.arc).radius;
         this.update(seconds,false);
         if (keepCamera) {
-            this.earth.visible=!this.local || this.isClose;
-            if (this.sun) this.sun.visible=this.earth.visible;
+            this.earth.visible=this.showEarth && (!this.local || this.isClose);
+            if (this.sun) this.sun.visible=!this.local || this.isClose;
             this.onView(this.mode);
             if (this.isClose) this.closeup.follow(this.axes,this.camera,this.controls);
             this.render();
         } else this.setView(this.mode);
+    }
+
+    setEarth(visible) {
+        this.showEarth=visible;
+        if (this.earth) this.earth.visible=visible && (!this.local || this.isClose);
+        this.render();
     }
 
     setPath(visible) {
@@ -172,7 +178,7 @@ export class ObservatoryOrbitScene {
         if (!this.track) return;
         this.mode=mode;
         this.manual=false;
-        this.earth.visible=!this.local || this.isClose;
+        this.earth.visible=this.showEarth && (!this.local || this.isClose);
         if (this.sun) this.sun.visible=!this.local || this.isClose;
         this.onView(mode);
         if (this.isClose) {
@@ -239,6 +245,7 @@ export class ObservatoryOrbitScene {
         const p=this.labels.get('object').point.copy(inFrame(object));
         if (earth) this.earth.position.copy(inFrame(earth));
         this.labels.get('earth').point.copy(this.earth.position);
+        this.closeup.outward=p.clone().sub(this.earth.position).normalize();
         if (this.sun) {
             this.sun.position.copy(inFrame(origin));
             this.labels.get('sun').point.copy(this.sun.position);
@@ -294,7 +301,9 @@ export class ObservatoryOrbitScene {
         for (const [id,{point,node}] of this.labels) {
             const v=close && id==='object' ? new THREE.Vector3().project(this.camera) : point.clone().project(perspective);
             const outside=Math.abs(v.x)>1 || Math.abs(v.y)>1 || Math.abs(v.z)>1;
-            node.hidden=outside || (id==='object' && blocked) || (id==='earth' && !this.earth.visible) || (id==='sun' && !this.sun.visible);
+            node.hidden=outside || (id==='object' && blocked) ||
+                (id==='earth' && (!this.earth.visible || (visibleModel && this.mode==='home'))) ||
+                (id==='sun' && !this.sun.visible);
             if (id==='object') this.onLocate(blocked?'Behind Earth · Locate':outside?'Outside view · Locate':'');
             if (node.hidden) continue;
             const x=(v.x+1)*w/2, y=(1-v.y)*h/2;

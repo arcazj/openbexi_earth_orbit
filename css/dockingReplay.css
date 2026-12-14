@@ -5,11 +5,7 @@
 }
 body > #dockingReplay {position:fixed;z-index:12050;top:12px;left:50%;transform:translateX(-50%);box-shadow:0 3px 14px #0007}
 body > #dockingReplay.dock-map-button {top:var(--dock-action-y,51px)}
-#selectedOrbitBar #dockingReplay {padding:5px 7px;}
-@media (min-width:761px) {
-    #selectedOrbitBar:has(#dockingReplay:not([hidden])) {max-width:max(360px,calc(100vw - 792px));}
-}
-.map-pair-active #selectedSatelliteControls :is(label:has(#showOrbitToggle),label:has(#showFootprintCheckbox),#orbitViewButton){display:none!important}
+.model-toolbar #dockingReplay {padding:4px 7px; font-size:12px;}
 #dockingReplay::before { content:'▶';margin-right:9px;font-size:10px;color:#78f0dd }
 #dockingReplay[hidden], #dockDirectory[hidden], #dockReplay [hidden] {display:none!important}
 body:is(.gaia-active,.observatory-active) > #dockingReplay {display:none}
@@ -47,6 +43,7 @@ body.docking-active {overflow:hidden}
 .dock-title small {display:block;color:#8eacbf;font-size:10px;letter-spacing:.19em;font-weight:650}
 #dockReplay .dock-title h2 {font-size:17px;color:#f3f8ff;font-weight:620;letter-spacing:.01em;white-space:nowrap}
 .dock-title h2 span {color:#6d899f;margin:0 5px}
+#dockReplay [data-home] {background:#ffce78;color:#211704;font-weight:750;border-color:#ffe0a7;white-space:nowrap}
 #dockReplay [data-exit] span {color:#acd2db;font-size:16px;margin-left:5px}
 #dockReplay .dock-modes {border:1px solid #253750;border-radius:8px;padding:3px;background:#07101d;gap:2px}
 #dockReplay [data-mode]{border-color:transparent;background:transparent;color:var(--dc-faint)}
@@ -142,7 +139,8 @@ body.docking-active {overflow:hidden}
     #dockReplay .dock-head, #dockReplay .dock-footer, #dockReplay .dock-body {min-width:0}
     #dockReplay .dock-actions>div:first-child {width:100%;justify-content:center}
     #dockReplay .dock-modes button {font-size:10px;padding-inline:4px}
-    #dockReplay [data-exit] {font-size:11px}
+    #dockReplay [data-exit], #dockReplay [data-home] {font-size:11px;padding-inline:6px}
+    #dockReplay .dock-title h2 {font-size:14px}
     .dock-clock span{display:none}
     .dock-actions>div:last-child {gap:3px}
     #dockReplay .dock-actions button {padding:5px;min-height:30px}

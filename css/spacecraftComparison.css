@@ -92,7 +92,91 @@
 .pair-camera-toolbar label { display: inline-flex; gap: .32rem; align-items: center; white-space: nowrap; font: inherit; }
 .pair-camera-toolbar input { width: 1rem; min-height: 1rem; margin: 0; accent-color: #ffd58e; }
 .pair-camera-toolbar :focus-visible { outline: 2px solid #a8dfff; outline-offset: 2px; }
-.pair-camera-toolbar [data-back] { color: #c2e8ff; }
+/* Camera actions stay with the scene. The selection and telemetry panels
+   can scroll independently without hiding the return control. */
+.model-toolbar, #selectedOrbitBar.model-toolbar, #observatoryOrbitBar.model-toolbar {
+    display: grid;
+    grid-template-columns: auto minmax(0,1fr);
+    grid-template-areas: "home views" "layers layers";
+    align-items: start;
+    gap: 4px 8px;
+    container-type: inline-size;
+    padding: 6px;
+    box-sizing: border-box;
+    background: linear-gradient(160deg,#142433,#0b1622 80%);
+    color:#e5eff6;
+    font: 500 12px/1.3 system-ui,sans-serif;
+    box-shadow: 0 5px 16px #0003;
+}
+.model-toolbar [hidden], .model-toolbar[hidden], .pair-full-active #modelViewBar, .model-embed #modelViewBar { display:none !important; }
+.model-toolbar .pair-main-presets, .model-toolbar .pair-main-actions {
+    display:flex; align-items:center; gap:5px; width:auto; min-width:0;
+    justify-content:flex-start; scrollbar-width:thin; scrollbar-color:#58758a transparent;
+}
+.model-toolbar .model-shortcuts { grid-area:home; display:grid; gap:4px; }
+.model-toolbar .model-shortcuts button { width:100%; }
+.model-toolbar .model-more { font-size:11.5px; color:#bde6fa; background:#10202f; }
+.model-toolbar .model-more::after { content:'▾'; margin-left:6px; }
+.model-toolbar .model-more[aria-expanded=true]::after { content:'▴'; }
+.model-toolbar .pair-main-presets { grid-area:views; max-height:66px; overflow:auto; }
+.model-toolbar.views-open .pair-main-presets { max-height:min(32dvh,260px); }
+.model-toolbar.views-open .pair-main-presets :is(button,a) { height:auto; white-space:normal; overflow-wrap:anywhere; }
+.model-toolbar .pair-main-actions { grid-area:layers; border-top:1px solid #334456; padding-top:4px; }
+.model-toolbar :is(#modelInspectionViews,#earthCameraControls) { display:contents; }
+.model-toolbar :is(button,a,label) {
+    display:inline-flex; align-items:center; justify-content:center; flex:none;
+    color:#d7e7f6; background:#182a3c; padding:4px 8px; border:1px solid #385167;
+    border-radius:6px; font:inherit; box-sizing:border-box; min-height:30px; white-space:nowrap; cursor:pointer;
+    text-decoration:none; margin:0; width:auto; max-width:100%;
+}
+.model-toolbar .pair-main-presets button {
+    display:block; overflow:hidden; text-overflow:ellipsis;
+}
+.model-toolbar .pair-main-presets :is([data-detail=side],[data-detail=behind],[data-detail=partner]) { order:-2; }
+.model-toolbar :is(#modelFullOrbit,#modelBehindEarth,[data-detail=pair]) { order:-1; }
+.model-toolbar label { min-height:26px; border-color:transparent; background:transparent; padding:3px 4px; gap:6px; }
+.model-toolbar label:has(:checked) { background:#12313a; border-color:#27525b; color:#bbf5ed; }
+.model-toolbar label:has(:disabled) { opacity:.62; cursor:default; }
+.model-toolbar input[type=checkbox] { width:14px; height:14px; min-height:0; accent-color:#6be4d2; cursor:inherit; }
+.model-toolbar :is(button,a,label):hover:not(:disabled) { background:#22465b; border-color:#77c4da; color:#fff; }
+.model-toolbar button[aria-pressed=true] { background:#163c43; border-color:#75dacc; color:#cbfff8; }
+.model-toolbar :focus-visible { outline:2px solid white; outline-offset:-3px; }
+.model-toolbar button.model-home {
+    background:#ffce78; border-color:#ffe0a7; color:#211704;
+    gap:6px; font-weight:750; min-height:32px; box-shadow:0 1px 7px #ffbf4226;
+}
+.model-toolbar .model-home::before { content:""; width:14px; height:14px; border-radius:50%;
+    background:radial-gradient(circle,currentColor 0 20%,transparent 21% 46%,currentColor 48% 63%,transparent 65%),
+        linear-gradient(currentColor,currentColor) center / 100% 1px no-repeat,
+        linear-gradient(currentColor,currentColor) center / 1px 100% no-repeat; }
+.model-toolbar button.model-home:hover:not(:disabled) { background:#ffe3af; color:#211704; border-color:#fff; }
+#modelViewBar {
+    position:fixed; z-index:4; top:18px;
+    left:calc(var(--viewer-menu-width) + 28px); right:calc(var(--viewer-settings-width) + 28px);
+    border:1px solid #35475a; border-radius:10px;
+}
+@media (max-width:900px) {
+    #modelViewBar { inset:calc(var(--viewer-menu-height) + 16px) 8px auto; }
+    html:not(.model-embed) body:has(#modelViewBar:not([hidden])) { --viewer-menu-height:16dvh; --viewer-settings-height:24dvh; }
+}
+@container (max-width: 530px) {
+    .model-toolbar .pair-main-presets { flex-wrap:wrap; gap:4px; max-height:68px; }
+    .model-toolbar .pair-main-actions { flex-wrap:wrap; gap:3px; }
+    .model-toolbar :is(button,a,label) { font-size:11.5px; padding:4px 5px; }
+    .model-toolbar .pair-main-presets button { max-width:100%; height:32px; }
+    .model-toolbar .model-shortcuts { gap:4px; }
+    .model-toolbar .model-home::before { display:none; }
+    .model-toolbar label:has(input) { padding-inline:3px; }
+    .model-toolbar .model-more { padding-inline:2px; }
+    .model-toolbar .model-more::after { margin-left:3px; }
+    .model-toolbar label { gap:4px; }
+}
+@container (max-width: 300px) {
+    .model-toolbar .pair-main-presets { grid-column:1/-1; grid-row:2; }
+    .model-toolbar .model-shortcuts { grid-column:1/-1; grid-row:1; display:flex; }
+    .model-toolbar .pair-main-actions { grid-row:3; }
+    .model-toolbar .model-shortcuts button { width:auto; }
+}
 #mapComparisonStageHost {
     position: fixed; z-index: 2094; left: 400px; right: calc(var(--catalog-panel-width,300px) + var(--catalog-panel-right,16px) + 10px);
     top: var(--catalog-panel-top,90px); bottom: calc(var(--data-status-height,0px) + var(--timeline-height,0px) + 10px);

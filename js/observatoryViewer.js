@@ -6,7 +6,10 @@ export function mountObservatoryViewer({loadModel,results,clearModel}) {
     link.id='observatoryViewOrbit';link.hidden=true;
     const follow=document.createElement('a');
     follow.id='observatoryFollowLink';follow.hidden=true;
-    document.getElementById('modelDisplayOptions').prepend(link,follow);
+    const bar=document.getElementById('modelViewBar');
+    const orbit=document.getElementById('modelFullOrbit');
+    const home=bar.querySelector('.model-home');
+    orbit.after(link,follow);
     let current,serial=0;
     function address() {
         if (!current) return;
@@ -17,12 +20,27 @@ export function mountObservatoryViewer({loadModel,results,clearModel}) {
     }
     function action(item) {
         current=item;link.hidden=follow.hidden=!item;
+        orbit.hidden=!!item;
+        const comet=item?.kind==='comet';
+        bar.classList.toggle('comet-links',comet);
+        if (comet) {
+            bar.hidden=false;
+            bar.dispatchEvent(new Event('orbit-toolbar-change'));
+        }
         if (item) {
-            link.textContent=item.kind==='comet'?'Open in Solar System':'View orbit';
+            link.textContent=comet?'Open in Solar System':'View full orbit';
             follow.textContent=item.kind==='comet'?'Follow comet':'View spacecraft in orbit';
             address();
         }
     }
+    home.addEventListener('click',event=>{
+        if (current?.kind!=='comet') return;
+        event.stopImmediatePropagation();
+        address();
+        const url=new URL(follow.href);
+        url.searchParams.set('observatoryView','home');
+        location.href=url.href;
+    },true);
     link.addEventListener('click',address);
     follow.addEventListener('click',address);
     const selectedTime = Date.parse(new URL(location.href).searchParams.get('at'));

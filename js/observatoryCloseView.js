@@ -74,12 +74,14 @@ export class ObservatoryCloseView {
 
     frame(view, axes, camera, controls, cometRange) {
         const rotation = this.rotation(axes);
-        this.followRotation = rotation.clone();
-        const direction = view === 'side' ? axes.yAxis : view === 'nadir' ? axes.zAxis : this.observer(axes);
+        this.earthAligned = view === 'home';
+        this.followRotation = this.earthAligned ? this.earthRotation(axes) : rotation.clone();
+        const direction = this.earthAligned ? this.outward : view === 'side' ? axes.yAxis :
+            view === 'behind' ? axes.xAxis.clone().negate() : view === 'nadir' ? axes.zAxis : this.observer(axes);
         const halfAngle = Math.atan(Math.tan(THREE.MathUtils.degToRad(camera.fov/2))*Math.min(1,camera.aspect));
         const range = this.item.kind === 'comet' ? cometRange : 1.3*(this.radius || 10)/Math.sin(halfAngle);
         controls.target.set(0,0,0);
-        camera.up.copy(axes.xAxis);
+        camera.up.copy(Math.abs(direction.dot(axes.xAxis))>.99 ? axes.yAxis : axes.xAxis);
         camera.position.copy(direction).multiplyScalar(range);
         camera.near = Math.max(.001,range/10000);
         camera.far = range*10000;
@@ -89,9 +91,14 @@ export class ObservatoryCloseView {
         controls.update();
     }
 
+    earthRotation(axes) {
+        const up = Math.abs(this.outward.dot(axes.xAxis))>.99 ? axes.yAxis : axes.xAxis;
+        return new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().lookAt(this.outward, origin, up));
+    }
+
     follow(axes, camera, controls) {
-        const rotation = this.rotation(axes);
-        this.body.quaternion.copy(rotation).multiply(this.previewInverse);
+        this.body.quaternion.copy(this.rotation(axes)).multiply(this.previewInverse);
+        const rotation = this.earthAligned ? this.earthRotation(axes) : this.orbitRotation;
         if (this.followRotation && this.followRotation.angleTo(rotation)>1e-9) {
             const delta = rotation.clone().multiply(this.followRotation.clone().invert());
             camera.position.applyQuaternion(delta);

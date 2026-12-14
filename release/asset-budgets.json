@@ -2,7 +2,8 @@
   "schemaVersion": 1,
   "policy": "regression-ceiling",
   "files": {
-    "index.html": 339000,
+    "index.html": 340500,
+    "js/modelToolbar.js": 3000,
     "js/dockingReplay.js": 21500,
     "js/dockingRenderer.js": 18500,
     "js/dockingMission.js": 9000,
@@ -34,8 +35,8 @@
         "js/domain/index.js",
         "js/satelliteCategoryFilter.js"
       ],
-      "maxBytes": 1354000,
-      "note": "Includes gallery routing and the separately bounded, on-demand docking renderer, replay and ephemeris modules."
+      "maxBytes": 1359000,
+      "note": "Includes shared camera controls, single-object orbits, gallery routing and the separately bounded, on-demand docking renderer, replay and ephemeris modules."
     },
     "vendoredBrowserRuntime": {
       "roots": ["vendor"],

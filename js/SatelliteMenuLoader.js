@@ -486,12 +486,9 @@ export function satelliteMenuLoader() {
     <section id="trackedResultsDrawer" class="tracked-results-drawer" aria-labelledby="trackedResultsTitle" hidden></section>
     <div id="selectedSatelliteControls" class="satellite-option-grid" aria-label="Selected tracked-object options" aria-hidden="true" hidden>
       <label><input type="checkbox" id="showYPRToggle"> Yaw-Pitch-Roll</label>
-      <label class="checkbox-row"><input type="checkbox" id="showFootprintCheckbox"><span>Show Footprint</span></label>
       <div id="publishedFootprintNotice" class="footprint-notice" role="status" hidden></div>
       <label class="checkbox-row"><input type="checkbox" id="showOnlySelectedSatellite" checked><span>Show only selected object</span></label>
       <label><input type="checkbox" id="showOrbitFrameToggle"> Orbit Frame (LVLH)</label>
-      <label><input type="checkbox" id="showOrbitToggle"> Show Orbit</label>
-      <button id="orbitViewButton" type="button" class="satellite-shortcut-button">View full orbit</button>
     </div>
 
     <div id="yprSlidersRow" class="ypr-slider-grid">

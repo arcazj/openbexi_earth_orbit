@@ -101,15 +101,14 @@ export function mountReplayButton(options,workspace) {
         const place=()=>button.style.setProperty('--dock-action-y',Math.max(8,time.getBoundingClientRect().bottom+7)+'px');
         if(time){new ResizeObserver(place).observe(time);window.addEventListener('resize',place);place();}
     }
-    const orbitBar=options.getClock && document.getElementById('selectedOrbitBar');
+    const orbitBar=document.getElementById(options.getClock?'selectedOrbitBar':'modelViewBar');
     let selected='',other='',query='',running=false;
     const refresh=()=>{
         const paired=workspace.isConnected;
         const parent=paired ? workspace.querySelector('.pair-main-actions') :
-            orbitBar && !orbitBar.hidden ? orbitBar : document.body;
+            orbitBar && !orbitBar.hidden ? orbitBar.querySelector('.pair-main-actions') : document.body;
         if(button.parentElement!==parent){
-            if(parent===orbitBar)parent.append(button);
-            else parent.prepend(button);
+            parent.append(button);
         }
         button.hidden=running||!(query||selected||other);
     };
@@ -128,7 +127,18 @@ export function mountReplayButton(options,workspace) {
         running=true;refresh();
         try{
             const {showReplay}=await import('./dockingReplay.js');
-            await showReplay(params);
+            const action=await showReplay(params);
+            if(action==='model'){
+                const bar=workspace.isConnected ? workspace : orbitBar;
+                if((selected || other) && bar && !bar.hidden) bar.querySelector('.model-home').click();
+                else {
+                    const url=new URL('display_satellite.html',document.baseURI);
+                    url.searchParams.set('norad',query || selected || other || '36581');
+                    url.searchParams.set('earth','1');
+                    url.searchParams.set('camera','home');
+                    location.href=url.href;
+                }
+            }
         }catch(error){
             console.error(error);
             button.title=error.message;

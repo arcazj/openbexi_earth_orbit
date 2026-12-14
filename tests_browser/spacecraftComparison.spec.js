@@ -93,12 +93,14 @@ test('the primary is framed against Earth and documented assemblies stay togethe
     await main.getByLabel('Show Orbit',{exact:true}).uncheck();
     expect((await renderedFrame(page)).tracks).toHaveLength(0);
     await expect(main.locator('.pair-line-value')).toBeVisible();
-    await page.locator('.pair-camera-toolbar').getByLabel('Show footprint',{exact:true}).check();
+    await expect(page.getByRole('checkbox',{name:'Show footprint',exact:true})).toHaveCount(1);
+    await main.getByLabel('Show footprint',{exact:true}).check();
     await expect(panel.locator('[data-beam] a')).toHaveAttribute('href',/beam=5491/);
     await expect(panel.locator('time')).toHaveText(utc);
     await main.getByRole('button',{name:'Back to model'}).click();
     await expect(page.locator('.pair-stage')).toHaveCount(0);
-    await expect(page.locator('#modelEarth')).not.toBeChecked();
+    await expect(page.locator('#modelEarth')).toBeChecked();
+    await expect(page.locator('#modelBehindEarth')).toHaveAttribute('aria-pressed','true');
 });
 
 test('a reported undocking restores both spacecraft at their own TLE positions',async({page})=>{

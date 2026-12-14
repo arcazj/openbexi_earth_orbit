@@ -166,7 +166,7 @@ test('phone categories fit, comet lookup requires explicit selection, and the st
     await expect(page.locator('#observatoryFollow')).toBeEnabled({timeout:45000});
     await expect(page.locator('.observatory-marker.target')).toHaveText('1P/Halley');
     await expect(page.locator('#observatoryStatus')).toContainText('NASA/JPL Horizons');
-    await category(page,'View comet').click();
+    await category(page,'Back to model').click();
     await expect(page.locator('#observatoryFollow')).toHaveText('View full orbit');
     await expect(page.locator('.observatory-marker.target')).toBeVisible();
     const sky=await page.locator('#observatorySky').boundingBox();
@@ -186,10 +186,15 @@ test('satellite camera presets follow Hubble in the main scene and retain manual
     await expect(follow).toBeEnabled({timeout:45000});
     const utc=await page.locator('#observatoryAt').inputValue();
     const bar=page.locator('#observatoryOrbitBar');
-    await expect(bar.getByRole('button',{name:'Full orbit',exact:true})).toHaveAttribute('aria-pressed','true');
+    await expect(bar.getByRole('button',{name:'View full orbit',exact:true})).toHaveAttribute('aria-pressed','true');
     await expect(page.locator('#observatoryIdentity')).toContainText('20580');
     await expect(page.locator('#observatoryRange')).toContainText('6,843.9 km');
-    await follow.click();
+    await expect(page.locator('#catalogPanel #observatoryShowOrbit')).toHaveCount(0);
+    await bar.getByLabel('Show Earth').uncheck();
+    await bar.getByRole('button',{name:'Back to model'}).click();
+    await expect(bar.getByLabel('Show Earth')).toBeChecked();
+    await expect(bar.getByRole('button',{name:'Earth behind Hubble Space Telescope'})).toHaveAttribute('aria-pressed','true');
+    await expect(page.locator('.observatory-marker.earth')).toBeHidden();
     const model=page.locator('#observatorySky .model-caption');
     await expect(model).toHaveText('Hubble Space Telescope',{timeout:45000});
     await expect(page.locator('#selectedModelPreview iframe')).toHaveCount(0);
@@ -247,7 +252,7 @@ test('Back restores the selected space station, its model link and its paused ca
     await category(page,'Telescope').click();
     await target(page,'webb').click();
     await expect(page.locator('#observatoryFollow')).toBeEnabled({timeout:45000});
-    await category(page,'View spacecraft').click();
+    await category(page,'Back to model').click();
     await expect(page.locator('.observatory-marker.model-caption')).toBeVisible({timeout:45000});
     await category(page,'Back').click();
     await expect(page.locator('#observatoryViewport')).toBeHidden();

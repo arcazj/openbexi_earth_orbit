@@ -1,3 +1,4 @@
+import {setupModelToolbar} from './modelToolbar.js';
 import {mountReplayButton} from './dockingEntry.js';
 import { comparisonElements, comparisonLink, comparisonObject, comparisonSnapshot, findComparisonObjects,
     loadComparisonDirectory, servicingPartner } from './comparisonCatalog.js';
@@ -30,13 +31,14 @@ export function mountSpacecraftComparison(host, options = {}) {
     const field=el('search'), results=el('results'), content=el('content');
     const workspace=document.createElement('div');
     workspace.className='pair-workspace';
-    workspace.innerHTML='<div class="pair-camera-toolbar" role="group" aria-label="Main comparison camera controls">'+
+    workspace.innerHTML='<div class="pair-camera-toolbar model-toolbar" role="group" aria-label="Main comparison camera controls">'+
+        '<button type="button" data-back class="model-home" title="Return to the selected model with Earth behind it">Back to model</button>'+
         '<div class="pair-main-presets">'+cameraButtons+'</div><div class="pair-main-actions">'+
         '<label><input type="checkbox" data-main-earth> Show Earth</label>'+
         '<label><input type="checkbox" data-main-orbits> Show Orbit</label><label><input type="checkbox" data-main-footprint disabled> Show footprint</label>'+
         '<button type="button" data-reveal hidden>Reveal both</button><button type="button" data-primary hidden>Back to primary</button>'+
-        '<button type="button" data-back></button></div></div><ul class="pair-orbit-legend" aria-label="Comparison orbit legend" hidden></ul>';
-    workspace.querySelector('[data-back]').textContent=options.getClock ? 'Back to map' : 'Back to model';
+        '</div></div><ul class="pair-orbit-legend" aria-label="Comparison orbit legend" hidden></ul>';
+    setupModelToolbar(workspace.querySelector('.model-toolbar'));
     const mainEarth=workspace.querySelector('[data-main-earth]');
     const mainOrbits=workspace.querySelector('[data-main-orbits]');
     const legend=workspace.querySelector('.pair-orbit-legend');
@@ -226,7 +228,7 @@ export function mountSpacecraftComparison(host, options = {}) {
         });
         mainReveal.hidden=!valid || !['behind-a','behind-b','earth','focus-b','primary'].includes(view);
         workspace.querySelector('[data-primary]').hidden=!valid || ['earth','primary'].includes(view);
-        mainOrbits.disabled=!valid;
+        mainEarth.disabled=mainOrbits.disabled=!valid;
         footprint.disabled=!valid || !mainEarth.checked || view==='models';
         const footprintOn=!footprint.disabled && footprint.checked;
         const beam=footprintOn ? systems.map(system=>beams.publishedBeam(system.host.key)).find(Boolean) : null;
@@ -282,7 +284,7 @@ export function mountSpacecraftComparison(host, options = {}) {
             el('names').textContent=a.name+' / '+b.name;
             const names={'behind-a':'Behind '+a.name,'behind-b':'Behind '+b.name,earth:'Earth behind '+a.name};
             for (const button of viewButtons) {
-                if (names[button.dataset.view]) button.textContent=names[button.dataset.view];
+                if (names[button.dataset.view]) button.title=button.textContent=names[button.dataset.view];
             }
             try {
                 scene=api.createComparisonScene(stage,data.objects,syncLink,options.library?.(),notices);
@@ -340,6 +342,10 @@ export function mountSpacecraftComparison(host, options = {}) {
         else if (button.hasAttribute('data-focus')) orbitView='focus-b';
         else orbitView=button.dataset.view || 'side';
         if (orbitView==='earth') mainEarth.checked=true;
+        if (orbitView==='overview' && !mainOrbits.checked) {
+            mainOrbits.checked=true;
+            options.onOrbitsChange?.(true);
+        }
         scene?.resetCamera({zoom: button.hasAttribute('data-primary') ? homeZoom : 1});
         update();syncLink();
         if (button.hasAttribute('data-focus')) workspace.querySelector('[data-primary]').focus({preventScroll:true});
@@ -348,14 +354,25 @@ export function mountSpacecraftComparison(host, options = {}) {
     workspace.addEventListener('click',chooseView);
     function setOrbits(checked,notify=false) {
         mainOrbits.checked=checked;
+        if (checked && view==='models' && outcome?.poses) {
+            orbitView='overview';
+            scene?.resetCamera({});
+        }
         if (notify) options.onOrbitsChange?.(checked);
         update();syncLink();
     }
     mainOrbits.addEventListener('change',()=>setOrbits(mainOrbits.checked,true));
-    workspace.querySelector('[data-back]').addEventListener('click',()=>{end();field.focus({preventScroll:true});});
+    workspace.querySelector('[data-back]').addEventListener('click',()=>{
+        end();
+        options.onBackToModel?.();
+        field.focus({preventScroll:true});
+    });
     mainEarth.addEventListener('change',()=>{
         if (!mainEarth.checked) footprint.checked=false;
-        else if (orbitView==='primary') orbitView='earth';
+        else if (orbitView==='primary' || orbitView==='models') {
+            orbitView='earth';
+            scene?.resetCamera({});
+        }
         update();syncLink();
     });
     footprint.addEventListener('change',()=>{update();syncLink();});

@@ -1386,19 +1386,35 @@ body:has(#launchTimelineToggle:checked, #reentryTimelineToggle:checked) {
 #selectedOrbitBar {
     position: fixed;
     z-index: 2095;
-    top: var(--catalog-panel-top, 52px);
-    left: 50%;
-    transform: translateX(-50%);
-    width: max-content;
-    max-width: calc(100vw - 24px);
+    top: var(--camera-panel-top, 52px);
+    left: 400px;
+    right: calc(var(--catalog-panel-width,300px) + var(--catalog-panel-right,16px) + 10px);
     box-sizing: border-box;
     justify-content: center;
     border: 1px solid #40556b;
     border-radius: .5rem;
 }
 
-#selectedOrbitBar .pair-main-presets { justify-content: center; }
+@media (min-width:761px) and (max-width:1100px) {
+    #selectedOrbitBar { left: calc(28vw + 20px); }
+}
 #selectedOrbitBar [hidden], #selectedOrbitBar[hidden], #selectedOrbitMarker[hidden] { display: none; }
+
+/* Keep just the return action when the sky or planet view suspends a selection. */
+body:is(.solar-system-active,.gaia-active) #selectedOrbitBar:not([hidden]) {
+    display:block;
+    width:132px;
+    right:auto;
+    container-type:normal;
+    padding:4px;
+}
+body:is(.solar-system-active,.gaia-active) #selectedOrbitBar :is(.pair-main-presets,.pair-main-actions,.model-more) { display:none; }
+body.gaia-active #selectedOrbitBar { top:5px; }
+body.gaia-active #selectedOrbitBar.model-toolbar { visibility:visible !important; }
+@media (max-width:760px) {
+    body.gaia-active #selectedOrbitBar { top:calc(var(--catalog-panel-top,100px) + var(--gaia-menu-height) + 8px); }
+    body.gaia-active:has(#selectedOrbitBar:not([hidden])) #gaiaViewport header { top:50px; }
+}
 #selectedOrbitMarker {
     position: fixed;
     left: 0;
@@ -1410,7 +1426,8 @@ body:has(#launchTimelineToggle:checked, #reentryTimelineToggle:checked) {
     filter: drop-shadow(0 0 1px white) drop-shadow(0 0 2px #091019);
 }
 @media (max-width: 760px) {
-    #selectedOrbitBar { top: calc(var(--catalog-panel-top, 52px) + 18dvh + 8px); left: 8px; right: 8px; transform: none; max-width: none; width: auto; }
+    body:has(#selectedOrbitBar:not([hidden])) { --selected-menu-height:clamp(68px,12dvh,110px); }
+    #selectedOrbitBar { top: calc(var(--catalog-panel-top, 52px) + var(--selected-menu-height,18dvh) + 8px); left: 8px; right: 8px; transform: none; max-width: none; width: auto; }
     #selectedOrbitBar .pair-main-presets { width: auto; }
     body:has(#selectedOrbitBar:not([hidden]) .pair-main-presets:not([hidden])) #catalogPanel { max-height: min(24dvh, 180px); }
 }
@@ -1459,6 +1476,10 @@ body:has(#launchTimelineToggle:checked, #reentryTimelineToggle:checked) {
     outline-offset: 2px;
 }
 
+@media (min-width: 761px) {
+    /* A reserved, empty status line takes space away from the orbit on short screens. */
+    body:has(#selectedOrbitBar:not([hidden])) #timeWarpStatus:empty { display:none; }
+}
 #timeWarpStatus {
     flex: 0 0 100%;
     min-height: 1.2em;
@@ -2873,7 +2894,7 @@ body:has(#launchTimelineToggle:checked, #reentryTimelineToggle:checked) {
         max-height: min(42dvh, calc(65dvh - var(--catalog-panel-top, 52px) - var(--data-status-height, 0px) - var(--timeline-height, 0px) - 16px));
         overflow-y: auto;
     }
-    body:has(#selectedOrbitBar:not([hidden])) #ob_menu #controlsContainer,
+    body:has(#selectedOrbitBar:not([hidden])) #ob_menu #controlsContainer { max-height:var(--selected-menu-height); }
     body.map-pair-active #ob_menu #controlsContainer { max-height: 18dvh; }
     body:has(#trackedResultsDrawer:not([hidden])) #ob_menu #controlsContainer { max-height: 26dvh; }
     #trackedResultsDrawer {

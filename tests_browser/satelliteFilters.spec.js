@@ -2681,7 +2681,8 @@ test('the right-hand comparison follows the primary selection and the main simul
   await main.getByLabel('Show Earth',{exact:true}).check();
   await main.getByRole('button',{name:'View full orbit'}).click();
   await main.getByLabel('Show Orbit',{exact:true}).check();
-  await expect(page.locator('.pair-camera-toolbar').getByLabel('Show Orbit',{exact:true})).toBeChecked();
+  await expect(page.getByRole('checkbox',{name:'Show Orbit',exact:true})).toHaveCount(1);
+  await expect(main.getByLabel('Show Orbit',{exact:true})).toBeChecked();
   await expect(main.locator('.pair-orbit-legend li')).toHaveCount(2);
   await expect(page.locator('.pair-camera-toolbar').getByRole('button',{name:'View full orbit'})).toHaveAttribute('aria-pressed','true');
   await main.locator('canvas').focus();
@@ -2693,7 +2694,7 @@ test('the right-hand comparison follows the primary selection and the main simul
   await panel.getByRole('button',{name:'Resume live'}).click();
   await expect(panel.locator('time')).toContainText('Live');
   await expect(panel.getByRole('link',{name:'Open full comparison'})).not.toHaveAttribute('href',/at=/);
-  await main.getByRole('button',{name:'Back to map'}).click();
+  await main.getByRole('button',{name:'Back to model'}).click();
   await expect(main).toBeHidden();
   await selectSatellite(page,'36581');
   await expect(main.locator('.pair-stage')).toHaveCount(0);
@@ -3078,9 +3079,25 @@ test('O3b mPOWER F7 close-up keeps the orbit smooth when the observer rotates', 
   const restoredOrbit = await checkView();
   restoredOrbit.camera.forEach((value, i) => expect(value).toBeCloseTo(overview.camera[i], 7));
   expect(restoredOrbit.maxScreenCoordinate).toBeCloseTo(overview.maxScreenCoordinate, 4);
-  await page.getByRole('button', { name:'View spacecraft' }).click();
-  expect((await checkView()).distance).toBeCloseTo(0.0001, 6);
-  expect(await page.evaluate(()=>window.openbexiSimulation.snapshot().selectedNoradId)).toBe('62362');
+  await page.getByRole('button', { name:'Back to model' }).click();
+  // Home fits the model into the space between the panels, with 100 m as its minimum range.
+  const home = await checkView();
+  expect(home.distance).toBeGreaterThanOrEqual(0.0001 - 1e-10);
+  expect(home.distance).toBeLessThan(0.0002);
+  const returned = await orbitCameraState(page);
+  expect(returned.radial).toBeGreaterThan(.999);
+  expect(returned.pan).toBeLessThan(1e-8);
+  expect(returned.model).toBe(true);
+  for (const toggle of [solarOverview, page.locator('#gaiaExplorerToggle')]) {
+    await toggle.check();
+    const home = page.getByRole('button', {name:'Back to model'});
+    await expect(home).toBeVisible();
+    await expect(page.locator('#selectedOrbitBar .pair-main-presets')).toBeHidden();
+    await home.click();
+    await expect(toggle).not.toBeChecked();
+    await expect.poll(async () => (await orbitCameraState(page)).radial).toBeGreaterThan(.999);
+    expect(await page.evaluate(()=>window.openbexiSimulation.snapshot().selectedNoradId)).toBe('62362');
+  }
 });
 
 async function bootOrbitCamera(page, norad, {expectModel = true} = {}) {
@@ -3137,10 +3154,14 @@ test('ASTRA 3B full orbit shows its position, camera presets and an actionable E
   const replay = page.getByRole('button', {name:'Docking replay', exact:true});
   await expect(bar.getByRole('button', {name:'Docking replay'})).toBeVisible();
   await expect(replay).toHaveCount(1);
+  const more = bar.getByRole('button',{name:'More views'});
+  if (await more.isVisible()) await more.click();
   await expect.poll(() => bar.evaluate(toolbar => [...toolbar.querySelectorAll('button:not([hidden])')].every(button => {
     const {x,y,width,height} = button.getBoundingClientRect();
     return button.contains(document.elementFromPoint(x+width/2,y+height/2));
   }))).toBe(true);
+  const fewer = bar.getByRole('button',{name:'Fewer views'});
+  if (await fewer.isVisible()) await fewer.click();
   const marker = page.getByRole('img', {name:'ASTRA 3B'});
   await expect(marker).toBeVisible();
   const overview = await orbitCameraState(page);
@@ -3167,10 +3188,16 @@ test('ASTRA 3B full orbit shows its position, camera presets and an actionable E
   const side = await orbitCameraState(page);
   expect(Math.abs(side.radial)).toBeLessThan(.01);
   expect(side.model).toBe(true);
-  await bar.getByRole('button', {name:'Full orbit', exact:true}).click();
+  await bar.getByRole('button', {name:'View full orbit', exact:true}).click();
   await expect(marker).toBeVisible();
-  await page.getByRole('button', {name:'View spacecraft'}).click();
-  await expect(bar).toBeHidden();
+  await page.getByRole('button', {name:'Back to model'}).click();
+  await expect(bar).toBeVisible();
+  await expect.poll(async () => (await orbitCameraState(page)).radial).toBeGreaterThan(.999);
+  await expect(page.locator('#catalogPanel #showOrbitToggle,#catalogPanel #showFootprintCheckbox,#catalogPanel #orbitViewButton')).toHaveCount(0);
+  await bar.getByLabel('Show Earth').uncheck();
+  await expect(bar.getByLabel('Show footprint')).toBeDisabled();
+  await bar.getByRole('button',{name:'Back to model'}).click();
+  await expect(bar.getByLabel('Show Earth')).toBeChecked();
   await expect(replay).toBeVisible();
   await expect(marker).toBeHidden();
   expect((await orbitCameraState(page)).model).toBe(true);
@@ -3231,9 +3258,10 @@ test('a satellite without a loadable model has exactly one full-orbit marker', a
   const selectedPoints = () => page.evaluate(async () =>
     (await import('/js/satelliteTLELoader.js')).getSatellitePointCloudDiagnostics().selectedDrawnCount);
   await expect.poll(selectedPoints).toBe(0);
-  await page.getByRole('button', {name:'View spacecraft'}).click();
-  await expect(page.locator('#selectedOrbitMarker')).toBeHidden();
-  await expect.poll(selectedPoints).toBe(1);
+  await page.getByRole('button', {name:'Back to model'}).click();
+  await expect(page.locator('#selectedOrbitMarker')).toBeVisible();
+  await expect.poll(selectedPoints).toBe(0);
+  await expect.poll(async () => (await orbitCameraState(page)).radial).toBeGreaterThan(.999);
 });
 
 test('a two-finger pinch travels from the spacecraft to Earth scale', async ({ page, context }, testInfo) => {

@@ -361,7 +361,9 @@ test('Horizons 3e opens on its aft detail, offers its textured OBJ and uses its 
   expect(archive.status()).toBe(200);
   expect((await archive.body()).subarray(0,2).toString()).toBe('PK');
   await page.locator('#modelEarth').check();
-  await expect(views).toBeHidden();
+  await expect(views).toBeVisible();
+  await views.getByRole('button',{name:'Side view'}).click();
+  await expect(page.locator('#modelEarth')).toBeChecked();
   await expect(page.locator('#modelOrbitPosition')).toContainText('0.0196° S, 168.9532° E · WGS84 altitude 35,784.2 km');
   await page.locator('#modelEarth').uncheck();
   await expect(views).toBeVisible();
@@ -375,8 +377,11 @@ test('the viewer panel shows Intelsat 40e facts and component views with diagnos
   await page.goto('/display_satellite.html?catalog=geo&norad=56174');
   await expect(page.locator('#statusMessage')).toContainText('Loaded obj/geo/56174.glb');
 
-  const options = page.getByRole('region', { name: 'Display Options' });
-  await expect(options.getByRole('heading', { name: 'Compare with' })).toBeVisible();
+  const options = page.getByRole('region', { name: 'Model camera views' });
+  const panel = page.getByRole('region',{name:'Display Options'});
+  await expect(panel.getByRole('heading', { name: 'Compare with' })).toBeVisible();
+  await expect(panel.locator('#modelEarth,#modelOrbit,#modelFootprint,#modelInspectionViews')).toHaveCount(0);
+  await expect(options.getByRole('button',{name:'Back to model'})).toBeVisible();
   await expect(options.getByRole('checkbox', { name: 'Show Earth', exact: true })).not.toBeChecked();
   const footprint = options.getByRole('checkbox', { name: 'Show footprint', exact: true });
   await expect(footprint).not.toBeChecked();
@@ -493,7 +498,7 @@ test('published beam controls use the selected orbit and only link to the source
   await footprint.check();
   await expect(page.locator('#modelBeamNotice')).toContainText('Astra 3B · Beam 6252. Published footprint unavailable');
   await expect(page.locator('#modelBeamNotice a')).toHaveAttribute('href', /satbeams\.com\/footprints\?.*beam=6252&norad=36581/);
-  const behind = page.getByRole('button',{name:'Earth behind spacecraft'});
+  const behind = page.getByRole('button',{name:/^Earth behind .*3B/i});
   await expect(behind).toHaveAttribute('aria-pressed','true');
   const foreground = await earthFraming(page);
   expect(foreground.foreground).toBe(true);
@@ -504,6 +509,38 @@ test('published beam controls use the selected orbit and only link to the source
   expect(foreground.size).toEqual([12756274,12713505,12756274]);
   expect(foreground.fov).toBe(45);
   await expect(page.locator('#modelPositionTle pre')).toHaveText(astra3b.tle_line1+'\n'+astra3b.tle_line2);
+  const bar = page.locator('#modelViewBar');
+  await bar.getByRole('button',{name:'View full orbit'}).click();
+  await expect(bar.getByLabel('Show Orbit')).toBeChecked();
+  await expect(page.locator('#modelFullOrbit')).toHaveAttribute('aria-pressed','true');
+  const track = await page.evaluate(async()=>{
+    const {Line,Vector3} = await import('three');
+    return new Promise(resolve=>{
+      const before=Line.prototype.onBeforeRender;
+      Line.prototype.onBeforeRender=function(renderer,scene,camera,...rest) {
+        before.call(this,renderer,scene,camera,...rest);
+        if (!this.parent?.name.startsWith('Orbit of ')) return;
+        Line.prototype.onBeforeRender=before;
+        const p=this.geometry.attributes.position;
+        let extent=0;
+        for (let i=0;i<p.count;i++) {
+          const point=new Vector3().fromBufferAttribute(p,i).applyMatrix4(this.matrixWorld).project(camera);
+          extent=Math.max(extent,Math.abs(point.x),Math.abs(point.y));
+        }
+        resolve({count:p.count,extent});
+      };
+    });
+  });
+  expect(track.count).toBe(361);
+  expect(track.extent).toBeLessThan(1);
+  await earth.uncheck();
+  await expect(bar.getByLabel('Show Orbit')).toBeChecked();
+  await expect(footprint).toBeDisabled();
+  await bar.getByRole('button',{name:'Back to model'}).click();
+  await expect(earth).toBeChecked();
+  await expect(behind).toHaveAttribute('aria-pressed','true');
+  expect((await earthFraming(page)).foreground).toBe(true);
+  await bar.getByLabel('Show Orbit').uncheck();
   await page.getByRole('button',{name:'Fit Earth and spacecraft'}).click();
   expect((await earthFraming(page)).separation).toBeGreaterThan(.35);
   await page.locator('#modelInformation > summary').click();
@@ -545,6 +582,11 @@ test('live NORAD view advances its TLE position and rejects unusable elements', 
   await page.goto('/display_satellite.html?norad=28358&earth=1&at=2027-04-01T00:00:00Z');
   await expect(page.locator('#modelEarthStatus')).toContainText('TLE for NORAD 28358 is stale');
   await expect(page.locator('#modelFootprint')).toBeDisabled();
+  await page.getByRole('button',{name:'Back to model'}).click();
+  await expect(page.locator('#modelEarthStatus')).toContainText('Reference altitude');
+  await expect(page.locator('#modelOrbit')).toBeDisabled();
+  await expect(page.locator('#modelOrbitPosition')).toBeHidden();
+  expect((await earthFraming(page)).foreground).toBe(true);
 });
 
 test('NORAD search displays a known orbit when spacecraft geometry is unavailable', async ({page}) => {

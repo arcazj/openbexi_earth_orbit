@@ -506,20 +506,12 @@
         }
         .service-panel { margin-bottom: 1rem; }
         .earth-options { min-inline-size: 0; margin: .3rem 0 0; border: 0; padding: .35rem 0 .65rem; }
-        .earth-options label { display: inline-flex; gap: .35rem; align-items: center; margin-right: .8rem; font-size: .84rem; }
-        .earth-options input { width: 1rem; min-height: 1rem; margin: 0; accent-color: #ffd17c; }
         .earth-options p { margin: .45rem 0 0; font-size: .78rem; line-height: 1.4; }
         #modelPositionTle { margin-top: .4rem; font-size: .78rem; }
         #modelPositionTle pre { overflow-x: auto; font-size: .7rem; }
-        #earthCameraControls { margin-top: .45rem; }
-        #earthCameraControls button { padding: .35rem .5rem; font-size: .76rem; }
-        #earthCameraControls button[aria-pressed="true"], #modelInspectionViews button[aria-pressed="true"] { border-color: #ffd17c; color: #ffe1a9; }
         .earth-options a, .model-download { color: #9bd6ff; }
         .model-download { display: inline-block; margin: .55rem .65rem .55rem 0; font-size: .84rem; }
         .model-download[hidden] { display: none; }
-        #modelInspectionViews { display: flex; flex-wrap: wrap; gap: .4rem; margin: .5rem 0 0; }
-        #modelInspectionViews button { padding: .35rem .5rem; font-size: .76rem; }
-        #modelInspectionViews[hidden] { display:none; }
         .service-panel h3 { margin: 0 0 .35rem; font-size: 1rem; }
         .service-panel p, .service-panel details { margin: .45rem 0; font-size: .82rem; line-height: 1.45; }
         .service-panel summary { cursor: pointer; }
@@ -588,13 +580,6 @@
             <section id="modelDisplayOptions" aria-labelledby="modelDisplayHeading">
                 <section id="viewerComparison" aria-label="Spacecraft comparison" hidden></section>
                 <fieldset class="earth-options" aria-label="Orbital view">
-                    <label><input type="checkbox" id="modelEarth">Show Earth</label>
-                    <label><input type="checkbox" id="modelFootprint" disabled>Show footprint</label>
-                    <div id="modelInspectionViews" role="group" aria-label="Spacecraft detail views" hidden></div>
-                    <div id="earthCameraControls" hidden>
-                        <button type="button" data-earth-camera="inspect" aria-pressed="false">Earth behind spacecraft</button>
-                        <button type="button" data-earth-camera="overview" aria-pressed="false">Fit Earth and spacecraft</button>
-                    </div>
                     <p id="modelEarthStatus" role="status" hidden></p>
                     <p id="modelOrbitPosition" aria-live="off" hidden></p>
                     <p id="modelCameraDistance" aria-live="off" hidden></p>
@@ -675,6 +660,22 @@
     </aside>
 </main>
 
+<section id="modelViewBar" class="pair-camera-toolbar model-toolbar" aria-label="Model camera views" hidden>
+    <button type="button" class="model-home" title="Centre the selected object with Earth behind it">Back to model</button>
+    <div class="pair-main-presets">
+        <div id="modelInspectionViews" role="group" aria-label="Spacecraft detail views" hidden></div>
+        <button type="button" id="modelBehindEarth" data-earth-camera="inspect">Earth behind spacecraft</button>
+        <button type="button" id="modelFullOrbit" data-earth-camera="orbit">View full orbit</button>
+        <div id="earthCameraControls" hidden>
+            <button type="button" data-earth-camera="overview" aria-pressed="false">Fit Earth and spacecraft</button>
+        </div>
+    </div>
+    <div class="pair-main-actions">
+        <label><input type="checkbox" id="modelEarth"> Show Earth</label>
+        <label><input type="checkbox" id="modelOrbit"> Show Orbit</label>
+        <label><input type="checkbox" id="modelFootprint" disabled> Show footprint</label>
+    </div>
+</section>
 <section id="comparisonStageHost" aria-label="Main spacecraft comparison view"></section>
 <div id="serviceCaption" hidden></div>
 <div id="statusBar" class="status-bar">
@@ -691,6 +692,7 @@
     import { requestSelectedElements } from './js/selectedElements.js';
     import { isHistoricalTrackedRecord, isTrackedRecordPropagatable } from './js/trackedObjectCatalog.js';
     import { disposeObject, loadGlb, loadGlbGroup, loadObjMtl } from './js/spacecraftMesh.js';
+    import { cameraSubjects, labelCamera, rearDirection, setupModelToolbar } from './js/modelToolbar.js';
     import { mountSpacecraftComparison } from './js/spacecraftComparisonPanel.js';
     import { comparisonObject } from './js/comparisonCatalog.js';
     import { uniqueModelNorad } from './js/satelliteModelResolver.js';
@@ -892,6 +894,16 @@
     scene.add(axesHelper);
     scene.add(gridHelper);
     const earthBox = document.getElementById('modelEarth');
+    const orbitBox = document.getElementById('modelOrbit');
+    const modelBar = document.getElementById('modelViewBar');
+    const behindEarth = document.getElementById('modelBehindEarth');
+    const fullOrbit = document.getElementById('modelFullOrbit');
+    if (!embedded) setupModelToolbar(modelBar);
+    let requestedPreset;
+    function showModelBar(visible) {
+        modelBar.hidden = embedded || !visible;
+        modelBar.dispatchEvent(new Event('orbit-toolbar-change'));
+    }
     const viewerCatalog = !embedded && mountModelViewerCatalog({
         onSelect: record => openNorad(String(record.norad_id), record),
         getSelectedNoradId: () => state.selectedMember?.norad
@@ -922,6 +934,7 @@
                 if (!state.selectedEntry && !state.loadingManager) loadSingleSelection(url.searchParams);
             }
         },
+        onBackToModel: () => requestCamera('inspect'),
         onLink(url) {if (url.href!==location.href) history.replaceState(null,'',url);}
     });
     function comparisonPrimary(entry, member, norad) {
@@ -938,23 +951,42 @@
         const left = document.getElementById('viewerSelectionPanel').getBoundingClientRect().right;
         const right = dom.diagnosticsGrid.closest('.panel').getBoundingClientRect().left;
         const gap = 2*Math.min(midpoint-left, right-midpoint);
-        return gap > 0 ? gap : window.innerWidth;
+        const top = modelBar.getBoundingClientRect().bottom;
+        const height = top ? Math.max(64,window.innerHeight-2*(top+10)) : window.innerHeight;
+        return Math.min(gap > 0 ? gap : window.innerWidth, height);
     }
     function syncEarth() {
-        if (comparison?.active) return;
-        return earthView?.refresh({root: state.currentModel, entry: state.selectedEntry, member: state.selectedMember, elements: state.selectedElements,
-            view: state.lastDiagnostics?.servicing, scaleInfo: state.lastScaleInfo});
+        if (comparison?.active || !earthView) return;
+        const requested = state.currentModel && requestedPreset;
+        if (requested) requestedPreset = null;
+        return earthView.refresh({root: state.currentModel, entry: state.selectedEntry, member: state.selectedMember,
+            elements: state.selectedElements, view: state.lastDiagnostics?.servicing, scaleInfo: state.lastScaleInfo, requested});
     }
-    earthBox.addEventListener('change', async () => {
-        inspectionViews.hidden=earthBox.checked || !inspectionViews.childElementCount;
+    function requestCamera(mode) {
+        clearInspectionView();
+        if (mode === 'orbit') orbitBox.checked = true;
+        if (mode === 'inspect' || !earthView?.active) earthBox.checked = true;
+        requestedPreset = mode;
+        changeLayers();
+    }
+    async function changeLayers() {
+        if (comparison?.active) return;
         const url = new URL(window.location.href);
-        if (earthBox.checked) url.searchParams.set('earth', '1');
-        else url.searchParams.delete('earth');
+        for (const [key, box] of [['earth',earthBox],['orbits',orbitBox]]) {
+            if (box.checked) url.searchParams.set(key,'1');
+            else url.searchParams.delete(key);
+        }
         history.replaceState(null, '', url);
-        if (!earthBox.checked) {
+        if (!earthBox.checked && !orbitBox.checked) {
+            requestedPreset = null;
             earthView?.reset();
-            const detail=url.searchParams.get('detail');
-            if (detail) Array.from(inspectionViews.children).find(b=>b.dataset.detail===detail)?.click();
+            restoreInspectionView(url.searchParams);
+            return;
+        }
+        if (earthView?.active) {
+            earthView.setLayers();
+            if (requestedPreset) earthView.preset(requestedPreset);
+            requestedPreset = null;
             return;
         }
         try {
@@ -969,10 +1001,20 @@
             status.hidden = false;
             status.textContent = 'Earth view could not load. Toggle Show Earth to retry.';
         }
-    });
-    if (!initialComparisonUrl.searchParams.has('compare') && initialComparisonUrl.searchParams.get('earth') === '1') {
-        earthBox.checked = true;
-        earthBox.dispatchEvent(new Event('change'));
+    }
+    earthBox.addEventListener('change',changeLayers);
+    orbitBox.addEventListener('change',changeLayers);
+    modelBar.querySelector('.model-home').onclick = behindEarth.onclick = () => requestCamera('inspect');
+    fullOrbit.onclick = () => requestCamera('orbit');
+    if (!initialComparisonUrl.searchParams.has('compare')) {
+        if (initialComparisonUrl.searchParams.get('camera') === 'home') {
+            requestedPreset = 'inspect';
+            initialComparisonUrl.searchParams.delete('camera');
+            history.replaceState(null,'',initialComparisonUrl);
+        }
+        earthBox.checked = !!requestedPreset || initialComparisonUrl.searchParams.get('earth') === '1';
+        orbitBox.checked = initialComparisonUrl.searchParams.get('orbits') === '1';
+        if (earthBox.checked || orbitBox.checked) changeLayers();
     }
     function updateDownload(entry, view) {
         const pair = view?.shownPair && view.attachment?.assembly;
@@ -1631,6 +1673,7 @@
         updateDownload(null);
         inspectionViews.replaceChildren();
         inspectionViews.hidden=true;
+        showModelBar(false);
         if (!state.currentModel) return;
         scene.remove(state.currentModel);
         disposeObject(state.currentModel);
@@ -1656,9 +1699,23 @@
         }
     }
 
-    function showInspectionViews(root, params) {
-        const { center, size } = measureObject(root);
-        const radius = Math.max(size.length() / 2, 0.01);
+    function restoreInspectionView(params) {
+        const detail = params.get('detail');
+        if (!embedded && !earthBox.checked && !orbitBox.checked && detail) {
+            Array.from(inspectionViews.children).find(b=>b.dataset.detail===detail)?.click();
+        }
+    }
+
+    function updateModelBar(root, params, view) {
+        if (embedded || !root) return;
+        const subjects = cameraSubjects(state.selectedMember?.name || state.selectedEntry.displayName, view);
+        labelCamera(behindEarth,'Earth behind',subjects.primary);
+        showModelBar(true);
+        if (!root.isPoints) showInspectionViews(root,params,subjects);
+    }
+
+    function showInspectionViews(root, params, subjects) {
+        inspectionViews.replaceChildren();
         function addView(key, label, getFrame) {
             const button = document.createElement('button');
             button.type = 'button';
@@ -1666,7 +1723,8 @@
             button.dataset.detail = key;
             button.setAttribute('aria-pressed', 'false');
             button.addEventListener('click', () => {
-                if (earthBox.checked || root !== state.currentModel) return;
+                if (root !== state.currentModel) return;
+                earthView?.inspectDetail();
                 const frame = getFrame();
                 const fit = Math.min(1, viewportWidth() / window.innerHeight);
                 const halfAngle = Math.atan(Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * fit);
@@ -1679,7 +1737,7 @@
                 controls.target.copy(frame.target);
                 camera.position.copy(frame.target).addScaledVector(frame.direction, distance);
                 camera.near = distance / 2000;
-                camera.far = distance * 100;
+                camera.far = earthView?.active ? Math.max(camera.far, distance*100) : distance * 100;
                 camera.updateProjectionMatrix();
                 controls.update();
                 for (const preset of inspectionViews.children) preset.setAttribute('aria-pressed', String(preset === button));
@@ -1690,12 +1748,21 @@
             inspectionViews.append(button);
         }
 
-        for (const [key, label, x, y, z] of [
-            ['front', 'Front view', 0, 0, 1], ['side', 'Side view', 1, 0, 0], ['top', 'Top view', 0, 1, 0]
-        ]) {
-            addView(key, label, () => ({
-                target: center, radius, direction: new THREE.Vector3(x, y, z).transformDirection(root.matrixWorld)
-            }));
+        const directions = [
+            ['side', 'Side view', 1,0,0],
+            ['behind', 'Behind '+subjects.primary, 0,0,rearDirection(subjects)]
+        ];
+        if (subjects.partner) {
+            directions.push(['partner', 'Behind '+subjects.partner, 0,0,rearDirection(subjects,true)],
+                ['pair', 'Inspect both models', .65,-1,.6]);
+        }
+        directions.push(['front', 'Front view', 0,0,1], ['top', 'Top view', 0,1,0]);
+        for (const [key, label, x, y, z] of directions) {
+            addView(key,label,()=>{
+                const {center,size} = measureObject(root);
+                return {target:center, radius:Math.max(size.length()/2,.01),
+                    direction:new THREE.Vector3(x,y,z).transformDirection(root.matrixWorld)};
+            });
         }
         root.traverse(node => {
             const { inspectionView, label, target, radius } = node.userData;
@@ -1706,11 +1773,10 @@
                     radius: radius * node.parent.getWorldScale(new THREE.Vector3()).x };
             });
         });
-        inspectionViews.hidden = earthBox.checked;
+        inspectionViews.hidden = false;
         const detail = params.get('detail');
         const selected = Array.from(inspectionViews.children).find(button => button.dataset.detail === detail);
-        if (selected && !inspectionViews.hidden) selected.click();
-        else if (detail && !selected) clearInspectionView();
+        if (detail && !selected) clearInspectionView();
     }
 
     function fitCameraToObject(root) {
@@ -2049,6 +2115,8 @@
         }
         if (!comparison?.active) history.replaceState(null, '', `${window.location.pathname}?${params.toString()}`);
         if (reuse) {
+            updateModelBar(state.currentModel,params);
+            restoreInspectionView(params);
             refreshGeoReferences();
             syncEarth();
             return;
@@ -2135,8 +2203,10 @@
         } else if (pod) serviceUi.showFamily(servicePanel, 'MEP', member, state.directoryAvailable);
         else if (serviceUi) serviceUi.showFlightLinks(servicePanel);
         orientModelPreview(root);
+        updateModelBar(root,params,view);
         fitCameraToObject(root);
-        if (!embedded && !comparison?.active && !root.isPoints) showInspectionViews(root,params);
+        // The initial fit recentres the root. Apply deep links in that final frame.
+        restoreInspectionView(params);
         updateDiagnostics(diagnostics);
         updateDownload(entry, view);
         syncEarth();
