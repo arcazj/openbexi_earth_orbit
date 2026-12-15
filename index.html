@@ -165,6 +165,7 @@
         selectedOrbitNearestPointDistance,
         syncSatellitePointCloud
     } from './js/satelliteTLELoader.js';
+    import {formatMass, loadSpacecraftFacts, missionRows} from './js/spacecraftFacts.js';
 
     import {
         createYPRFrame,
@@ -2347,6 +2348,7 @@
         'mean_motion_rev_per_day',
         'type',
         'company',
+        'owner',
         'operator',
         'manufacturer',
         'launch_date',
@@ -2418,7 +2420,7 @@
         };
     }
 
-    function satelliteDetailRows(satData) {
+    function satelliteDetailRows(satData, facts = {}) {
         if (!satData) return [];
         const meta = satData.meta ?? {};
         const decay = satData.decay ?? {};
@@ -2427,17 +2429,26 @@
             satData.catalogObject?.international_designator ??
             elementSet.omm?.OBJECT_ID;
         const objectId = decay.object_id ?? satData.object_id ?? meta.object_id;
-        const displayedInternationalDesignator = internationalDesignator ?? objectId;
+        const displayedInternationalDesignator = internationalDesignator ?? objectId ?? facts.international_designator;
+        const flight = facts.flight;
         const rows = [
             ['NORAD ID', satData.norad_id ?? meta.norad_id],
             ['Life-extension role', extensionFamilies[lifeExtensionFamily(satData)]?.role],
             ['International designator', displayedInternationalDesignator],
-            ['Orbit type', satData.orbitType ?? satData.orbit_class ?? satData.type ?? meta.orbital_slot?.nominal],
+            ...missionRows(facts),
+            ['Operator', flight?.operator || satData.operator || meta.operator],
+            ['Owner', facts.owner || satData.owner],
+            ['Manufacturer', flight?.manufacturer || facts.manufacturer || satData.manufacturer || meta.manufacturer],
+            ['Spacecraft bus', facts.bus],
+            ['Launch date', satData.launch_date || meta.launch_date || facts.launch_date],
+            ['Launch mass', formatMass(facts.launch_mass_kg, facts.launch_mass_estimated)],
+            ['GCAT launch mass', facts.alternate_mass],
+            ['Dry mass', formatMass(facts.dry_mass_kg, facts.dry_mass_estimated)],
+            ['Payload', flight?.payload],
+            ['Orbit type', satData.orbitType ?? satData.orbit_class ?? satData.type ?? meta.orbital_slot?.nominal ?? facts.orbit_class],
             ['Inclination (deg)', satData.inclination_deg ?? satData.inclination ?? elementSet.omm?.INCLINATION],
             ['Eccentricity', satData.eccentricity ?? elementSet.omm?.ECCENTRICITY],
             ['Mean motion (rev/day)', satData.mean_motion ?? satData.mean_motion_rev_per_day ?? elementSet.omm?.MEAN_MOTION],
-            ['Owner / operator', satData.owner ?? satData.company ?? satData.operator ?? meta.operator ?? meta.manufacturer],
-            ['Launch date', satData.launch_date ?? meta.launch_date],
             ['Launch site', decay.launch_site ?? satData.launch_site ?? meta.launch_site],
             ['Lifecycle status', satData.lifecycle_status ?? satData.operational_status ?? meta.lifecycle_status],
             ['Decay status', decay.decay_status ?? satData.decay_status],
@@ -2539,7 +2550,7 @@
             return;
         }
 
-        const rows = satelliteDetailRows(satData)
+        const tableRows = facts => satelliteDetailRows(satData, facts)
             .map(([label, value]) => `<tr><th>${escapeHtml(label)}</th><td>${escapeHtml(formatSatelliteDetailValue(value))}</td></tr>`)
             .join('');
         const elementSet = satData.element_set ?? satData.catalogObject?.element_set ?? {};
@@ -2607,8 +2618,9 @@
                 <span>Catalog data</span>
               </summary>
               <table class="selected-satellite-detail-table">
-                <tbody>${rows}</tbody>
+                <tbody>${tableRows()}</tbody>
               </table>
+              <p class="selected-satellite-source-detail" data-facts-credit hidden></p>
               ${sourceSection}
             </details>
             ${elementSection}
@@ -2616,6 +2628,24 @@
         if (markup !== selectedDetailMarkup) {
             selectedSatelliteDetailPanel.innerHTML = markup;
             selectedDetailMarkup = markup;
+            const body = selectedSatelliteDetailPanel.querySelector('.selected-satellite-data-section tbody');
+            const credit = selectedSatelliteDetailPanel.querySelector('[data-facts-credit]');
+            loadSpacecraftFacts(satData.norad_id ?? satData.meta?.norad_id, satData, resolution?.metadataId).then(facts => {
+                // Only update this selection's rows. Leave the disclosure state and the model alone.
+                if (!body.isConnected || !Object.keys(facts).length) return;
+                body.innerHTML = tableRows(facts);
+                const flight = facts.flight;
+                credit.innerHTML = 'Adapted from Jonathan McDowell’s <a href="https://planet4589.org/space/gcat/root.html" target="_blank" rel="noopener">GCAT</a> (<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>)';
+                if (flight?.source_name && /^https:\/\//.test(flight.source_url)) {
+                    const link = document.createElement('a');
+                    link.href = flight.source_url;
+                    link.target = '_blank';
+                    link.rel = 'noopener';
+                    link.textContent = flight.source_name;
+                    credit.append(' · ', link);
+                }
+                credit.hidden = false;
+            });
         }
         selectedSatelliteDetailPanel.hidden = false;
         syncSelectedSatelliteDetailPanelWidth();
@@ -3019,7 +3049,11 @@
         });
 
         try {
-            const connection = await checkServerConnectionWithFallback({ baseUrl: serverConnectionState.baseUrl });
+            // This probe is already deferred. Allow for queued browser requests
+            // while the tracked catalog and optional textures finish loading.
+            const connection = await checkServerConnectionWithFallback({
+                baseUrl: serverConnectionState.baseUrl, timeoutMs: 5000
+            });
             if (!connection.connected) {
                 catalogRevisionWatcher?.stop?.();
                 console.info('[server] Python server unavailable. Continuing with local satellite data.', connection.error);
@@ -6687,6 +6721,7 @@
             let defaultMeoPublished = false;
             await setupTLESatellites(scene, {
                 tleDataSource: 'local files',
+                allowRemoteCatalogFallback: !['127.0.0.1', 'localhost', '[::1]'].includes(location.hostname),
                 chunkSize: SATELLITE_SETUP_CHUNK_SIZE,
                 priorityRecordPredicate: record => String(
                     record?.orbit_class ?? record?.type ?? record?.catalogObject?.orbit_class ?? ''

@@ -2,6 +2,10 @@
 
 **Release data verified at the 20:09 UTC retrieval.** The accepted set contains 19,645 GP/OMM positions, 18,769 compatibility TLEs and 71,648 SATCAT identities. The inventory revision across 24 files is `sha256:98abc1b05fc16e274d5957145850d1be7f67104d675c8730c016adcdccac91fc`.
 
+## Interpreting local updates
+
+The figures below describe the release snapshot. Inspect `/api/data-update-status` for the serving revision and source coverage. Launch and decay provenance uses the exact bytes of `satcat.csv`, including line endings. A local maintenance candidate can correct a verified legacy newline conversion or rebuild derived products before provider checks. See [startup and recovery](../engineering/DATA_MAINTENANCE.md#startup-and-recovery).
+
 ## Change from Git revision d28b95d
 
 The comparison uses unique NORAD IDs in the checked-in files. A changed row includes metadata changes. The updater's own counts use the more recent private cache as the starting point, so those counts differ.

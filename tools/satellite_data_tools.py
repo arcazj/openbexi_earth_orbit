@@ -29,7 +29,7 @@ from urllib import parse, request
 from urllib.error import HTTPError, URLError
 if not __package__:
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from tools.provider_queries import ProviderHTTPError, ProviderQueries, next_allowed_at
+from tools.provider_queries import ProviderHTTPError, ProviderPaused, ProviderQueries, next_allowed_at
 
 
 EARTH_RADIUS_KM = 6378.137
@@ -234,6 +234,7 @@ class FetchResponse:
     status: int = 200
     headers: dict[str, str] = field(default_factory=dict)
     not_modified: bool = False
+    received_at: str | None = field(default=None, compare=False)
 
 
 @dataclass
@@ -1420,6 +1421,16 @@ def tracked_catalog_revision_for_manifest(manifest: object) -> str:
     )
 
 
+def read_satcat_text(path: Path) -> str:
+    """Preserve the published UTF-8 bytes, including CRLF, for source revisions."""
+    return path.read_bytes().decode("utf-8")
+
+
+def legacy_satcat_revision(text: str) -> str:
+    """Identify older timeline sidecars written after universal newline translation."""
+    return catalog_revision_for_text(text.replace("\r\n", "\n").replace("\r", "\n"))
+
+
 def catalog_revision_for_text(text: str) -> str:
     return "sha256:" + hashlib.sha256(text.encode("utf-8")).hexdigest()
 
@@ -1671,7 +1682,7 @@ def build_launch_catalog(
     meta_path = repo_path(root_path, LAUNCHES_META_RELATIVE_PATH)
     input_path = repo_path(root_path, SATCAT_RELATIVE_PATH)
     try:
-        source_text = satcat_text if satcat_text is not None else input_path.read_text(encoding="utf-8")
+        source_text = satcat_text if satcat_text is not None else read_satcat_text(input_path)
         records = satcat_records_from_text(source_text)
         current_launches = launch_events_from_satcat_records(records)
     except Exception as exc:
@@ -2829,7 +2840,7 @@ def _gp_url_metadata(
         if response.headers.get("last-modified"):
             existing["last_modified"] = response.headers["last-modified"]
         existing["status"] = response.status
-        existing["last_attempt_at"] = isoformat_utc(now)
+        existing["last_attempt_at"] = response.received_at or isoformat_utc(now)
         url_meta[response.url] = existing
     return url_meta
 
@@ -3195,14 +3206,16 @@ def export_gp_data(
     )
     partial = not complete_replacement or bool(quarantine)
     catalog_revision = catalog_revision_for_payload(satellites)
+    # A cache replay is not a new observation. Keep the original receipt time.
+    received = max(parse_iso_datetime(response.received_at) or now for _, response in responses)
     success_meta = {
         "schema_version": "2.2.0",
         "parser_version": "2.2.0",
         "dataset_format": "CCSDS_OMM_JSON",
         "source_format": "CCSDS_OMM_JSON",
         "provider": "CelesTrak",
-        "fetched_at": isoformat_utc(now),
-        "retrieval_timestamp": isoformat_utc(now),
+        "fetched_at": isoformat_utc(received),
+        "retrieval_timestamp": isoformat_utc(received),
         "last_success_at": isoformat_utc(now),
         "last_attempt_at": isoformat_utc(now),
         "last_status": "partial" if quarantine else "ok",
@@ -3333,11 +3346,11 @@ def extract_launch_dates_all(
     )
 
 
-def parse_satcat_csv(path: Path) -> dict[str, list[dict[str, str]]]:
-    if not path.exists():
-        raise FileNotFoundError(f"Input not found: {path}")
+def parse_satcat_csv(path: Path, *, source_text: str | None = None) -> dict[str, list[dict[str, str]]]:
+    if source_text is None:
+        source_text = read_satcat_text(path)
     grouped: dict[str, list[dict[str, str]]] = {}
-    with path.open("r", encoding="utf-8", newline="") as handle:
+    with io.StringIO(source_text, newline="") as handle:
         reader = csv.DictReader(handle)
         if not reader.fieldnames:
             raise SatelliteDataError(f"Empty CSV: {path}")
@@ -3421,11 +3434,7 @@ def refresh_satcat_csv(
     meta = load_json(meta_path, {})
     if not isinstance(meta, dict):
         meta = {}
-    if satcat_path.exists():
-        with satcat_path.open("r", encoding="utf-8", newline="") as handle:
-            current_text = handle.read()
-    else:
-        current_text = None
+    current_text = read_satcat_text(satcat_path) if satcat_path.exists() else None
     current_revision = (
         catalog_revision_for_text(current_text)
         if current_text is not None
@@ -4286,8 +4295,7 @@ def build_tracked_catalog(
                 errors=[error],
                 paths={"manifest": str(manifest_path), "metadata": str(meta_path)},
             )
-        with satcat_path.open("r", encoding="utf-8", newline="") as handle:
-            satcat_text = handle.read()
+        satcat_text = read_satcat_text(satcat_path)
     if gp_payload is None:
         gp_payload = load_json(gp_path, [])
     gp_meta = load_json(repo_path(root_path, GP_META_RELATIVE_PATH), {})
@@ -5001,7 +5009,8 @@ def build_decayed_db(
             mode not in {"all", RECONCILIATION_MODE} and
             refresh_result.skipped and
             "not changed" in refresh_result.message.lower() and
-            output_path.exists()
+            output_path.is_file() and input_path.is_file() and
+            meta.get("source_satcat_revision") == catalog_revision_for_text(read_satcat_text(input_path))
         ):
             existing = load_json(output_path, {})
             objects = len(existing) if isinstance(existing, dict) else 0
@@ -5027,7 +5036,8 @@ def build_decayed_db(
                 paths={"decayed": str(output_path), "metadata": str(meta_path), "satcat": str(input_path)},
             )
 
-    if mode != "all" and not force:
+    if (mode != "all" and not force and output_path.is_file() and input_path.is_file()
+            and meta.get("source_satcat_revision") == catalog_revision_for_text(read_satcat_text(input_path))):
         latest = latest_success_time(meta, output_path)
         if is_recent_enough(latest, interval_hours, now=now):
             existing = load_json(output_path, {})
@@ -5042,7 +5052,8 @@ def build_decayed_db(
             )
 
     try:
-        grouped = parse_satcat_csv(input_path)
+        source_text = read_satcat_text(input_path)
+        grouped = parse_satcat_csv(input_path, source_text=source_text)
     except Exception as exc:
         failed_meta = dict(meta)
         failed_meta.update(
@@ -5096,7 +5107,7 @@ def build_decayed_db(
         "catalog_revision": revision,
         "dataset_hash": revision,
         "newest_confirmed_decay_date": newest_confirmed_decay_date,
-        "source_satcat_revision": catalog_revision_for_text(input_path.read_text(encoding="utf-8")),
+        "source_satcat_revision": catalog_revision_for_text(source_text),
         "counts": {
             "objects": len(grouped),
             "records": record_count,
@@ -5353,7 +5364,7 @@ def scheduled_data_update_plan(
         selected.update({"gp", "tle", "tracked", "launches", "decayed"})
     reasons = {name: "freshness expired or data missing" if due[name] else "within freshness window" for name in names}
     satcat_path = root_path / SATCAT_RELATIVE_PATH
-    satcat_revision = catalog_revision_for_text(satcat_path.read_text(encoding="utf-8")) if satcat_path.is_file() else None
+    satcat_revision = catalog_revision_for_text(read_satcat_text(satcat_path)) if satcat_path.is_file() else None
     for name, meta_path, data_path in (
         ("launches", LAUNCHES_META_RELATIVE_PATH, LAUNCHES_RELATIVE_PATH),
         ("decayed", DECAYED_META_RELATIVE_PATH, DECAYED_RELATIVE_PATH),
@@ -5379,6 +5390,7 @@ def scheduled_data_update_plan(
     retry_delays = []
     admission_times = {}
     cached_sources = []
+    cached_gp_groups = []
     cached_tle = state["urls"].get(source_urls_for_mode("incremental")[0], {})
     tle_meta = load_json(root_path / TLE_META_RELATIVE_PATH, {})
     cached_tle_newer = (isinstance(cached_tle.get("response"), dict)
@@ -5404,15 +5416,32 @@ def scheduled_data_update_plan(
             core_paths = {"gp": (GP_RELATIVE_PATH, GP_META_RELATIVE_PATH), "tle": (TLE_RELATIVE_PATH, TLE_META_RELATIVE_PATH),
                           "satcat": (SATCAT_RELATIVE_PATH, SATCAT_META_RELATIVE_PATH)}
             meta = load_json(root_path / core_paths[name][1], {})
-            cache_newer = any((parse_iso_datetime(state["urls"].get(url, {}).get("last_success_at")) or dt.datetime.min.replace(tzinfo=dt.timezone.utc))
-                > (parse_iso_datetime(meta.get("last_success_at")) or dt.datetime.min.replace(tzinfo=dt.timezone.utc)) for url in urls)
-            repair_from_cache = (cache_newer or any(not (root_path / path).is_file() for path in core_paths[name])) and all(
-                isinstance(state["urls"].get(url, {}).get("response"), dict) for url in urls)
+            checked = parse_iso_datetime(meta.get("last_success_at"))
+            missing = any(not (root_path / path).is_file() for path in core_paths[name])
+            reusable = []
+            for url in urls:
+                entry = state["urls"].get(url, {})
+                stamp = parse_iso_datetime(entry.get("last_success_at"))
+                cached = entry.get("response")
+                if (not entry.get("failures") and isinstance(cached, dict)
+                        and cached.get("url") == url and cached.get("status") == 200
+                        and stamp and (missing or (not checked or stamp > checked)
+                                       and now - stamp < dt.timedelta(hours=intervals[name]))):
+                    reusable.append(url)
+            repair_from_cache = len(reusable) == len(urls)
             if repair_from_cache and not state.get("blocked"):
                 due[name] = True
                 reasons[name] = "activate newer cached source or repair missing artifact without a download"
                 cached_sources.append(name)
                 continue
+            if name == "gp" and not state.get("blocked") and any(
+                    state["urls"].get(url, {}).get("failures") for url in urls):
+                # A failed batch cannot be published. Replay its successful groups
+                # only while fresh and retry the remaining queries after admission.
+                cached_gp_groups = [extract_group_from_url(url).lower() for url in reusable]
+                deferred = [next_allowed_at(state, url) for url in urls if url not in reusable]
+                deferred = [value for value in deferred if value and parse_iso_datetime(value) and parse_iso_datetime(value) > now]
+                admission_times[name] = max(deferred, default=isoformat_utc(now))
             if state.get("blocked") or deferred:
                 if deferred and not state.get("blocked") and (due[name] or reconciliation_due[name]):
                     retry_delays.append(max(1, (parse_iso_datetime(max(deferred)) - now).total_seconds()))
@@ -5427,6 +5456,7 @@ def scheduled_data_update_plan(
         "provider_blocked": bool(state.get("blocked")), "provider_error": state.get("error"),
         "next_check_in_seconds": min(retry_delays) if retry_delays else None,
         "cached_sources": cached_sources,
+        "cached_gp_groups": cached_gp_groups,
         "next_allowed_at": admission_times,
     }
 
@@ -5608,6 +5638,23 @@ def maybe_update_satellite_data(
 
         gp_result: UpdateResult | None = None
         if due["gp"] or reconciliation_due["gp"] or satcat_changed:
+            group_results = {"successful": [], "failed": [], "cached": [], "deferred": []}
+            results["gp_groups"] = group_results
+
+            def fetch_group(url, headers=None):
+                group = extract_group_from_url(url).lower()
+                replay = "gp" in plan["cached_sources"] or group in plan["cached_gp_groups"]
+                try:
+                    response = (fetcher.cached if replay else fetcher)(url, headers=headers)
+                except ProviderPaused:
+                    group_results["deferred"].append(group)
+                    raise
+                except Exception:
+                    group_results["failed"].append(group)
+                    raise
+                group_results["cached" if replay else "successful"].append(group)
+                return response
+
             gp_result = record_result(
                 "gp",
                 lambda: export_gp_data(
@@ -5615,7 +5662,7 @@ def maybe_update_satellite_data(
                     mode=RECONCILIATION_MODE if reconciliation_due["gp"] else "incremental",
                     force=force or reconciliation_due["gp"],
                     dry_run=dry_run,
-                    fetcher=fetcher.cached if "gp" in plan["cached_sources"] else fetcher,
+                    fetcher=fetch_group,
                     now=now,
                     **({"local_only": True} if not due["gp"] and not reconciliation_due["gp"] else {}),
                 ),

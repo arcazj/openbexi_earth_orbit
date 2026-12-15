@@ -5,6 +5,8 @@ Current guides for **2.7.3 stable / experimental / non-operational**. Historical
 The user guide covers catalog search, spacecraft controls and model comparisons. The v2.7.3 source includes the viewer, local server and [runtime dependency inventory](../release/evidence/openbexi-node-sbom-2.7.3.cdx.json). [User guide](USER_GUIDE.md) · [v2.7.3 source](https://github.com/arcazj/openbexi_earth_orbit/tree/v2.7.3) · [Roadmap](../ROADMAP.md)
 
 - [Contributing](CONTRIBUTING.md)
+- [Satellite facts and coverage](USER_GUIDE.md#satellite-facts)
+- [Server startup and local catalog recovery](engineering/DATA_MAINTENANCE.md#startup-and-recovery)
 - [Release notes](RELEASE_NOTES.md)
 - [Security](SECURITY.md)
 - [OpenBEXI Earth Orbit Swagger API](SWAGGER.md)

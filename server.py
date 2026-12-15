@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import argparse
 import datetime as dt
+import errno
 import hashlib
 import ipaddress
 import json
@@ -21,9 +22,12 @@ import random
 import re
 import secrets
 import signal
+import sqlite3
 import sys
 import threading
 import time
+from concurrent.futures import ThreadPoolExecutor
+from contextlib import ExitStack
 from http import HTTPStatus
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer as _ThreadingHTTPServer
 from pathlib import Path, PurePosixPath
@@ -31,7 +35,7 @@ from urllib.parse import quote, unquote, urlparse
 
 from services import catalog_api, gaia_archive, observatory_orbits
 from services.selected_elements import SelectedElements
-from services.docking_history import DockingHistory, BUNDLE as DOCKING_BUNDLE
+from services.docking_history import DockingHistory, BUNDLE as DOCKING_BUNDLE, bundled, snapshot as docking_snapshot
 from services.catalog_models import model_library
 from services.v21.security import ApiProblem
 from services.v21.api import V21ApiService, configured_authenticator
@@ -179,6 +183,7 @@ STATIC_PREFIX_SUFFIX_ALLOWLIST = (
 STATIC_JSON_FILE_ALLOWLIST = frozenset(
     {
         ("data", "spacecraft-facts.json"),
+        ("data", "mission-facts.json"),
         ("data", "spacecraft-search-names.json"),
         ("data", "argos-hosts.json"),
         ("data", "stars", "gaia-queries.json"),
@@ -255,6 +260,8 @@ class ThreadingHTTPServer(_ThreadingHTTPServer):
     """Threaded local server with finite request and idle-socket capacity."""
 
     daemon_threads = True
+    # On Windows SO_REUSEADDR lets two live servers accept the same address.
+    allow_reuse_address = os.name != "nt"
     request_queue_size = REQUEST_QUEUE_SIZE
 
     def __init__(self, *args, max_concurrent_requests: int = MAX_CONCURRENT_REQUESTS, **kwargs):
@@ -1218,7 +1225,27 @@ def _safe_json_file(path: Path) -> bytes:
     resolved = path.resolve()
     if not resolved.is_file() or ROOT not in resolved.parents:
         raise FileNotFoundError(path)
-    return resolved.read_bytes()
+    body = resolved.read_bytes()
+    if path.name in ("GP.json", "TLE.json"):
+        sidecar = path.with_suffix(".meta.json")
+        if sidecar.is_symlink():
+            raise FileNotFoundError(path)
+        metadata = _load_metadata(sidecar)
+        expected = [metadata[key] for key in ("catalog_revision", "dataset_hash") if key in metadata]
+        if expected:
+            actual = "sha256:" + hashlib.sha256(body).hexdigest()
+            valid = (body.lstrip().startswith(b"[") and body.rstrip().endswith(b"]")
+                     and all(value == actual for value in expected))
+        else:
+            # Older exports without a digest still need a well-formed catalog.
+            try:
+                valid = (metadata or not sidecar.exists()) and isinstance(_strict_json_loads(body), list)
+            except (ValueError, TypeError):
+                valid = False
+        if not valid:
+            DATA_UPDATE_LOGGER.warning("Rejected invalid %s catalog or mismatched metadata.", path.stem)
+            raise FileNotFoundError(path)
+    return body
 
 
 def _preferred_catalog_path(root: Path = ROOT) -> Path:
@@ -2078,6 +2105,37 @@ def cache_control_for_path(raw_path: str, status: int = HTTPStatus.OK) -> str:
     return "no-cache"
 
 
+class StatusReader:
+    """Share one validation job without holding HTTP slots for a full catalog scan."""
+
+    def __init__(self):
+        self.executor = ThreadPoolExecutor(max_workers=1, thread_name_prefix="catalog-health")
+        self.lock = threading.Lock()
+        self.pending = None
+        self.root = None
+
+    def read(self, root):
+        with self.lock:
+            if self.pending is None or self.pending.done():
+                self.root = root
+                self.pending = self.executor.submit(_cached_data_update_status, root)
+            future = self.pending if self.root == root else None
+        if future is not None:
+            try:
+                return future.result(timeout=0.15)
+            except TimeoutError:
+                if future.done():
+                    return future.result()
+        with DATA_UPDATE_STATUS_LOCK:
+            status = {key: DATA_UPDATE_STATUS.get(key) for key in ("enabled", "running", "state", "worker_alive")}
+        return {**status, "catalog_state": "validating", "data_revision": None,
+                "datasets": {}, "health": {"schemaVersion": 1, "mode": "live", "state": "validating",
+                                          "clock": "wall-utc", "datasets": {}, "diagnostics": []}}
+
+    def close(self):
+        self.executor.shutdown(wait=True)
+
+
 def _cached_data_update_status(root):
     # All browsers share one bounded status calculation; polling never fetches providers.
     key = str(root)
@@ -2378,7 +2436,8 @@ def _data_pointer_identity_from_value(value: object) -> tuple[str, ...] | None:
 
 
 def _selected_data_plane_root(data_plane) -> tuple[Path, tuple[str, ...]]:
-    pointer = data_plane.pointer()
+    pointer = (data_plane.serving_pointer() if SatelliteDataPlane is not None
+               and isinstance(data_plane, SatelliteDataPlane) else data_plane.pointer())
     identity = _data_pointer_identity(pointer)
     if identity is None:
         raise RuntimeError("The selected satellite data pointer is invalid.")
@@ -3666,9 +3725,8 @@ class OpenBexiHandler(SimpleHTTPRequestHandler):
         self,
         *,
         head_only: bool,
-        root: Path | None = None,
     ) -> dict[str, object] | None:
-        snapshot = _load_coherent_tracked_catalog_snapshot(root or self._data_root())
+        snapshot = _load_coherent_tracked_catalog_snapshot(self._data_root())
         if snapshot is not None:
             return snapshot
         self._send_tracked_catalog_unavailable(head_only=head_only)
@@ -3676,18 +3734,15 @@ class OpenBexiHandler(SimpleHTTPRequestHandler):
 
     def _handle_tracked_static_catalog(self, *, head_only: bool) -> bool:
         path = (_normalized_request_path(self.path) or "").rstrip("/").lower()
-        data_root = self._data_root()
-        tracked_files = {
-            "/json/tracked/tracked.manifest.json": _tracked_manifest_path(data_root),
-            "/json/tracked/tracked.meta.json": data_root / "json" / "tracked" / "TRACKED.meta.json",
-        }
-        file_path = tracked_files.get(path)
-        if file_path is None:
+        body_key = {
+            "/json/tracked/tracked.manifest.json": "manifest_body",
+            "/json/tracked/tracked.meta.json": "metadata_body",
+        }.get(path)
+        if body_key is None:
             return False
-        snapshot = self._tracked_catalog_request_snapshot(head_only=head_only, root=data_root)
+        snapshot = self._tracked_catalog_request_snapshot(head_only=head_only)
         if snapshot is None:
             return True
-        body_key = "manifest_body" if file_path == _tracked_manifest_path(data_root) else "metadata_body"
         self._send_bytes(snapshot[body_key], head_only=head_only)
         return True
 
@@ -3756,7 +3811,11 @@ class OpenBexiHandler(SimpleHTTPRequestHandler):
         }.get(path)
         if relative is None:
             return False
-        body = _safe_json_file(self._data_root() / relative)
+        try:
+            body = _safe_json_file(self._data_root() / relative)
+        except FileNotFoundError:
+            self.send_error(HTTPStatus.NOT_FOUND, "Catalog file unavailable")
+            return True
         content_type = "text/csv; charset=utf-8" if relative.suffix.lower() == ".csv" else "application/json; charset=utf-8"
         self._send_bytes(body, content_type=content_type, head_only=head_only)
         return True
@@ -3823,10 +3882,12 @@ class OpenBexiHandler(SimpleHTTPRequestHandler):
 
         if path == "/api/docking-history":
             archive = getattr(self.server, "docking_history", None)
-            if archive is None:
-                self._send_json_file(ROOT / DOCKING_BUNDLE, head_only=head_only)
-            else:
-                self._send_json(archive.read(), head_only=head_only)
+            try:
+                history = archive.read() if archive else docking_snapshot(bundled(ROOT / DOCKING_BUNDLE))
+            except (OSError, sqlite3.Error, ValueError, TypeError, KeyError, IndexError):
+                self.send_error(HTTPStatus.SERVICE_UNAVAILABLE, "Docking history unavailable")
+                return True
+            self._send_json(history, head_only=head_only)
             return True
         if path == "/api/gaia/tap":
             gaia_archive.serve(self, parsed.query)
@@ -3837,7 +3898,12 @@ class OpenBexiHandler(SimpleHTTPRequestHandler):
         if self._handle_catalog_resource(parsed, head_only=head_only):
             return True
         if path.startswith("/api/v1"):
-            if self.v21_router is not None:
+            startup = getattr(self.server, "v21_startup", None)
+            try:
+                ready = startup is None or startup.result(timeout=10)
+            except TimeoutError:
+                ready = False
+            if ready and self.v21_router is not None:
                 self._data_root()
                 return self.v21_router.handle(
                     self,
@@ -3929,7 +3995,14 @@ class OpenBexiHandler(SimpleHTTPRequestHandler):
                 self._send_json_file(self._data_root() / "json" / "tle" / "TLE.json", head_only=head_only)
                 return True
             if path == "/api/satellites":
-                self._send_json_file(_preferred_catalog_path(self._data_root()), head_only=head_only)
+                root = self._data_root()
+                preferred = _preferred_catalog_path(root)
+                try:
+                    self._send_json_file(preferred, head_only=head_only)
+                except FileNotFoundError:
+                    if preferred.name != "GP.json":
+                        raise
+                    self._send_json_file(root / "json/tle/TLE.json", head_only=head_only)
                 return True
             if path == "/api/launches":
                 self._send_json_file(self._data_root() / "json" / "launches" / "launches.json", head_only=head_only)
@@ -3957,7 +4030,10 @@ class OpenBexiHandler(SimpleHTTPRequestHandler):
                 self._send_json_file(self._data_root() / "json" / "decayed" / "decayed.json", head_only=head_only)
                 return True
             if path == "/api/data-update-status":
-                self._send_json(_cached_data_update_status(self._data_root()), head_only=head_only)
+                reader = getattr(self.server, "status_reader", None)
+                root = self._data_root()
+                value = reader.read(root) if isinstance(reader, StatusReader) else _cached_data_update_status(root)
+                self._send_json(value, head_only=head_only)
                 return True
             if path == "/openapi.json":
                 self._send_json(_openapi_document(host), head_only=head_only)
@@ -4139,6 +4215,27 @@ def main() -> None:
         raise RuntimeError("--runtime-dir must resolve inside the project root")
     if runtime_root == ROOT / "json" or ROOT / "json" in runtime_root.parents:
         raise RuntimeError("--runtime-dir must not resolve inside the published json closure")
+    try:
+        server = ThreadingHTTPServer((args.host, args.port), OpenBexiHandler)
+    except OSError as exc:
+        if exc.errno == errno.EADDRINUSE or getattr(exc, "winerror", None) == 10048:
+            raise SystemExit(f"{args.host}:{args.port} is already in use. Stop the existing server or use --port.") from exc
+        raise
+    with ExitStack() as cleanup:
+        cleanup.callback(server.server_close)
+        _run_server(args, server, runtime_root, cors_origins, cleanup)
+
+
+def _start_screening(service):
+    try:
+        service.start()
+        return True
+    except Exception:
+        DATA_UPDATE_LOGGER.exception("API v1 screening service unavailable.")
+        return False
+
+
+def _run_server(args, server, runtime_root, cors_origins, cleanup):
     runtime_root.mkdir(parents=True, exist_ok=True)
     data_plane = (
         SatelliteDataPlane(repository_root=ROOT, state_root=runtime_root / "data-plane")
@@ -4174,7 +4271,6 @@ def main() -> None:
                 cursor_secret=_private_cursor_secret(runtime_root),
                 manager=manager,
             )
-            v21_service.start()
             v21_router = V21HttpRouter(v21_service)
         except Exception as exc:
             if v21_service:
@@ -4184,9 +4280,19 @@ def main() -> None:
             v21_service = None
             v21_store = None
             print(f"API v1 screening service unavailable: {exc}")
+    if v21_store:
+        cleanup.callback(v21_store.close)
+    if v21_service:
+        cleanup.callback(v21_service.stop)
+        # Only screening requests and subsequent catalog registration depend on
+        # this import. Join it before stopping the service or closing its store.
+        startup = cleanup.enter_context(ThreadPoolExecutor(max_workers=1, thread_name_prefix="screening-start"))
+        server.v21_startup = startup.submit(_start_screening, v21_service)
     register_v21_data_root = None
     if v21_service:
         def register_v21_data_root(selected_data_root: Path) -> None:
+            if not server.v21_startup.result():
+                return
             previous_data_root = v21_service.root
             v21_service.root = selected_data_root
             try:
@@ -4207,16 +4313,23 @@ def main() -> None:
     )
     selected_elements = SelectedElements(runtime_root, max(2.0, args.selection_refresh_hours),
                                          online=not args.no_selection_refresh)
-    server = ThreadingHTTPServer(
-        (args.host, args.port),
-        make_handler(
-            serve_static=not args.no_static,
-            cors_origins=cors_origins,
-            v21_router=v21_router,
-            data_root_resolver=data_selection.resolve if data_selection else None,
-            selected_elements=selected_elements,
-        ),
+    server.RequestHandlerClass = make_handler(
+        serve_static=not args.no_static,
+        cors_origins=cors_origins,
+        v21_router=v21_router,
+        data_root_resolver=data_selection.resolve if data_selection else None,
+        selected_elements=selected_elements,
     )
+    server.status_reader = StatusReader()
+    cleanup.callback(server.status_reader.close)
+    try:
+        server.docking_history = DockingHistory(
+            runtime_root, ROOT, data_selection.resolve if data_selection else lambda: ROOT, selected_elements,
+            tolerate_invalid_bundle=True,
+        )
+    except (OSError, sqlite3.Error):
+        DATA_UPDATE_LOGGER.exception("Local docking archive unavailable. Serving the public archive only.")
+        server.docking_history = None
     scheduler = None
     if not args.no_data_update:
         if args.data_update_process and data_plane:
@@ -4242,9 +4355,10 @@ def main() -> None:
             ),
         )
         scheduler.start()
-        server.docking_history = DockingHistory(runtime_root, ROOT,
-            data_selection.resolve if data_selection else lambda: ROOT, selected_elements)
-        server.docking_history.thread.start()
+        cleanup.callback(scheduler.stop)
+        if server.docking_history is not None:
+            server.docking_history.thread.start()
+            cleanup.callback(server.docking_history.close)
     else:
         _set_data_update_status(
             enabled=False,
@@ -4273,7 +4387,7 @@ def main() -> None:
             tool_available=maybe_update_satellite_data is not None,
             import_error=DATA_TOOL_IMPORT_ERROR,
         )
-    url = f"http://{args.host}:{args.port}"
+    url = f"http://{args.host}:{getattr(server, 'server_port', args.port)}"
     print(f"OpenBEXI Earth Orbit server {APP_VERSION} listening on {url}", flush=True)
     print(f"App:  {url}/index.html", flush=True)
     print(f"Docs: {url}/docs", flush=True)
@@ -4296,19 +4410,11 @@ def main() -> None:
         print("Data updates: disabled")
     try:
         if threading.current_thread() is threading.main_thread():
-            signal.signal(signal.SIGTERM, lambda *_: threading.Thread(target=server.shutdown, daemon=True).start())
+            previous = signal.signal(signal.SIGTERM, lambda *_: threading.Thread(target=server.shutdown, daemon=True).start())
+            cleanup.callback(signal.signal, signal.SIGTERM, previous)
         server.serve_forever()
     except KeyboardInterrupt:
         print("\nStopping OpenBEXI server.")
-    finally:
-        if scheduler:
-            server.docking_history.close()
-            scheduler.stop()
-        if v21_service:
-            v21_service.stop()
-        server.server_close()
-        if v21_store:
-            v21_store.close()
 
 
 if __name__ == "__main__":

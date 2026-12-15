@@ -4,6 +4,21 @@ The Python server checks source clocks on startup and then daily. `npm run serve
 
 Server intervals: `--gp-update-interval-hours`, `--tle-update-interval-hours`, `--satcat-update-interval-hours`, `--tracked-update-interval-hours` and `--reconciliation-interval-hours`. Provider admission and pauses still apply; a short interval or `--force` cannot promise newer upstream data. Health thresholds are separate from schedules.
 
+## Startup and recovery
+
+1. Check `/api/health` and `/index.html`. An occupied port causes startup to exit before scheduling maintenance. Stop the duplicate instance in its terminal or choose a free port. To test local data alone, run `python server.py --port 8001 --no-data-update --no-selection-refresh`.
+2. Read `/api/data-update-status`. A brief `validating` response means integrity checks are running. A partial source can still serve useful records. Inspect individual group outcomes, the last successful check and the next permitted attempt. Retained identities and TLE representation limits can explain different GP and TLE counts.
+3. The server prefers a verified promoted snapshot, then a still-valid previous publication, then the release tree. During maintenance the local repair step can pair missing files with matching backups and rebuild derived products in a private candidate. It checks lineage and artifact hashes before promotion. The source clock, provider pauses and quarantine rules still apply. Never delete runtime state to force a retry.
+4. If neither local source data nor a verified backup is available, use a clean checkout of the matching release or import a complete validated candidate. Check the GP and TLE data and metadata pairs, SATCAT and its metadata, the tracked manifest, chunks and metadata, and both timelines together. Preserve pending edits and staged deletions in the original checkout. The optional docking archive has [separate recovery steps](../spacecraft/DOCKING_REPLAY.md#server-and-archive).
+
+The SATCAT revision hashes the exact on-disk bytes. A legacy timeline revision can be migrated only when it matches the known newline transformation and both source and event hashes verify. Other source changes require regeneration. Release files remain untouched by automatic maintenance.
+
+## Refresh satellite facts
+
+Download the [payload table](https://planet4589.org/space/gcat/tsv/cat/psatcat.tsv), [six-digit payload table](https://planet4589.org/space/gcat/tsv/cat/psatcat100k.tsv), [launch table](https://planet4589.org/space/gcat/tsv/launch/launch.tsv) and [geosynchronous table](https://planet4589.org/space/gcat/tsv/derived/geotab.tsv) into one directory, retaining the TSV names. Run `python tools/import_mission_facts.py <directory>` and `node tests/spacecraftFacts.test.js`. The result is an adaptation of Jonathan C. McDowell’s GCAT under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+
+The importer maps documented mission categories and joins launch vehicles by launch designation. It retains dated longitude only for active payloads classified as stationary. Flight references are keyed by NORAD ID and international designator. A conflicting designator suppresses the enrichment. Review source changes before publishing the optional reference files. The maintenance worker does not download them.
+
 ## Tool behavior
 
 Run `node scripts/python.mjs tools/satellite_data_tools.py --help` and each subcommand's `--help` for exact options. Commands operate on `--root`; use an isolated root for experiments.

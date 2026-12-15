@@ -85,6 +85,12 @@ A staged update becomes active only after complete-catalog validation and atomic
 
 Tracked routes return `503 TRACKED_CATALOG_UNAVAILABLE` while the selected tracked closure is missing, corrupt, or inconsistent. A healthy HTTP process can still report degraded catalog health. Normal client disconnects close the request without a second error response.
 
+### Data status during startup
+
+The first `GET /api/data-update-status` can return HTTP 200 with `catalog_state` and `health.state` set to `validating`, empty dataset maps and a null `data_revision`. Retry after two seconds. Concurrent callers share validation work. The eventual health rows include coverage, available group outcomes and counts. A partial GP or TLE row can coexist with current SATCAT, tracked, launch and decay rows.
+
+The local server exposes satellite references separately at `/data/spacecraft-facts.json` and `/data/mission-facts.json`. These optional files load on selection and do not change the orbital dataset revision. See [Satellite facts](USER_GUIDE.md#satellite-facts).
+
 ## Static Documentation
 
 - Local standard Swagger UI page: `swagger.html`

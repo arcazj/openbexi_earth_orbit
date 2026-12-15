@@ -19,6 +19,10 @@ npm run serve
 
 Open [the local app](http://127.0.0.1:8000/index.html) in a WebGL 2 browser.
 
+Select a satellite and expand **Catalog data** to see its mission, launch, manufacturer, mass and other published specifications. The extra reference files load on selection. See the [user guide](docs/USER_GUIDE.md#satellite-facts) for coverage and sources.
+
+If the page stalls, check [server health](http://127.0.0.1:8000/api/health) and [data status](http://127.0.0.1:8000/api/data-update-status). One server can listen on a given address and port. Use `python server.py --port 8001 --no-data-update --no-selection-refresh` for a separate offline launch. A missing docking archive leaves the globe available. See [startup and recovery](docs/engineering/DATA_MAINTENANCE.md#startup-and-recovery).
+
 ## v2.7.3 screenshots
 
 | Cosmos | Space telescopes | Stations and flight history | Satellites |

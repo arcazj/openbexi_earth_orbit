@@ -9,7 +9,7 @@ const REASONS = {
     missing_revision: 'No accepted source revision.', check_time_unknown: 'Last successful check is unknown.',
     refresh_overdue: 'The successful check is older than its freshness threshold.',
     update_failed: 'The last update failed; accepted data is retained.',
-    partial_source: 'Some source records or elements are unavailable.',
+    partial_source: 'This update covers a subset. Previously accepted records may be retained.',
     admitted_source_checked: 'The admitted source was checked; global completeness is not asserted.',
     source_dependency_unhealthy: 'A source used to build this dataset needs attention.'
 };
@@ -22,7 +22,7 @@ export function staticDataHealth(metadata, policy, now = Date.now()) {
         const meta = metadata[key] || {};
         const candidate = meta.catalog_revision || meta.dataset_hash || meta.manifest_hash;
         const revision = typeof candidate === 'string' && /^(?:sha256:)?[a-f0-9]{64}$/.test(candidate) ? candidate : null;
-        const contentAt = stamp(meta.content_timestamp || meta.fetched_at || meta.retrieval_timestamp || meta.built_at || meta.derived_at);
+        const contentAt = stamp(meta.content_timestamp || meta.derived_at || meta.fetched_at || meta.retrieval_timestamp || meta.built_at);
         const checkedAt = stamp(meta.last_success_at || meta.revalidated_at);
         const thresholdHours = policy?.thresholdHours?.[key] ?? null;
         const checkAgeHours = age(checkedAt, now);
@@ -69,7 +69,8 @@ export function renderDataHealth(health, documentObj = globalThis.document) {
     const entries = Object.entries(health.datasets || {}).filter(([key]) => key in LABELS);
     const stale = entries.some(([, row]) => row.state === 'stale');
     const issue = entries.some(([, row]) => ['unavailable', 'unknown', 'degraded'].includes(row.state));
-    const summary = health.mode === 'snapshot' ? `Packaged snapshot${stale ? ' · some sources are old' : ''}.`
+    const summary = health.state === 'validating' ? 'Checking local catalog integrity…'
+        : health.mode === 'snapshot' ? `Packaged snapshot${stale ? ' · some sources are old' : ''}.`
         : stale ? 'Some sources are old; saved data is in use.'
         : issue ? 'Some sources need attention; saved data is in use.'
         : 'Sources checked · coverage is limited.';
@@ -87,7 +88,7 @@ export function renderDataHealth(health, documentObj = globalThis.document) {
         });
     }
     if (container) {
-        const signature = JSON.stringify(entries.map(([key, row]) => [key, row.state, row.revision, row.contentAt, row.checkedAt, row.freshnessAt, row.lineageState, Math.floor(row.checkAgeHours ?? -1), row.attemptedAt, row.nextPermittedAttemptAt, row.nextScheduledCheckAt, row.thresholdHours, row.reason, row.coverage]));
+        const signature = JSON.stringify(entries.map(([key, row]) => [key, row.state, row.revision, row.contentAt, row.checkedAt, row.freshnessAt, row.lineageState, Math.floor(row.checkAgeHours ?? -1), row.attemptedAt, row.nextPermittedAttemptAt, row.nextScheduledCheckAt, row.thresholdHours, row.reason, row.coverage, row.groups, row.retained, row.unrepresentable, row.lastReconciledAt, row.recoveryAction]));
         if (container.dataset.signature !== signature) {
             const nodes = entries.map(([key, row]) => {
                 const section = documentObj.createElement('section');
@@ -95,6 +96,12 @@ export function renderDataHealth(health, documentObj = globalThis.document) {
                 heading.textContent = `${LABELS[key]} · ${row.state} · ${row.coverage} coverage`;
                 section.append(heading);
                 const fields = [
+                    ...(row.lastReconciledAt ? [['Last reconciliation', row.lastReconciledAt]] : []),
+                    ...(row.recoveryAction ? [['Next action', row.recoveryAction]] : []),
+                    ...Object.entries(row.groups || {}).filter(([, groups]) => Array.isArray(groups) && groups.length)
+                        .map(([key, groups]) => [`GP groups ${key} (${groups.length})`, groups.join(', ')]),
+                    ...(Number.isInteger(row.retained) ? [['Retained records', String(row.retained)]] : []),
+                    ...(Number.isInteger(row.unrepresentable) ? [['Outside TLE format', String(row.unrepresentable)]] : []),
                     ['Content obtained', row.contentAt], ['Successful check', row.checkedAt],
                     ['Age since check', Number.isFinite(row.checkAgeHours) ? `${Math.floor(row.checkAgeHours)} hours` : null],
                     ...(row.dependencies?.length ? [['Source linkage', row.lineageState || 'Unknown'], ['Freshness verified', row.freshnessAt]] : []),

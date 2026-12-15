@@ -491,6 +491,9 @@ function metadataSourceStatus(metadata) {
         metadata.partial_update !== true && rejected === 0) {
         return { source_status: 'COMPLETE', partial_update: false };
     }
+    if (status === 'ok' && (explicitSourceStatus === 'PARTIAL' || metadata.partial_update === true)) {
+        return { source_status: 'PARTIAL', partial_update: true };
+    }
     if (status === 'ok' && rejected === 0 && !isIncremental) {
         return { source_status: 'COMPLETE', partial_update: false };
     }
@@ -501,6 +504,10 @@ function metadataSourceStatus(metadata) {
 }
 
 export async function buildTleDatasetProvenance(records, metadata, options = {}) {
+    return buildDatasetProvenance(records, metadata, options, 'tle');
+}
+
+async function buildDatasetProvenance(records, metadata, options, kind) {
     const referenceTime = normalizeUtcInstant(
         options.reference_time ?? options.referenceTime ?? options.now?.() ?? new Date(),
         'catalog reference time'
@@ -515,7 +522,7 @@ export async function buildTleDatasetProvenance(records, metadata, options = {})
         source_id: options.source_id ?? options.sourceId ?? 'celestrak-gp-catalog',
         provider: options.provider ?? 'CelesTrak',
         retrieved_at: metadataTimestamp,
-        dataset_id: options.dataset_id ?? options.datasetId ?? `tle-catalog:${datasetHash.split(':')[1].slice(0, 16)}`,
+        dataset_id: options.dataset_id ?? options.datasetId ?? `${kind}-catalog:${datasetHash.split(':')[1].slice(0, 16)}`,
         dataset_hash: datasetHash,
         source_uri: options.source_uri ?? options.sourceUri ?? sourceUrls[0] ?? null,
         source_status: status.source_status,
@@ -525,12 +532,7 @@ export async function buildTleDatasetProvenance(records, metadata, options = {})
 }
 
 export async function buildGpDatasetProvenance(records, metadata, options = {}) {
-    const datasetHash = await computeGpDatasetHash(records, options);
-    return buildTleDatasetProvenance(records, metadata, {
-        ...options,
-        source_id: options.source_id ?? options.sourceId ?? 'celestrak-gp-catalog',
-        dataset_id: options.dataset_id ?? options.datasetId ?? `gp-catalog:${datasetHash.split(':')[1].slice(0, 16)}`
-    });
+    return buildDatasetProvenance(records, metadata, options, 'gp');
 }
 
 export async function validateTleCatalogForDisplay(records, metadata, options = {}) {
@@ -774,6 +776,7 @@ export async function validateGpCatalogForDisplay(records, metadata, options = {
             if (!validInitializedSatrec(satrec)) {
                 throw Object.assign(new Error('OMM SGP4 initialization failed.'), { code: 'OMM_SGP4_INITIALIZATION_FAILED' });
             }
+            options.initializedSatellites?.set(catalogObject, satrec);
             accepted.push({ ...record, catalogObject, sourceIndex });
         } catch (error) {
             quarantine.push(Object.freeze({
@@ -1298,7 +1301,7 @@ async function processSatellites(scene, catalogData, baseMaterial, options = {})
                 if (!satelliteLib.json2satrec || !elementSet?.omm) {
                     throw new Error('satellite.js json2satrec and canonical OMM fields are required.');
                 }
-                satrec = satelliteLib.json2satrec(elementSet.omm);
+                satrec = options.initializedSatellites?.get(catalogObject) ?? satelliteLib.json2satrec(elementSet.omm);
             } else {
                 if (!satelliteLib.twoline2satrec || !tle_line1 || !tle_line2) {
                     throw new Error('satellite.js twoline2satrec and both TLE lines are required.');
@@ -1359,120 +1362,66 @@ export async function setupTLESatellites(scene, options = {}) {
         gpMetaOverride = null,
         tleDataOverride = null,
         tleMetaOverride = null,
-        gpDataSource = null,
-        tleDataSource = 'local files',
         satelliteMaterialOverride = null,
         satelliteIconTextureLoader = textureLoader
     } = options;
     const catalogRuntimePolicy = resolveCatalogRuntimePolicy(options);
-    const GP_BASE_URL = 'json/gp/';
-    const TLE_BASE_URL = 'json/tle/';
-    console.log('Attempting to load GP/OMM data from:', GP_BASE_URL);
-    const primaryGpUrl = GP_BASE_URL + 'GP.json';
-    const primaryTleUrl = TLE_BASE_URL + 'TLE.json';
-    const catalogFetchOptions = options.forceCatalogRefresh ? { cache: 'no-store' } : {};
-    const fetchCatalogJson = (url) => fetchJSON(url, catalogFetchOptions);
+    const fetchOptions = options.forceCatalogRefresh ? {cache: 'no-store'} : {};
+    const initializedSatellites = new WeakMap();
+    const validationOptions = {
+        ...options, initializedSatellites,
+        reference_time: options.catalogReferenceTime ?? options.referenceTime ?? options.now?.() ?? new Date()
+    };
+    const available = data => Array.isArray(data) && data.length > 0;
+    const kinds = !available(gpDataOverride) && available(tleDataOverride) ? ['TLE'] : ['GP', 'TLE'];
 
     try {
-        let catalogData = null;
-        let catalogKind = 'GP';
-        const catalogDataSource = gpDataSource || tleDataSource;
-        if (Array.isArray(gpDataOverride) && gpDataOverride.length > 0) {
-            catalogData = gpDataOverride;
-        } else if (Array.isArray(tleDataOverride) && tleDataOverride.length > 0) {
-            catalogData = tleDataOverride;
-            catalogKind = 'TLE';
-        } else {
-            catalogData = await fetchCatalogJson(primaryGpUrl);
-            if (!Array.isArray(catalogData) || catalogData.length === 0) {
-                console.warn(`GP catalog ${primaryGpUrl} is unavailable; using the deprecated TLE fallback.`);
-                catalogData = await fetchCatalogJson(primaryTleUrl);
-                catalogKind = 'TLE';
-            }
-        }
-        if ((Array.isArray(gpDataOverride) && gpDataOverride.length > 0) ||
-            (Array.isArray(tleDataOverride) && tleDataOverride.length > 0)) {
-            console.info(`Using ${catalogData.length} ${catalogKind} records from ${catalogDataSource}.`);
-        }
-
-        if (!Array.isArray(catalogData) || catalogData.length === 0) {
-            if (catalogRuntimePolicy.allow_remote_catalog_fallback) {
-                const backupGpUrl = GITHUB_REPO_RAW_BASE_URL + 'json/gp/GP.json';
-                console.log('Attempting backup GP catalog from GitHub:', backupGpUrl);
-                catalogData = await fetchCatalogJson(backupGpUrl);
-                if (!Array.isArray(catalogData) || catalogData.length === 0) {
-                    const backupTleUrl = GITHUB_REPO_RAW_BASE_URL + 'json/tle/TLE.json';
-                    catalogData = await fetchCatalogJson(backupTleUrl);
-                    catalogKind = 'TLE';
+        let catalogKind, catalogValidation;
+        const sources = catalogRuntimePolicy.allow_remote_catalog_fallback ? ['', GITHUB_REPO_RAW_BASE_URL] : [''];
+        for (const prefix of sources) {
+            for (const kind of kinds) {
+                const gp = kind === 'GP';
+                const path = prefix + (gp ? 'json/gp/GP' : 'json/tle/TLE');
+                const override = gp ? gpDataOverride : tleDataOverride;
+                const meta = gp ? gpMetaOverride : tleMetaOverride;
+                const records = !prefix && available(override) ? override : fetchJSON(path + '.json', fetchOptions);
+                const metadata = (!prefix && meta != null) ? meta : fetchJSON(path + '.meta.json', fetchOptions);
+                const [data, sidecar] = await Promise.all([records, metadata]);
+                if (!available(data)) continue;
+                const result = await validateGpCatalogForDisplay(data, sidecar, validationOptions);
+                if (result.snapshot?.quarantine.length) {
+                    console.warn(kind, 'quarantined records', result.quality.quarantine_reason_counts);
                 }
-            } else if (catalogRuntimePolicy.packaged_catalog_required) {
-                console.error('Packaged GP and TLE catalogs are unavailable; static deployment prohibits remote fallback.');
-            }
-            if (!Array.isArray(catalogData) || catalogData.length === 0) {
-                const userMessage = catalogRuntimePolicy.packaged_catalog_required
-                    ? 'Critical Error: The packaged satellite catalog is missing or invalid. Remote fallback is disabled for static deployment.'
-                    : 'Critical Error: Failed to load satellite GP or TLE data from all available sources. Satellites will not be displayed.';
-                console.error(userMessage);
-                if (options.throwOnFailure) throw new Error(userMessage);
-                const errorDiv = document.createElement('div');
-                errorDiv.style.cssText = "position:fixed; top:10px; left:10px; padding:10px; background:red; color:white; z-index:1000;";
-                errorDiv.innerText = userMessage;
-                document.body.appendChild(errorDiv);
-                await processSatellites(scene, [], null, options);
-                return satellites;
-            }
-        }
-
-        const validationOptions = {
-            ...options,
-            reference_time: options.catalogReferenceTime ?? options.referenceTime ?? options.now?.() ?? new Date()
-        };
-        const validateCatalogCandidate = async (kind, records) => {
-            const metadata = kind === 'GP'
-                ? (gpMetaOverride !== null ? gpMetaOverride : await fetchCatalogJson(GP_BASE_URL + 'GP.meta.json'))
-                : (tleMetaOverride !== null ? tleMetaOverride : await fetchCatalogJson(TLE_BASE_URL + 'TLE.meta.json'));
-            return validateGpCatalogForDisplay(records, metadata, validationOptions);
-        };
-        const logCatalogValidation = (kind, sourceRecords, validation) => {
-            if (validation.snapshot?.quarantine.length > 0) {
-                console.warn(
-                    `${kind} catalog validation quarantined ${validation.snapshot.quarantine.length} of ${sourceRecords.length} records.`,
-                    validation.quality.quarantine_reason_counts
-                );
-            }
-            console.info(
-                `${kind} catalog ${validation.snapshot?.status || 'INVALID'}: ${validation.records.length} accepted, ` +
-                `${validation.snapshot?.quarantine.length || 0} quarantined.`
-            );
-        };
-
-        let catalogValidation = await validateCatalogCandidate(catalogKind, catalogData);
-        logCatalogValidation(catalogKind, catalogData, catalogValidation);
-        if (catalogKind === 'GP' && catalogValidation.records.length === 0) {
-            console.warn('GP catalog contains no usable records; attempting the deprecated TLE fallback.');
-            const fallbackData = Array.isArray(tleDataOverride) && tleDataOverride.length > 0
-                ? tleDataOverride
-                : await fetchCatalogJson(primaryTleUrl);
-            if (Array.isArray(fallbackData) && fallbackData.length > 0) {
-                const fallbackValidation = await validateCatalogCandidate('TLE', fallbackData);
-                logCatalogValidation('TLE', fallbackData, fallbackValidation);
-                if (fallbackValidation.records.length > 0) {
-                    catalogData = fallbackData;
-                    catalogKind = 'TLE';
-                    catalogValidation = fallbackValidation;
+                if (result.records.length || !catalogValidation) {
+                    catalogKind = kind;
+                    catalogValidation = result;
                 }
+                if (result.records.length) break;
             }
+            // A rejected local catalog must not trigger an unrelated remote replacement.
+            if (catalogValidation) break;
+        }
+        if (!catalogValidation) {
+            const message = catalogRuntimePolicy.packaged_catalog_required
+                ? 'Missing or invalid packaged catalog. This static deployment prohibits remote fallback.'
+                : 'No usable satellite catalog. Check Data details and reload after recovery. The globe is still available.';
+            if (options.throwOnFailure) throw new Error(message);
+            const notice = document.createElement('div');
+            notice.setAttribute('role', 'status');
+            notice.style.cssText = 'position:fixed; bottom:3rem; left:25%; padding:10px; background:#492d13; color:white; z-index:1000';
+            notice.innerText = message;
+            document.body.appendChild(notice);
+            if (!satellites.length) await processSatellites(scene, [], null, options);
+            return satellites;
         }
         lastCatalogValidationSnapshot = catalogValidation.snapshot;
         lastCatalogQualitySummary = catalogValidation.quality;
-        if (!catalogValidation.snapshot) {
-            throw new Error('GP/TLE catalog validation could not produce a snapshot.');
-        }
-        catalogData = catalogValidation.records;
-        if (catalogData.length === 0) {
-            const error = new Error('GP and TLE catalogs contain no usable records; preserving the last known good satellite catalog.');
-            console.error(error.message);
+        if (!catalogValidation.snapshot) throw new Error('Missing GP/TLE validation snapshot.');
+        const catalogData = catalogValidation.records;
+        if (!catalogData.length) {
+            const error = new Error('No usable GP/TLE records. Preserving the last known good satellite catalog.');
             if (options.throwOnFailure) throw error;
+            console.error(error.message);
             return satellites;
         }
 
@@ -1481,22 +1430,7 @@ export async function setupTLESatellites(scene, options = {}) {
         let satMaterial = satelliteMaterialOverride;
 
         if (!satMaterial && !satIconFullUrl) {
-            console.error("3D Satellite icon path is null (check satelliteConfig.icon). Using placeholder material.");
-            const placeholderCanvas = document.createElement('canvas');
-            placeholderCanvas.width = 32;
-            placeholderCanvas.height = 32;
-            const ctx = placeholderCanvas.getContext('2d');
-            ctx.fillStyle = 'red';
-            ctx.fillRect(0, 0, 32, 32);
-            ctx.fillStyle = 'white';
-            ctx.font = 'bold 16px Arial';
-            ctx.textAlign = 'center';
-            ctx.textBaseline = 'middle';
-            ctx.fillText('S', 16, 16);
-            const placeholderTexture = new THREE.CanvasTexture(placeholderCanvas);
-            placeholderTexture.userData.openbexiOwned = true;
-            placeholderTexture.userData.openbexiPointMarkerSource = 'procedural-fallback';
-            satMaterial = new THREE.SpriteMaterial({map: placeholderTexture});
+            satMaterial = new THREE.SpriteMaterial({map: createCanonicalPointMarkerMap()});
             satMaterial.userData.openbexiPointMarkerSource = 'procedural-fallback';
         } else if (!satMaterial) {
             let requestedIconTexture = null;
@@ -1526,7 +1460,7 @@ export async function setupTLESatellites(scene, options = {}) {
             satMaterial.userData.openbexiIconAssetPath = requestedIconTexture.userData.openbexiAssetPath;
         }
         if (!satelliteMaterialOverride) satMaterial.userData.openbexiOwned = true;
-        const loadedSatellites = await processSatellites(scene, catalogData, satMaterial, options);
+        const loadedSatellites = await processSatellites(scene, catalogData, satMaterial, {...options, initializedSatellites});
         activeCatalogValidationSnapshot = catalogValidation.snapshot;
         activeCatalogQualitySummary = catalogValidation.quality;
         activeCatalogKind = catalogKind;

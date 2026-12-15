@@ -215,143 +215,53 @@ export async function checkServerConnectionWithFallback({
     };
 }
 
-export async function loadTleDataFromServer({
-    baseUrl,
-    fetchImpl = globalThis.fetch,
-    timeoutMs = 10000
-} = {}) {
-    const data = await fetchJsonWithTimeout(apiEndpoint(baseUrl, '/api/tle'), {
-        fetchImpl,
-        timeoutMs
-    });
-    if (!validateTleData(data)) {
-        throw new Error('Server TLE response failed validation');
-    }
-    return data;
+function serverReader(path, label, validate) {
+    return async ({baseUrl, fetchImpl, timeoutMs = 10000} = {}) => {
+        const data = await fetchJsonWithTimeout(apiEndpoint(baseUrl, path), {fetchImpl, timeoutMs});
+        if (validate && !validate(data)) throw new Error(`Server ${label} response failed validation`);
+        return data;
+    };
 }
 
-export async function loadGpDataFromServer({
-    baseUrl,
-    fetchImpl = globalThis.fetch,
-    timeoutMs = 10000
-} = {}) {
-    const data = await fetchJsonWithTimeout(apiEndpoint(baseUrl, '/api/gp'), {
-        fetchImpl,
-        timeoutMs
-    });
-    if (!validateGpData(data)) {
-        throw new Error('Server GP response failed validation');
-    }
-    return data;
+const isMetadata = data => data && typeof data === 'object' && !Array.isArray(data);
+export const loadTleDataFromServer = serverReader('/api/tle', 'TLE', validateTleData);
+export const loadGpDataFromServer = serverReader('/api/gp', 'GP', validateGpData);
+export const loadGpMetadataFromServer = serverReader('/api/gp-metadata', 'GP metadata', isMetadata);
+export const loadTleMetadataFromServer = serverReader('/json/tle/TLE.meta.json', 'TLE metadata', isMetadata);
+export const loadLaunchDataFromServer = serverReader('/api/launches', 'launch', Array.isArray);
+export const loadDataUpdateStatus = serverReader('/api/data-update-status');
+
+function metadataRevision(meta) {
+    return String(meta?.catalog_revision ?? meta?.manifest_hash ?? meta?.dataset_hash ?? meta?.revision ??
+        meta?.last_success_at ?? meta?.generated_at ?? meta?.built_at ?? meta?.fetched_at ?? '').trim() || null;
 }
 
-function validateMetadataPayload(data, label) {
-    if (!data || typeof data !== 'object' || Array.isArray(data)) {
-        throw new Error(`${label} response failed validation`);
-    }
-    return data;
-}
-
-export async function loadGpMetadataFromServer({
-    baseUrl,
-    fetchImpl = globalThis.fetch,
-    timeoutMs = 10000
-} = {}) {
-    const data = await fetchJsonWithTimeout(apiEndpoint(baseUrl, '/api/gp-metadata'), {
-        fetchImpl,
-        timeoutMs
-    });
-    return validateMetadataPayload(data, 'Server GP metadata');
-}
-
-export async function loadTleMetadataFromServer({
-    baseUrl,
-    fetchImpl = globalThis.fetch,
-    timeoutMs = 10000
-} = {}) {
-    const data = await fetchJsonWithTimeout(apiEndpoint(baseUrl, '/json/tle/TLE.meta.json'), {
-        fetchImpl,
-        timeoutMs
-    });
-    return validateMetadataPayload(data, 'Server TLE metadata');
-}
-
-export async function loadLaunchDataFromServer({
-    baseUrl,
-    fetchImpl = globalThis.fetch,
-    timeoutMs = 10000
-} = {}) {
-    const data = await fetchJsonWithTimeout(apiEndpoint(baseUrl, '/api/launches'), {
-        fetchImpl,
-        timeoutMs
-    });
-    if (!Array.isArray(data)) throw new Error('Server launch response failed validation');
-    return data;
-}
-
-export async function loadDataUpdateStatus({
-    baseUrl,
-    fetchImpl = globalThis.fetch,
-    timeoutMs = 10000
-} = {}) {
-    return fetchJsonWithTimeout(apiEndpoint(baseUrl, '/api/data-update-status'), {
-        fetchImpl,
-        timeoutMs
-    });
-}
-
-function metadataRevision(metadata) {
-    const value = metadata?.catalog_revision ?? metadata?.manifest_hash ?? metadata?.dataset_hash ?? metadata?.revision ??
-        metadata?.last_success_at ?? metadata?.generated_at ?? metadata?.built_at ?? metadata?.fetched_at;
-    if (value === undefined || value === null) return null;
-    const normalized = String(value).trim();
-    return normalized || null;
-}
-
-export async function loadStaticDataUpdateStatus({
-    fetchImpl = globalThis.fetch,
-    timeoutMs = 10000
-} = {}) {
-    const orbitalMetadataPromise = fetchJsonWithTimeout('json/gp/GP.meta.json', { fetchImpl, timeoutMs })
-        .then(metadata => ({ kind: 'GP', metadata }))
-        .catch(() => fetchJsonWithTimeout('json/tle/TLE.meta.json', { fetchImpl, timeoutMs })
-            .then(metadata => ({ kind: 'TLE', metadata })));
-    const [orbital, launch, decay, tracked, tle, trackedMeta, policy] = await Promise.all([
-        orbitalMetadataPromise,
-        fetchJsonWithTimeout('json/launches/launches.meta.json', { fetchImpl, timeoutMs }),
-        fetchJsonWithTimeout('json/decayed/decayed.meta.json', { fetchImpl, timeoutMs }),
-        fetchJsonWithTimeout('json/tracked/TRACKED.manifest.json', { fetchImpl, timeoutMs }),
-        fetchJsonWithTimeout('json/tle/TLE.meta.json', { fetchImpl, timeoutMs }).catch(() => null),
-        fetchJsonWithTimeout('json/tracked/TRACKED.meta.json', { fetchImpl, timeoutMs }).catch(() => null),
-        fetchJsonWithTimeout('data/health/policy.json', { fetchImpl, timeoutMs }).catch(() => null)
+export async function loadStaticDataUpdateStatus({fetchImpl, timeoutMs = 10000} = {}) {
+    const read = path => fetchJsonWithTimeout(path, {fetchImpl, timeoutMs});
+    const optional = path => read(path).catch(() => null);
+    const [gp, tle, launch, decay, tracked, trackedMeta, policy] = await Promise.all([
+        optional('json/gp/GP.meta.json'), optional('json/tle/TLE.meta.json'),
+        read('json/launches/launches.meta.json'), read('json/decayed/decayed.meta.json'),
+        read('json/tracked/TRACKED.manifest.json'), optional('json/tracked/TRACKED.meta.json'),
+        optional('data/health/policy.json')
     ]);
-    const orbitalRevision = metadataRevision(orbital.metadata);
-    const launchRevision = metadataRevision(launch);
-    const decayRevision = metadataRevision(decay);
-    const trackedRevision = metadataRevision(tracked);
-    if (!orbitalRevision || !launchRevision || !decayRevision || !trackedRevision) {
-        throw new Error('Static catalog metadata is missing a revision identity.');
-    }
+    const kind = metadataRevision(gp) ? 'GP' : 'TLE';
+    const revisions = [kind === 'GP' ? gp : tle, launch, decay, tracked].map(metadataRevision);
+    if (revisions.includes(null)) throw new Error('Static catalog metadata is missing a revision identity.');
+    const [orbital, launches, decays, objects] = revisions;
     return {
         source: 'static-metadata',
-        health: staticDataHealth({ [orbital.kind.toLowerCase()]: orbital.metadata, tle: tle || (orbital.kind === 'TLE' ? orbital.metadata : null), launch, decay, tracked: trackedMeta || tracked }, policy),
-        catalog_kind: orbital.kind,
-        data_revision: `static:${[orbitalRevision, launchRevision, decayRevision, trackedRevision].map(encodeURIComponent).join('|')}`,
-        orbital_revision: orbitalRevision,
-        gp_revision: orbital.kind === 'GP' ? orbitalRevision : null,
-        tle_revision: orbital.kind === 'TLE' ? orbitalRevision : null,
-        launch_revision: launchRevision,
-        decay_revision: decayRevision,
-        tracked_revision: trackedRevision,
-        catalog_revision: orbitalRevision,
+        health: staticDataHealth({gp, tle, launch, decay, tracked: trackedMeta || tracked}, policy),
+        catalog_kind: kind,
+        data_revision: 'static:' + revisions.map(encodeURIComponent).join('|'),
+        orbital_revision: orbital, catalog_revision: orbital,
+        gp_revision: kind === 'GP' ? orbital : null,
+        tle_revision: kind === 'TLE' ? orbital : null,
+        launch_revision: launches, decay_revision: decays, tracked_revision: objects,
         datasets: {
-            orbital: { kind: orbital.kind, revision: orbitalRevision },
-            ...(orbital.kind === 'GP'
-                ? { gp: { revision: orbitalRevision } }
-                : { tle: { revision: orbitalRevision } }),
-            launch: { revision: launchRevision },
-            decay: { revision: decayRevision },
-            tracked: { revision: trackedRevision }
+            orbital: {kind, revision: orbital},
+            [kind.toLowerCase()]: {revision: orbital},
+            launch: {revision: launches}, decay: {revision: decays}, tracked: {revision: objects}
         }
     };
 }
@@ -378,6 +288,7 @@ export function createCatalogRevisionWatcher({
     let timer = null;
     let stopped = true;
     let requestInFlight = null;
+    let validating = false;
 
     const checkNow = async () => {
         if (requestInFlight) return requestInFlight;
@@ -387,6 +298,7 @@ export function createCatalogRevisionWatcher({
         requestInFlight = Promise.resolve()
             .then(() => loadStatus({ baseUrl, fetchImpl }))
             .then(async status => {
+                validating = status?.catalog_state === 'validating';
                 if (typeof onStatus === 'function') onStatus(status);
                 const revision = catalogRevisionFromStatus(status);
                 const previous = currentRevision;
@@ -417,7 +329,7 @@ export function createCatalogRevisionWatcher({
         timer = setTimeout(async () => {
             await checkNow();
             schedule();
-        }, Math.max(1000, Number(intervalMs) || 60_000));
+        }, validating ? 2000 : Math.max(1000, Number(intervalMs) || 60_000));
     };
 
     return Object.freeze({

@@ -8,8 +8,12 @@ import json
 import math
 import os
 import re
+from functools import lru_cache
 from datetime import datetime, timezone
 from pathlib import Path
+from tools.satellite_data_tools import (
+    GP_SOURCE_GROUPS, gp_source_urls_for_mode, catalog_revision_for_text, legacy_satcat_revision, read_satcat_text,
+)
 
 POLICY = json.loads((Path(__file__).resolve().parents[1] / 'data/health/policy.json').read_text(encoding='utf-8'))
 PATHS = {'gp': 'gp/GP.meta.json', 'tle': 'tle/TLE.meta.json', 'satcat': 'satcat.meta.json',
@@ -47,7 +51,7 @@ def build_health(metadata, status=None, *, now=None, mode='live', environ=None):
                 threshold = max(POLICY['minimumThresholdHours'], min(POLICY['maximumThresholdHours'], configured))
         except (TypeError, ValueError):
             pass
-        content = next((stamp for key in ('content_timestamp', 'fetched_at', 'retrieval_timestamp', 'built_at', 'derived_at')
+        content = next((stamp for key in ('content_timestamp', 'derived_at', 'fetched_at', 'retrieval_timestamp', 'built_at')
                         if (stamp := timestamp(meta.get(key)))), None)
         checked = timestamp(meta.get('last_success_at')) or timestamp(meta.get('revalidated_at'))
         def age(stamp):
@@ -75,6 +79,27 @@ def build_health(metadata, status=None, *, now=None, mode='live', environ=None):
                           coverageScope='Admitted provider records; global completeness is not asserted.',
                           state=state, updateState='paused' if paused else 'degraded' if failed else 'idle', reason='provider_paused' if paused else reason,
                           dependencies=POLICY['dependencies'].get(name, []))
+        row = rows[name]
+        row['lastReconciledAt'] = timestamp(meta.get('last_reconciled_at'))
+        row['recoveryAction'] = ('operator review' if paused else 'scheduled check' if row['nextScheduledCheckAt']
+                                 else 'no scheduled check')
+        counts = meta.get('counts')
+        if name in ('gp', 'tle') and isinstance(counts, dict):
+            for key in ('retained', 'unrepresentable'):
+                count = counts.get(key)
+                if type(count) is int and 0 <= count <= 1_000_000_000:
+                    row[key] = count
+        if name == 'gp':
+            group_results = (status.get('last_result') or {}).get('gp_groups')
+            urls = meta.get('urls')
+            if isinstance(group_results, dict) and any(group_results.values()):
+                row['groups'] = {key: [g for g in GP_SOURCE_GROUPS if g in group_results.get(key, [])]
+                                 for key in ('successful', 'failed', 'cached', 'deferred')
+                                 if isinstance(group_results.get(key, []), list)}
+            elif isinstance(urls, dict):
+                row['groups'] = {'successful': [
+                    group for group, url in zip(GP_SOURCE_GROUPS, gp_source_urls_for_mode('incremental'))
+                    if isinstance(urls.get(url), dict) and urls[url].get('status') in (200, 304)]}
     for name, dependencies in POLICY['dependencies'].items():
         row, meta = rows[name], metadata.get(name) or {}
         mismatches = [key for key in dependencies if meta.get('source_' + key + '_revision') and rows[key]['revision']
@@ -107,6 +132,12 @@ def build_health(metadata, status=None, *, now=None, mode='live', environ=None):
                 mode=mode, state='snapshot' if mode == 'snapshot' else state, datasets=rows, diagnostics=diagnostics)
 
 
+@lru_cache(maxsize=4)
+def _legacy_source(path, verified_revision):
+    text = read_satcat_text(path)
+    return legacy_satcat_revision(text) if catalog_revision_for_text(text) == verified_revision else None
+
+
 def health_from_root(root, status=None, *, snapshot=False):
     metadata = {}
     for name, path in PATHS.items():
@@ -123,4 +154,16 @@ def health_from_root(root, status=None, *, snapshot=False):
             metadata[name] = {'_health_error': 'storage_unavailable'}
         except (ValueError, UnicodeError):
             metadata[name] = {'_health_error': 'invalid_metadata'}
+    # Offline releases are read-only. Recognize the old digest only after
+    # server-side verification of the exact source bytes against both hashes.
+    satcat = revision(metadata['satcat'])
+    if satcat and (status or {}).get('satcat_revision_match') is True:
+        for name in ('launch', 'decay'):
+            claimed = metadata[name].get('source_satcat_revision')
+            if claimed and claimed != satcat:
+                try:
+                    if claimed == _legacy_source(Path(root) / 'json/satcat.csv', satcat):
+                        metadata[name]['source_satcat_revision'] = satcat
+                except (OSError, UnicodeError):
+                    pass
     return build_health(metadata, status, mode='snapshot' if snapshot else 'live')

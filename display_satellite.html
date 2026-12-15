@@ -683,6 +683,7 @@
     import * as THREE from 'three';
     import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
     import { mountModelViewerCatalog } from './js/modelViewerCatalog.js';
+    import {formatMass, loadSpacecraftFacts, missionRows} from './js/spacecraftFacts.js';
     import {mountObservatoryViewer} from './js/observatoryViewer.js';
     import { spaceStation } from './js/spaceStations.js';
     import { requestSelectedElements } from './js/selectedElements.js';
@@ -1868,11 +1869,6 @@
         `).join('');
     }
 
-    function formatMass(kg, estimated) {
-        if (!Number.isFinite(kg) || kg <= 0) return null;
-        return `${kg.toLocaleString(undefined, { maximumFractionDigits: 3 })} kg${estimated ? ' (estimated)' : ''}`;
-    }
-
     function formatPrnAssignment(assignment) {
         if (!assignment) return null;
         const utc = date => date.replace(/T00:00:00Z$/, '').replace('T',' ').replace('Z',' UTC');
@@ -1886,14 +1882,14 @@
         const vehicle = navigation?.flights[norad];
         const latestPrn = vehicle?.prns.at(-1);
         const flightSource = document.getElementById('flightFactsSource');
-        flightSource.hidden = !flight;
-        if (flight) {
+        flightSource.hidden = !flight?.source_name || !/^https:\/\//.test(flight.source_url);
+        if (!flightSource.hidden) {
             flightSource.firstElementChild.href = flight.source_url;
             flightSource.firstElementChild.textContent = flight.source_name;
         }
         dom.satelliteFactsEmpty.hidden = Boolean(entry);
         const hasCatalogCredit = Boolean(details?.manufacturer || details?.owner || details?.bus ||
-            details?.launch_mass_kg || details?.dry_mass_kg);
+            details?.launch_mass_kg || details?.dry_mass_kg || details?.mission_type);
         document.getElementById('catalogFactsCredit').hidden = !hasCatalogCredit;
         const navigationSource = document.getElementById('navigationFactsSource');
         navigationSource.hidden = !spec;
@@ -1929,11 +1925,13 @@
             ['NORAD ID', norad],
             ['Mission name', flight?.reference_name?.toUpperCase() !== details?.name?.toUpperCase() && flight?.reference_name],
             ['COSPAR ID', record?.international_designator || details?.international_designator || vehicle?.cospar],
+            ...missionRows(details),
             ['Spacecraft ID (SVN)', vehicle?.svn],
             [latestPrn?.end ? 'Last assigned PRN' : 'Broadcast ID (PRN)', formatPrnAssignment(latestPrn)],
             ['Earlier PRN assignments', vehicle?.prns.slice(0,-1).map(formatPrnAssignment).join(' · ')],
             ['Manufacturer', flight?.manufacturer || spec?.manufacturer || details?.manufacturer],
-            record?.operator ? ['Operator', record.operator] : ['Owner / operator', details?.owner],
+            ['Operator', flight?.operator || record?.operator],
+            ['Owner', details?.owner || record?.owner],
             [spec ? 'Spacecraft variant' : 'Spacecraft bus', spec?.bus || details?.bus],
             [geo?.body_dimension_label || 'Body dimensions (IGS X × Y × Z)', geo && [geo.body_length_m, geo.body_width_m, geo.body_height_m]
                 .map(m => m.toFixed(2)).join(' × ')+' m'+(geo.body_dimension_label ? '' : geo.body_estimated ? ' (estimated)' : ' (reference bus)')],
@@ -1945,6 +1943,7 @@
             flight?.separation_mass_kg ? ['Mass at separation',formatMass(flight.separation_mass_kg)] :
                 [tianhe ? 'Core module launch mass' : 'Launch mass', vehicle?.in_orbit_mass_kg > details?.launch_mass_kg
                     ? null : formatMass(details?.launch_mass_kg, details?.launch_mass_estimated)],
+            ['GCAT launch mass', details?.alternate_mass],
             [tianhe ? 'Core module dry mass' : 'Dry mass', vehicle?.in_orbit_mass_kg < details?.dry_mass_kg
                 ? null : formatMass(details?.dry_mass_kg, details?.dry_mass_estimated)],
             ['In-orbit mass', vehicle?.in_orbit_mass_kg && formatMass(vehicle.in_orbit_mass_kg, vehicle.mass_estimated)+
@@ -1955,11 +1954,9 @@
             ['Propulsion', flight?.propulsion],
             ['Manufacturer mass statement', flight?.manufacturer_mass],
             ['Design orbit shells', flight?.design_orbits],
-            ['Nominal solar array power', flight?.nominal_array_power_kw && flight.nominal_array_power_kw+' kW'],
             ['Deployed solar span', flight?.deployed_span_m
                 ? flight.deployed_span_m+' m'+(flight.span_note ? ' ('+flight.span_note+')' : flight.span_estimated ? ' (GCAT estimate)' : '')
                 : geo?.span_m && geo.span_m+(geo.span_estimated ? ' m (estimated)' : ' m')],
-            ['End-of-life power', flight?.end_of_life_power_kw && flight.end_of_life_power_kw+' kW'],
             ['Orbit class', orbit],
             ['Altitude', altitude],
             ['Inclination', Number.isFinite(inclination) ? `${inclination}°` : null],
@@ -1970,7 +1967,7 @@
             .map(([label, value]) => [label, escapeHtml(value)]));
     }
 
-    let spacecraftFactsCatalog, meoFactsRegistry;
+    let meoFactsRegistry;
     function updateSatelliteFacts(entry, member, norad) {
         if (embedded) return;
         const selected = member ?? (entry?.members?.length === 1 ? entry.members[0] : null);
@@ -1979,25 +1976,13 @@
         const navigation = profileId?.startsWith('meo/') && Boolean(entry?.files.wavefront);
         if (!norad && !navigation) return;
 
-        if (norad) spacecraftFactsCatalog ??= fetch('data/spacecraft-facts.json').then(response => {
-            if (!response.ok) throw new Error('Spacecraft facts unavailable');
-            return response.json();
-        }).catch(() => {
-            spacecraftFactsCatalog = null;
-            return null;
-        });
+        const facts = loadSpacecraftFacts(norad, selected?.record, profileId);
         if (navigation) meoFactsRegistry ??= fetch('json/satellites/meo.json').then(response => {
             if (!response.ok) throw new Error('MEO specifications unavailable');
             return response.json();
         }).catch(() => { meoFactsRegistry = null; return null; });
-        Promise.all([norad && spacecraftFactsCatalog, navigation && meoFactsRegistry]).then(([catalog, registry]) => {
+        Promise.all([facts, navigation && meoFactsRegistry]).then(([details, registry]) => {
             if (entry !== state.selectedEntry || member !== state.selectedMember) return;
-            const values = catalog?.spacecraft?.[norad];
-            const details = Array.isArray(values) && Array.isArray(catalog.fields)
-                ? Object.fromEntries(catalog.fields.map((field, index) => [field, values[index]])) : {};
-            const shared = catalog?.model_facts?.[profileId];
-            const individual = catalog?.flights?.[norad];
-            details.flight = shared ? {...shared, ...individual} : individual;
             const profile = registry?.[profileId];
             renderSatelliteFacts(entry, selected, norad, details, profile?.flights ? profile : null);
         });

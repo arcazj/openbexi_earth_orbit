@@ -74,7 +74,7 @@ class ProviderQueries:
                 current = value["urls"].get(url, {})
                 merged = dict(old if old.get("last_attempt_at", "") > current.get("last_attempt_at", "") else current)
                 cached = max((old, current), key=lambda item: item.get("last_success_at", ""))
-                for key in ("response", "last_success_at"):
+                for key in ("response", "response_at", "last_success_at"):
                     if key in cached:
                         merged[key] = cached[key]
                 merged["next_allowed_at"] = max(old.get("next_allowed_at", ""), current.get("next_allowed_at", ""))
@@ -127,11 +127,13 @@ class ProviderQueries:
         """Explicit cache-only replay for candidate activation; never query."""
         if self.failed or self.state.get("blocked"):
             raise ProviderPaused(self.state.get("error") or "Provider queries are paused pending investigation.")
-        cached = self.state["urls"].get(url, {}).get("response")
-        if not isinstance(cached, dict):
+        entry = self.state["urls"].get(url, {})
+        cached = entry.get("response")
+        if (entry.get("failures") or not isinstance(cached, dict)
+                or cached.get("url") != url or cached.get("status") != 200):
             raise ProviderPaused(f"No accepted cached response for {url}")
         from tools.satellite_data_tools import FetchResponse
-        return FetchResponse(**cached)
+        return FetchResponse(**cached, received_at=entry.get("response_at") or entry.get("last_success_at"))
 
     def _query(self, url, headers=None):
         if self.clock:
@@ -144,9 +146,8 @@ class ProviderQueries:
         next_allowed = next_allowed_at(self.state, url)
         if next_allowed and dt.datetime.fromisoformat(next_allowed.replace("Z", "+00:00")) > self.now:
             cached = item.get("response")
-            if isinstance(cached, dict):
-                from tools.satellite_data_tools import FetchResponse
-                response = FetchResponse(**cached)
+            if isinstance(cached, dict) and not item.get("failures"):
+                response = self.cached(url)
                 self.responses[url] = response
                 return response
             raise ProviderPaused(f"Provider query deferred until {next_allowed}: {url}")
@@ -177,6 +178,7 @@ class ProviderQueries:
                         delay = max(delay, (parsedate_to_datetime(retry_after) - self.now).total_seconds())
                     except (TypeError, ValueError, OverflowError):
                         pass
+            delay = max(hours * 3600, delay)
             item.update(failures=failures, next_allowed_at=timestamp(self.now + dt.timedelta(seconds=delay)))
             self.state["scopes"][scope]["next_allowed_at"] = item["next_allowed_at"]
             self.state.update(error=str(exc)[:2000], blocked=getattr(exc, "status", None) is not None)
@@ -186,9 +188,13 @@ class ProviderQueries:
         item.update(failures=0, status=response.status, last_success_at=timestamp(received_at),
                     next_allowed_at=timestamp(received_at + dt.timedelta(hours=hours)))
         self.state["scopes"][scope]["next_allowed_at"] = item["next_allowed_at"]
-        if response.status == 200 and len(response.text.encode("utf-8")) <= 32 * 1024 * 1024:
-            item["response"] = {"url": url, "text": response.text, "status": response.status,
-                                "headers": response.headers, "not_modified": False}
+        if response.status == 200:
+            item.pop("response", None)
+            item.pop("response_at", None)
+            if len(response.text.encode("utf-8")) <= 32 * 1024 * 1024:
+                item["response_at"] = timestamp(received_at)
+                item["response"] = {"url": url, "text": response.text, "status": response.status,
+                                    "headers": response.headers, "not_modified": False}
         self.state.pop("error", None)
         self.responses[url] = response
         self.save()

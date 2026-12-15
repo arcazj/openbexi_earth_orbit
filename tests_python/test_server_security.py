@@ -315,6 +315,18 @@ class StaticPathPolicyTests(unittest.TestCase):
 
 
 class HttpServerCapacityTests(unittest.TestCase):
+    def test_second_server_cannot_share_a_live_listener(self):
+        with server.ThreadingHTTPServer(("127.0.0.1", 0), server.OpenBexiHandler) as first:
+            with self.assertRaises(OSError):
+                with server.ThreadingHTTPServer(first.server_address, server.OpenBexiHandler):
+                    self.fail("Second server bound to a live port")
+
+    def test_loading_page_assets_skips_catalog_resolution(self):
+        with running_server() as port, mock.patch.object(server.OpenBexiHandler, "_data_root") as resolve:
+            for method, path in (("GET", "/index.html"), ("HEAD", "/js/animationTimer.js")):
+                self.assertEqual(request(port, method, path)[0], 200)
+            resolve.assert_not_called()
+
     def test_idle_preconnections_release_capacity_for_a_real_request(self):
         capacity = server.MAX_CONCURRENT_REQUESTS
         occupied = threading.Event()

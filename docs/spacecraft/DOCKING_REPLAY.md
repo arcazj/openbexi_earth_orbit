@@ -48,6 +48,8 @@ A local Chromium software-rendering check used ANGLE SwiftShader while other sui
 
 ## Server and archive
 
+On startup the server validates the bundled history. If it is absent or fails integrity checks, the server logs a warning and uses the existing SQLite samples. With no supporting samples the historical view has no evidence for that interval. Reinstall the matching release archive in a clean copy to recover its coverage. Offline mode reads local history without starting the collection thread.
+
 Run `npm run serve` for background checks or `npm run serve -- --no-data-update --no-selection-refresh` for local offline use after installation. The [archive service](../../services/docking_history.py) checks the selected catalog and shared per-object cache once an hour. The existing provider ledger applies a [two-hour minimum](https://celestrak.org/usage-policy.php) to CelesTrak downloads. Identical records do not add history. Failures retain the prior samples. Restarting uses the same SQLite archive under the configured runtime directory.
 
 The local HTTP endpoint is `/api/docking-history`. A server operator can supply authorized public Earth-centred CCSDS OEM KVN segments in `public-docking.oem` inside that runtime directory. Supply the international designator, TEME, UTC and six Cartesian components in km and km/s. The reader accepts that subset of OEM and rejects other frames. Interpolation uses positions and velocities within one segment, over at most 900 seconds. Only use public data approved for the server's audience. No private credentials or vector files are bundled.

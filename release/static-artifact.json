@@ -97,6 +97,7 @@
     "textures/m31/phat-disk-stars.webp",
     "textures/m31/phat-nucleus.webp",
     "data/spacecraft-facts.json",
+    "data/mission-facts.json",
     "data/spacecraft-search-names.json",
     "docs/SWAGGER.md",
     "docs/catalog-api.openapi.json",

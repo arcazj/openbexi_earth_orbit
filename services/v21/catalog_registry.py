@@ -97,7 +97,8 @@ def _write_immutable(path: Path, data: bytes, label: str) -> None:
             raise CatalogSnapshotError(f"Existing {label} is immutable and does not match")
         return
     path.parent.mkdir(parents=True, exist_ok=True)
-    handle, temporary_name = tempfile.mkstemp(prefix=f".{path.name}.", suffix=".tmp", dir=str(path.parent))
+    # Avoid repeating a full digest in temporary paths on Windows.
+    handle, temporary_name = tempfile.mkstemp(prefix=".snapshot-", suffix=".tmp", dir=str(path.parent))
     temporary = Path(temporary_name)
     try:
         with os.fdopen(handle, "wb") as stream:

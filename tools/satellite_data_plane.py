@@ -400,6 +400,27 @@ def _validate_revision_pair(root: Path, label: str, data_path: Path, metadata_pa
         raise DataPlaneError(f"{label} bytes do not match catalog_revision and dataset_hash.")
 
 
+def _matching_backups(root: Path) -> dict[Path, Path]:
+    """Recover one missing half of a pair only when the remaining half proves its identity."""
+    matches = {}
+    for _, data, sidecar in REVISION_PAIRS:
+        missing_data = not (root / data).is_file()
+        if missing_data == (not (root / sidecar).is_file()):
+            continue
+        missing = data if missing_data else sidecar
+        backups = sorted((root / missing).parent.glob(missing.name + ".bak-*"), reverse=True)
+        for backup in backups[:data_tools.BACKUP_RETENTION_PER_ARTIFACT]:
+            try:
+                body = _resolve_regular_artifact(root, backup.relative_to(root) if missing_data else data)
+                meta = _read_json_object(_resolve_regular_artifact(root, sidecar if missing_data else backup.relative_to(root)))
+                if _sha256_file(body) == meta.get("dataset_hash") == meta.get("catalog_revision"):
+                    matches[missing] = backup
+                    break
+            except (DataPlaneError, OSError):
+                continue
+    return matches
+
+
 def _validate_tracked_descriptor_contract(
     manifest: dict[str, object],
 ) -> tuple[list[dict[str, object]], list[dict[str, object]]]:
@@ -656,8 +677,23 @@ class SatelliteDataPlane:
         return self.state_root / CURRENT_POINTER_NAME
 
     def pointer(self) -> dict[str, object] | None:
+        return self._verified_pointer(self.pointer_path)
+
+    def serving_pointer(self) -> dict[str, object] | None:
+        """Use only previously promoted, still sealed backups if the active publication fails."""
+        pointer = self.pointer()
+        if pointer is not None:
+            return pointer
+        backups = sorted(self.state_root.glob("current.json.bak-*"), reverse=True)
+        for backup in backups[:data_tools.BACKUP_RETENTION_PER_ARTIFACT]:
+            previous = self._verified_pointer(backup)
+            if previous is not None:
+                return previous
+        return None
+
+    def _verified_pointer(self, path: Path) -> dict[str, object] | None:
         try:
-            pointer = _read_json_object(self.pointer_path)
+            pointer = _read_json_object(path)
             candidate_id = _safe_candidate_id(pointer.get("candidate_id"))
             candidate_root = _candidate_path(self.state_root, candidate_id)
             metadata = _read_json_object(candidate_root / CANDIDATE_METADATA_NAME)
@@ -822,9 +858,10 @@ class SatelliteDataPlane:
         _check_cancelled(cancel_requested)
         candidate_root = self.candidate_root(candidate_id)
         self._seal_candidate_artifacts(candidate_root, validation)
-        previous = self.pointer()
+        previous = self.serving_pointer()
         if (
             previous is not None
+            and previous == self.pointer()
             and previous.get("candidate_revision") == validation["candidate_revision"]
             and previous.get("artifact_count") == validation["artifact_count"]
             and previous.get("total_bytes") == validation["total_bytes"]
@@ -990,44 +1027,75 @@ class SatelliteDataPlane:
         on_progress: Callable[[dict[str, object]], None] | None = None,
         now: dt.datetime | None = None,
     ) -> dict[str, object]:
-        """Repair derived data from accepted local inputs without provider access."""
-        root = self.current_root()
-        required = (
-            data_tools.TRACKED_MANIFEST_RELATIVE_PATH, data_tools.TRACKED_META_RELATIVE_PATH,
-            data_tools.GP_META_RELATIVE_PATH, data_tools.SATCAT_META_RELATIVE_PATH,
-        )
-        if not all((root / relative).is_file() for relative in required):
+        """Recover local products in a private candidate before any provider request."""
+        pointer = self.serving_pointer()
+        root = self.candidate_root(pointer["candidate_id"]) if pointer else self.repository_root
+        backups = _matching_backups(root)
+        source_paths = (data_tools.GP_RELATIVE_PATH, data_tools.GP_META_RELATIVE_PATH,
+                        data_tools.SATCAT_RELATIVE_PATH, data_tools.SATCAT_META_RELATIVE_PATH)
+        if any(not (root / path).is_file() and path not in backups for path in source_paths):
             return {"skipped": True, "promoted": False}
-        manifest, tracked, gp, satcat = [_read_json_object(root / relative) for relative in required]
+
+        def metadata(path):
+            return _read_json_object(root / path) if (root / path).is_file() else {}
+
+        gp = metadata(data_tools.GP_META_RELATIVE_PATH)
+        satcat = metadata(data_tools.SATCAT_META_RELATIVE_PATH)
+        manifest = metadata(data_tools.TRACKED_MANIFEST_RELATIVE_PATH)
+        tracked = metadata(data_tools.TRACKED_META_RELATIVE_PATH)
         provenance = manifest.get("provenance")
         provenance = provenance if isinstance(provenance, dict) else {}
-        groups = data_tools.gp_catalog_source_groups(gp)
-        if (
-            provenance.get("gp_revision") == tracked.get("source_gp_revision") == gp.get("catalog_revision")
+        repair_tracked = not (
+            manifest and tracked
+            and provenance.get("gp_revision") == tracked.get("source_gp_revision") == gp.get("catalog_revision")
             and provenance.get("satcat_revision") == tracked.get("source_satcat_revision") == satcat.get("catalog_revision")
-            and provenance.get("gp_source_groups") == tracked.get("source_gp_groups") == groups
-        ):
+            and provenance.get("gp_source_groups") == tracked.get("source_gp_groups") == data_tools.gp_catalog_source_groups(gp)
+        )
+        repair_tle = any(not (root / path).is_file() and path not in backups
+                         for path in (data_tools.TLE_RELATIVE_PATH, data_tools.TLE_META_RELATIVE_PATH))
+        timelines = [(label, data, sidecar) for label, data, sidecar in REVISION_PAIRS
+                     if label in {"launches", "decayed"} and (
+                         not (root / data).is_file() or not (root / sidecar).is_file()
+                         or metadata(sidecar).get("source_satcat_revision") not in (None, satcat.get("catalog_revision")))]
+        if not (backups or repair_tracked or repair_tle or timelines):
             return {"skipped": True, "promoted": False}
 
         def rebuild(*, root: Path, now=None, cancel_requested=None, on_progress=None):
             _check_cancelled(cancel_requested)
-            # A rebuild may only use bytes matching their accepted source metadata.
-            # The existing tracked history and the final complete candidate are
-            # still validated by the normal builders and promotion boundary.
             for label, data_path, meta_path in REVISION_PAIRS:
                 if label in {"gp", "satcat"}:
                     _validate_revision_pair(root, label, data_path, meta_path)
             if on_progress is not None:
-                on_progress({
-                    "phase": "repairing", "dataset": "tracked", "state": "updating",
-                    "message": "Repairing stale tracked lineage from validated local GP/SATCAT data; no provider download required.",
-                })
-            result = data_tools.build_tracked_catalog(root=root, now=now)
-            _check_cancelled(cancel_requested)
-            return {
-                "skipped": False, "degraded": bool(result.errors), "local_repair": True,
-                "tracked": data_tools.update_result_for_metadata(result, root),
-            }
+                on_progress({"phase": "repairing", "dataset": "tracked", "state": "updating",
+                             "message": "Repairing derived catalogs from validated local sources."})
+            results = {"skipped": False, "degraded": False, "local_repair": True}
+            if repair_tle:
+                result = data_tools.derive_tle_from_gp(root=root, now=now)
+                results["tle"] = data_tools.update_result_for_metadata(result, root)
+            if timelines:
+                source = data_tools.read_satcat_text(root / data_tools.SATCAT_RELATIVE_PATH)
+                revision = data_tools.catalog_revision_for_text(source)
+                legacy = data_tools.legacy_satcat_revision(source)
+            for label, data, sidecar in timelines:
+                _check_cancelled(cancel_requested)
+                if (root / data).is_file() and (root / sidecar).is_file():
+                    _validate_revision_pair(root, label, data, sidecar)
+                    old = _read_json_object(root / sidecar)
+                    if old.get("source_satcat_revision") in (revision, legacy):
+                        if old["source_satcat_revision"] != revision:
+                            old["source_satcat_revision"] = revision
+                            data_tools.atomic_write_json(root / sidecar, old, backup=False, indent=2)
+                        continue
+                if label == "launches":
+                    result = data_tools.build_launch_catalog(root=root, now=now, satcat_text=source)
+                else:
+                    result = data_tools.build_decayed_db(root=root, now=now, force=True)
+                results[label] = data_tools.update_result_for_metadata(result, root)
+            if repair_tracked:
+                _check_cancelled(cancel_requested)
+                result = data_tools.build_tracked_catalog(root=root, now=now)
+                results["tracked"] = data_tools.update_result_for_metadata(result, root)
+            return results
 
         return self.stage_update(
             promote=True, updater=rebuild, now=now, cancel_requested=cancel_requested,
@@ -1057,8 +1125,8 @@ class SatelliteDataPlane:
         report("checking", "Checking dataset freshness in the background.")
         with _data_plane_lock(self.state_root):
             _check_cancelled(cancel_requested)
-            base_root = self.current_root()
-            base_pointer = self.pointer()
+            base_pointer = self.serving_pointer()
+            base_root = self.candidate_root(base_pointer["candidate_id"]) if base_pointer else self.repository_root
             if updater is data_tools.maybe_update_satellite_data:
                 # CLI exporters and the server must share admission across formats.
                 # Separate ledgers cause duplicate downloads and provider blocks.
@@ -1128,6 +1196,8 @@ class SatelliteDataPlane:
             report("staging", f"Preparing update files in {candidate_root}.")
             seeded_paths = seed_candidate_root(base_root, candidate_root, allow_missing=True)
             seed_inventory = _raw_inventory(candidate_root, seeded_paths)
+            for relative, backup in _matching_backups(base_root).items():
+                _copy_file(backup, candidate_root / relative)
             metadata: dict[str, object] = {
                 "schema_version": DATA_PLANE_SCHEMA_VERSION,
                 "candidate_id": candidate_id,

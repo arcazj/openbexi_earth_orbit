@@ -13,6 +13,14 @@ The left menu opens with **Views & Time** and **Tracked Objects - Matches** expa
 - Choose **Space station** on the globe or in the model viewer to open the ISS or Tiangong. Tiangong’s model shows Tianhe, Wentian and Mengtian in their deployed T configuration. [View Tiangong](../display_satellite.html?norad=48274) · [Download its OBJ](../obj/exports/tiangong.zip)
 - Choose **Telescope** or **Comets** under **Tracked Objects** to see the selected object's orbit. Choose **Back to model** above the scene to follow the telescope or comet with Earth behind it. The camera toolbar offers the full orbit, a side view and the Earth-facing or Sun-facing side at the same UTC. All 15 telescopes have an OBJ download, and retired missions offer a dated historical view. The four comet shortcuts use bundled trajectories. The data server can look up another comet by exact designation, such as **12P**. [Explore Webb at Sun–Earth L2](../index.html?observatory=webb&at=2026-12-02T00:00:00Z) · [Models and orbit data](THIRD_PARTY_NOTICES.md#telescopes-and-comets)
 
+## Satellite facts
+
+Search by name or NORAD ID and open **Catalog data** on the globe or **Satellite Facts** in the model viewer. Mission type, manufacturer, bus, owner, operator, launch date, launch vehicle, mass, planned lifetime and power appear when sources provide them. Missing values stay blank or are omitted. A catalog owner can differ from the operator. Estimated masses and uncertain mission types are marked.
+
+A nominal orbit describes an intended location. A dated longitude is a catalog observation at the indicated UTC time. Neither gives a real-time position. The planned lifetime is a design figure. A spacecraft can remain active longer or leave service sooner. Array power and end-of-life power are separate ratings.
+
+The reference tables use [Jonathan McDowell’s GCAT](https://planet4589.org/space/gcat/root.html) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) and individual mission references. When sources disagree, the reference and alternate value are identified. The local tables load on demand. A missing table leaves the basic catalog available.
+
 ## Spacecraft models
 
 - Search **Telesat LEO-1** or **43113** to inspect the Phase 1 spacecraft’s body-mounted solar panels and end fittings. [Open Telesat LEO-1](../display_satellite.html?norad=43113) · [Preview](../images/telesat-leo-1.png) · [Download the textured OBJ](../obj/exports/telesat-leo-1.zip)

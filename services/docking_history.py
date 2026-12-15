@@ -147,13 +147,22 @@ def bundled(path):
 class DockingHistory:
     """Share lookup throttles and cache with the selected-spacecraft API."""
 
-    def __init__(self, runtime, root, reader, selection):
+    def __init__(self, runtime, root, reader, selection, *, tolerate_invalid_bundle=False):
         self.root, self.reader, self.selection = root, reader, selection
         self.database = runtime / "docking-history.sqlite3"
         self.oem = runtime / "public-docking.oem"
         self.stop = threading.Event()
         self.thread = threading.Thread(target=self._run, name="docking-history", daemon=True)
-        self.public = bundled(root / BUNDLE)
+        try:
+            self.public = bundled(root / BUNDLE)
+        except FileNotFoundError:
+            logging.warning("Docking history bundle missing at %s. Using the local SQLite archive.", root / BUNDLE)
+            self.public = []
+        except (ValueError, KeyError, TypeError, IndexError, AttributeError, OverflowError, OSError):
+            if not tolerate_invalid_bundle:
+                raise
+            logging.warning("Rejected invalid docking history bundle. Using the local SQLite archive.")
+            self.public = []
         self.save(self.public)
 
     def save(self, rows):

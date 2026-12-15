@@ -13,6 +13,29 @@ from services.selected_elements import SelectedElements
 ROOT = Path(__file__).resolve().parents[1]
 
 
+class DockingStartupTest(TestCase):
+    def test_missing_bundle_allows_empty_start_and_preserves_local_samples(self):
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            selection = SelectedElements(root, online=False)
+            worker = DockingHistory(root, root, lambda: root, selection)
+            self.assertEqual(worker.read(), snapshot([]))
+            stamp = "2026-12-01T00:00:00.000Z"
+            row = sample("36581", stamp, "Public operator OEM", "OEM", [stamp, 42000, 0, 0, 0, 3, 0])
+            worker.save([row])
+            reopened = DockingHistory(root, root, lambda: root, selection)
+            self.assertEqual(reopened.read(), snapshot([row]))
+
+    def test_present_bundle_still_requires_valid_revision(self):
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            path = root / BUNDLE
+            path.parent.mkdir(parents=True)
+            path.write_text(json.dumps(dict(snapshot([]), revision="invalid")))
+            with self.assertRaisesRegex(ValueError, "Archive integrity"):
+                DockingHistory(root, root, lambda: root, None)
+
+
 class DockingArchiveTest(TestCase):
     def setUp(self):
         self.tmp = TemporaryDirectory()
