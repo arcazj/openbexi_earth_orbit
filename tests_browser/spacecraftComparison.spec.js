@@ -197,8 +197,12 @@ test('a model-only pod remains available for equal-scale inspection and keyboard
     const panel=page.locator('#viewerComparison');
     await expect(panel.locator('[data-distance]')).toHaveText('Distance unavailable');
     await expect(panel.locator('[data-status]')).toContainText('no independent TLE');
-    await expect(page.locator('.pair-camera-toolbar').getByRole('button',{name:'Inspect both models'})).toHaveAttribute('aria-pressed','true');
-    await expect(page.locator('.pair-camera-toolbar').getByRole('button',{name:'Side view'})).toBeDisabled();
+    const bar=page.locator('.pair-camera-toolbar');
+    await expect(bar.getByRole('button',{name:'Side view'})).toHaveAttribute('aria-pressed','true');
+    await expect(page.locator('.pair-stage')).not.toHaveClass(/pair-inspecting/);
+    await expect(bar.getByRole('button',{name:'View full orbit'})).toBeDisabled();
+    await expect(bar.getByRole('button',{name:'View full orbit'})).toHaveAttribute('title',/orbital data/);
+    await bar.getByRole('button',{name:'Inspect both models'}).click();
     await expect.poll(()=>page.locator('.pair-tag small').allTextContents()).toEqual(['','']);
     const stage=page.locator('.pair-stage');
     await expect(stage).toHaveClass(/pair-inspecting/);

@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "version": "2.7.3",
+  "tag": "v2.7.3",
+  "previousTag": "v2.7.2",
+  "previousPublicCommit": "10dd49b80a6efd2686f329c1d0c89f2b6400991f",
+  "kind": "source-tag",
+  "releasedAt": "2026-12-14",
+  "repository": "arcazj/openbexi_earth_orbit",
+  "visibility": "public",
+  "downloads": [
+    "https://github.com/arcazj/openbexi_earth_orbit/archive/refs/tags/v2.7.3.zip",
+    "https://github.com/arcazj/openbexi_earth_orbit/archive/refs/tags/v2.7.3.tar.gz"
+  ],
+  "limitations": [
+    "experimental and non-operational",
+    "software-rendered performance targets remain open",
+    "independent scientific and security review pending",
+    "physical GPU, Safari, iOS and full accessibility qualification pending",
+    "legacy asset provenance review incomplete"
+  ],
+  "runtimeInventory": "release/evidence/openbexi-node-sbom-2.7.3.cdx.json"
+}

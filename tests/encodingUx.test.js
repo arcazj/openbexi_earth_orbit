@@ -1,5 +1,6 @@
 import assert from 'assert';
 import fs from 'fs';
+import { timeControls } from '../js/timeNavigation.js';
 import { satelliteMenuLoader } from '../js/SatelliteMenuLoader.js';
 
 const mojibakePatterns = [
@@ -15,6 +16,9 @@ const filesToScan = [
   'display_satellite.html',
   'css/style.css',
   'js/SatelliteMenuLoader.js',
+  'js/timeNavigation.js',
+  'js/modelToolbar.js',
+  'js/spacecraftComparisonPanel.js',
   'js/ganttTimelineLoader.js',
   'js/reentryTimeline.js',
   'json/display_satellite_models.json',
@@ -39,8 +43,8 @@ function run() {
   });
   assertCleanText('generated satellite menu markup', satelliteMenuLoader());
 
-  const indexHtml = fs.readFileSync('index.html', 'utf8');
-  assert(indexHtml.includes('>Time</label>'), 'time slider label uses an ASCII-safe label');
+  assert.match(timeControls, /<input[^>]*id="timeWarpSlider"[^>]*aria-label="Simulation time rate"/,
+    'time slider has a readable, ASCII-safe accessible name');
   assert(satelliteMenuLoader().includes('Tracked Objects - Matches'), 'the pinned menu has a readable heading');
 
   console.log('encodingUx tests passed');

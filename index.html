@@ -68,7 +68,7 @@
     <button id="mercatorExitFullscreenButton" class="mercator-fullscreen-exit" type="button"
             aria-label="Exit full-screen Mercator map" title="Exit full-screen Mercator map">&times;</button>
 </div>
-<div id="utcClockDisplay"></div>
+<button type="button" id="utcClockDisplay" aria-haspopup="dialog" title="Go to UTC"></button>
 <aside id="solarSystemPlanetHud" class="selected-satellite-detail-panel solar-system-planet-hud" aria-live="polite" hidden></aside>
 <div id="marsTextureLoading" class="planet-texture-loading" role="status" aria-live="polite" hidden>
     <div class="planet-texture-loading-header">
@@ -219,6 +219,7 @@
         scheduleDeferredWork
     } from './js/startupPerformance.js';
     import { createAnimationTimer } from './js/animationTimer.js';
+    import {timeControls, sliderValueToTimeWarp, mountTimeNavigation} from './js/timeNavigation.js';
     import { createSimulationClock, simulationRateLabel, simulationRateDescription } from './js/simulationClock.js';
     import {
         createSatelliteMotionController,
@@ -3502,19 +3503,7 @@
     simParams.simDate = SIM_DATE;
     let lastRunningTimeWarp = 1;
 
-    const twHTML = `
-  <div id="timeWarpBox">
-    <label for="timeWarpSlider">Time</label>
-    <input type="range" id="timeWarpSlider" min="-60" max="60" step="1" value="1"
-           aria-label="Simulation time rate" aria-valuetext="Live, 1 simulated second per real second">
-    <select id="timeWarpUnit" aria-label="Satellite playback unit"><option value="1000">sec/s</option><option value="60000">min/s</option><option value="3600000">hour/s</option></select>
-    <select id="solarTimeUnit" aria-label="Solar System playback unit" hidden></select>
-    <span id="timeWarpVal">Live · 1 sec/s</span>
-    <button type="button" id="timeWarpPause" aria-label="Pause simulation" title="Pause or resume">||</button>
-    <button type="button" id="timeWarpNow" aria-pressed="true" title="Follow current UTC at 1 sec/s">Live</button>
-    <span id="timeWarpStatus" role="status" aria-live="polite"></span>
-  </div>`;
-    document.body.insertAdjacentHTML('beforeend', twHTML);
+    document.body.insertAdjacentHTML('beforeend', timeControls);
     const timeWarpSlider = document.getElementById('timeWarpSlider');
     const timeWarpVal = document.getElementById('timeWarpVal');
     const timeWarpUnit = document.getElementById('timeWarpUnit');
@@ -3523,19 +3512,14 @@
     const timeWarpNow = document.getElementById('timeWarpNow');
     const timeWarpStatus = document.getElementById('timeWarpStatus');
 
-    function sliderValueToTimeWarp(value) {
-        const parsed = parseInt(value, 10);
-        return Number.isFinite(parsed) ? Math.min(60, Math.max(-60, parsed)) : 0;
-    }
-
-    function timeWarpToSliderValue(value) {
-        return `${Math.min(60, Math.max(-60, Math.round(value)))}`;
-    }
-
     function updateTimeWarpControls() {
         const clockState = simulationClock.state();
         simParams.timeWarp = clockState.rate;
-        const sliderValue = timeWarpToSliderValue(simParams.timeWarp);
+        const sliderValue = String(sliderValueToTimeWarp(simParams.timeWarp));
+        const pct = Number(sliderValue) / 1.2;
+        timeWarpSlider.style.setProperty('--rate-from', (50 + Math.min(0,pct))+'%');
+        timeWarpSlider.style.setProperty('--rate-to', (50 + Math.max(0,pct))+'%');
+        timeWarpVal.dataset.direction = clockState.live ? 'live' : clockState.rate < 0 ? 'reverse' : clockState.rate > 0 ? 'forward' : 'paused';
         const unit = simParams.solarSystemOverview ? solarSystemTimeControls?.unit() || 'second'
             : ({60000: 'minute', 3600000: 'hour'}[simulationClock.timeScale()] || 'second');
         const labelValue = simulationRateLabel(simulationClock, unit);
@@ -3543,8 +3527,8 @@
         solarTimeUnit.hidden = !simParams.solarSystemOverview;
         timeWarpUnit.value = String(simulationClock.timeScale());
         timeWarpNow.setAttribute('aria-pressed', String(clockState.live));
-        if (timeWarpSlider) timeWarpSlider.value = sliderValue;
-        if (timeWarpVal) timeWarpVal.textContent = labelValue;
+        if (timeWarpSlider.value !== sliderValue) timeWarpSlider.value = sliderValue;
+        if (timeWarpVal.textContent !== labelValue) timeWarpVal.textContent = labelValue;
         if (timeWarpSlider) {
             timeWarpSlider.setAttribute('aria-valuetext', simulationRateDescription(simulationClock, unit));
         }
@@ -3572,6 +3556,17 @@
         if (nextRate) lastRunningTimeWarp = nextRate;
         simParams.timeWarp = simulationClock.setRate(nextRate).rate;
         updateTimeWarpControls();
+    }
+
+    function seekToUtc(ms) {
+        const state = simulationClock.reset(ms, 0);
+        SIM_DATE.setTime(state.timeMs);
+        simParams.simDate = SIM_DATE;
+        satelliteMotionController.invalidate();
+        solarSystemTimeControls?.sync();
+        updateTimeWarpControls();
+        document.getElementById('utcClockDisplay').textContent = formatUTCString(SIM_DATE);
+        mapComparison?.tick();
     }
 
     function resolveMarsTextureLoadingElements() {
@@ -4764,7 +4759,7 @@
                 for (const key of ['compare','compareView','earth','orbits','zoom','primaryZoom','tleRevision','spin','compareCamera','footprint']) url.searchParams.delete(key);
                 url.hash=''; history.replaceState(null,'',url);
             },
-            getClock: () => simulationClock.state(), rows: () => satellites,
+            getClock: () => simulationClock.state(), seekToUtc, rows: () => satellites,
             changeClock: pause => { if (pause) simulationClock.setRate(0); else simulationClock.goLive(); updateTimeWarpControls(); }
         });
         document.getElementById('selectedModelViewer').addEventListener('toggle', syncSelectedModelPreview);
@@ -4820,8 +4815,9 @@
             if (reentryTimelineToggle.checked) syncExclusiveTimelineSelection('reentryTimelineToggle');
         });
 
+        mountTimeNavigation(simulationClock, setTimeWarpFromSliderValue, seekToUtc);
         timeWarpSlider?.addEventListener('input', e => {
-            setTimeWarpFromSliderValue(e.target.value);
+            if (!e.target.closest('#dockReplay')) setTimeWarpFromSliderValue(e.target.value);
         });
         timeWarpUnit.addEventListener('change', () => {
             simulationClock.setTimeScale(Number(timeWarpUnit.value));
@@ -5541,11 +5537,7 @@
         setTime(value) {
             const timeMs = value instanceof Date ? value.getTime() : Date.parse(value);
             if (!Number.isFinite(timeMs)) throw new TypeError('Simulation time must be a valid UTC instant.');
-            const state = simulationClock.reset(timeMs, 0);
-            SIM_DATE.setTime(state.timeMs);
-            simParams.simDate = SIM_DATE;
-            updateTimeWarpControls();
-            satelliteMotionController.invalidate();
+            seekToUtc(timeMs);
             return this.snapshot();
         },
         setRate(value) {
@@ -6616,7 +6608,7 @@
         const options = {
             weekday: 'short',
             year: 'numeric',
-            month: 'long',
+            month: window.innerWidth < 440 ? 'short' : 'long',
             day: '2-digit',
             timeZone: 'UTC',
         };
@@ -6667,6 +6659,12 @@
         const clockState = simulationClock.tick(dtReal);
         simParams.timeWarp = clockState.rate;
         SIM_DATE.setTime(clockState.timeMs);
+        if (mapComparison?.active) {
+            mapComparison.tick();
+            const clock = document.getElementById('utcClockDisplay');
+            const label = formatUTCString(SIM_DATE);
+            if (clock.textContent !== label) clock.textContent = label;
+        }
         detailedSatelliteModel?.updateServicingTime?.(clockState.timeMs);
         simParams.simDate = SIM_DATE; // keep external readers happy
         if (simParams.solarSystemOverview) {

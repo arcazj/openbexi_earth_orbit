@@ -86,7 +86,7 @@ export function orbitalState(row, ms) {
     } catch { return null; }
 }
 
-function operatorState(rows,ms) {
+export function operatorState(rows,ms) {
     const a=rows.findLast(r=>r.at<=ms), b=rows.find(r=>r.at>=ms);
     if (!a || !b || b.at-a.at>900000 || a.segment!==b.segment) return null;
     const position=r=>v(...r.data.slice(1,4)), velocity=r=>v(...r.data.slice(4));

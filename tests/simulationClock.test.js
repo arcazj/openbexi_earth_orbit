@@ -1,5 +1,6 @@
 import assert from 'assert';
 import fs from 'fs';
+import { sliderValueToTimeWarp, timeControls } from '../js/timeNavigation.js';
 import { createSimulationClock, SIMULATION_CLOCK_DEFAULTS, simulationRateLabel, simulationRateDescription } from '../js/simulationClock.js';
 
 function run() {
@@ -98,7 +99,8 @@ function run() {
 
   const indexHtml = fs.readFileSync('index.html', 'utf8');
   assert(indexHtml.includes("from './js/simulationClock.js'"), 'index imports the authoritative simulation clock');
-  assert(indexHtml.includes('min="-60" max="60"'), 'Time x UI supports deterministic forward and reverse motion');
+  assert(timeControls.includes('min="-60" max="60" step="0.1"'), 'The slider supports fractional forward and reverse rates');
+  assert.deepEqual([-61,-25.09,0,.099,61,NaN].map(sliderValueToTimeWarp),[-60,-25.1,0,.1,60,0]);
   assert(indexHtml.includes('simulationClock.tick(dtReal)'), 'animation advances the shared clock once per frame');
   assert(!indexHtml.includes('advanceSolarSystemSimulationMillis'), 'obsolete duplicate Solar System clock code is removed');
 

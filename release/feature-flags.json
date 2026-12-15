@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "releaseVersion": "2.7.2",
+  "releaseVersion": "2.7.3",
   "flags": [
     {
       "id": "experimental_conjunction_screening",

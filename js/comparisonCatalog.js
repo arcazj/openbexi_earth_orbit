@@ -70,6 +70,10 @@ export function comparisonSnapshot(url, keys) {
             throw Error('Snapshot elements do not match the selected objects.');
         }
         const object = comparisonObject(value.key,value.name,typeof value.model === 'string' ? value.model : undefined);
+        if (value.omm) {
+            if (!/^\d+$/.test(key) || String(value.omm.NORAD_CAT_ID)!==key) throw Error('Invalid saved OMM.');
+            return {...object,omm:value.omm,orbit:value.orbit,archived:value.archived===true};
+        }
         if (value.lines === null) return {...object, row:null};
         if (!/^\d+$/.test(value.key) || !Array.isArray(value.lines) || value.lines.length !== 2 ||
             value.lines.some(line => typeof line !== 'string' || line.length !== 69)) throw Error('Invalid saved TLE.');
@@ -82,7 +86,9 @@ export function comparisonSnapshot(url, keys) {
     if (!Array.isArray(related) || related.length > allowed.length || related.some(item => !allowed.includes(item?.key))) {
         throw Error('Unknown spacecraft in the saved assembly.');
     }
-    return {revision, source:'Snapshot TLEs', objects, related:related.map(item=>restore(item,item.key))};
+    const peers=related.map(item=>restore(item,item.key));
+    const source=[...objects,...peers].some(item=>item.omm) ? 'Snapshot elements' : 'Snapshot TLEs';
+    return {revision, source, objects, related:peers};
 }
 
 function relatedMembers(objects) {
@@ -106,7 +112,7 @@ export async function comparisonElements(objects) {
         objects:objects.map(load), related:relatedMembers(objects).map(load)};
 }
 
-export function comparisonLink({objects, related=[], revision, date, view, earth, footprint, orbits=false, snapshot}, base = document.baseURI) {
+export function comparisonLink({objects, related=[], revision, date, view, earth, footprint, orbits=false, snapshot, systems}, base = document.baseURI) {
     const url = new URL('display_satellite.html', base);
     const [a,b] = objects;
     if (a.key.startsWith('model:')) {
@@ -122,10 +128,15 @@ export function comparisonLink({objects, related=[], revision, date, view, earth
     if (date) url.searchParams.set('at',date.toISOString());
     if (snapshot) {
         url.searchParams.set('tleRevision',revision);
-        const pack = ({key,name,model,row}) => ({
-            key,name,model,orbit:row?.orbit_class,
-            lines:row?.tle_line1 && row?.tle_line2 ? [row.tle_line1,row.tle_line2] : null
-        });
+        const pack = ({key,name,model,row}) => {
+            const active=systems?.flatMap(s=>[s.reference,s.observed]).find(ref=>ref.item.key===key && ref.pose);
+            const input=active?.elements;
+            const orbit=input?.orbit || row?.orbit_class;
+            if (input?.omm) return {key,name,model,orbit,omm:input.omm,archived:input.source==='Archived OMM'};
+            const lines=input?.line1 ? [input.line1,input.line2] :
+                row?.tle_line1 && row?.tle_line2 ? [row.tle_line1,row.tle_line2] : null;
+            return {key,name,model,orbit,lines};
+        };
         const peers = new Set(objects.map(item=>servicingPartner(item.key,+date)?.key));
         url.hash = new URLSearchParams({orbits:JSON.stringify({version:2,revision,objects:objects.map(pack),
             related:related.filter(item=>peers.has(item.key)).map(pack)})}).toString();

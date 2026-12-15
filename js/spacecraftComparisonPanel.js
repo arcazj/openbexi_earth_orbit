@@ -10,14 +10,15 @@ const cameraButtons = views.map((key,i)=>
     '<button type="button" data-view="'+key+'" aria-pressed="false">'+viewNames[i]+'</button>').join('');
 const stageMarkup = '<div class="pair-stage" aria-label="Comparison scene" aria-busy="true">'+
     [0,1].map(i=>'<i class="pair-leader pair-'+i+'" hidden></i><i class="pair-dot pair-'+i+'" hidden></i><button type="button" class="pair-tag pair-'+i+'" data-focus="'+i+'" hidden><b></b><small></small></button>').join('')+
-    '<span class="pair-line-value" hidden></span></div>';
+    '<span class="pair-line-value" hidden></span><div class="pair-quality" hidden><span role="status"></span>'+
+    '<button type="button" data-return-time hidden>Return to data</button></div></div>';
 const panelMarkup = '<h3>Compare with</h3><button type="button" data-partner hidden></button>'+
     '<input data-search type="text" autocomplete="off" aria-label="Find comparison object by name or NORAD ID" placeholder="Name or NORAD ID">'+
     '<div class="pair-results" data-results hidden></div><div class="pair-content" data-content hidden>'+
     '<div class="pair-heading"><span data-names></span><button type="button" data-end>End comparison</button></div>'+
     '<div data-slot></div><div class="pair-measure"><span data-range-label>Estimated separation</span><strong data-distance>…</strong><span data-trend></span></div>'+
     '<div class="pair-time"><time data-time></time><button type="button" data-clock>Pause</button></div>'+
-    '<div class="pair-positions" data-positions hidden><strong>TLE positions</strong><p></p><p></p></div>'+
+    '<div class="pair-positions" data-positions hidden><strong>Orbital positions</strong><p></p><p></p></div>'+
     '<p class="pair-status" data-status role="status"></p><p data-visibility role="status"></p><p data-geometry role="status"></p>'+
     '<p data-beam hidden></p>'+
     '<details data-details><summary>Orbit details</summary><div></div></details>'+
@@ -36,6 +37,7 @@ export function mountSpacecraftComparison(host, options = {}) {
         '<div class="pair-main-presets">'+cameraButtons+'</div><div class="pair-main-actions">'+
         '<label><input type="checkbox" data-main-earth> Show Earth</label>'+
         '<label><input type="checkbox" data-main-orbits> Show Orbit</label><label><input type="checkbox" data-main-footprint disabled> Show footprint</label>'+
+        '<label title="Keep the selected spacecraft visible through historical changes"><input type="checkbox" data-lock checked> Lock selection</label>'+
         '<button type="button" data-reveal hidden>Reveal both</button><button type="button" data-primary hidden>Back to primary</button>'+
         '</div></div><ul class="pair-orbit-legend" aria-label="Comparison orbit legend" hidden></ul>';
     setupModelToolbar(workspace.querySelector('.model-toolbar'));
@@ -43,6 +45,7 @@ export function mountSpacecraftComparison(host, options = {}) {
     const mainOrbits=workspace.querySelector('[data-main-orbits]');
     const legend=workspace.querySelector('.pair-orbit-legend');
     const mainReveal=workspace.querySelector('[data-reveal]');
+    const lock=workspace.querySelector('[data-lock]');
     const footprint=workspace.querySelector('[data-main-footprint]');
     const viewButtons=workspace.querySelectorAll('[data-view]');
     const updateReplay=mountReplayButton(options,workspace);
@@ -50,6 +53,7 @@ export function mountSpacecraftComparison(host, options = {}) {
     let scene, api, beams, data, prepared, instant, outcome, stage, saved, errorMessage='';
     let view='earth', orbitView='earth', fixed=null, pinError='', clockStamp='', directoryRows=[], tleRows=[];
     let homeZoom=1, missionStamp='';
+    let playback, archive=[], archiveRequest, lastPanelUpdate=0, display, quality;
     let initialUrl=options.initialUrl;
     const initialAt=initialUrl?.searchParams.get('at');
     if (initialAt !== null && initialAt !== undefined) fixed=Date.parse(initialAt);
@@ -87,6 +91,8 @@ export function mountSpacecraftComparison(host, options = {}) {
     }
     function end(notify=true) {
         generation++;clearInterval(timer);timer=null;hideResults();
+        archiveRequest?.abort();
+        archive=[];playback=display=quality=null;lastPanelUpdate=0;
         scene?.dispose();scene=null;stage?.remove();stage=null;workspace.remove();
         secondary=null;updateReplay(primary,secondary);data=prepared=instant=outcome=saved=null;errorMessage=pinError=clockStamp=missionStamp='';
         homeZoom=1;legend.hidden=true;
@@ -118,8 +124,10 @@ export function mountSpacecraftComparison(host, options = {}) {
     }
     function makeLink(snapshot=false) {
         if (!data || !instant || !Number.isFinite(instant.getTime()) || pinError) return null;
-        const url=comparisonLink({...data,date:snapshot || !clock().live ? instant : null,
+        const url=comparisonLink({...data,systems:display?.systems,
+            date:snapshot && display?.held ? new Date(display.timeMs) : snapshot || !clock().live ? instant : null,
             view,earth:mainEarth.checked,footprint:footprint.checked,orbits:mainOrbits.checked,snapshot});
+        if (!lock.checked) url.searchParams.set('lockSelection','0');
         if (view==='models' && scene?.spin.some(v=>v!==0)) url.searchParams.set('spin',scene.spin.join(','));
         if (scene && scene.zoom!==1) url.searchParams.set('zoom',String(scene.zoom));
         const pose=scene?.pose;
@@ -145,7 +153,9 @@ export function mountSpacecraftComparison(host, options = {}) {
         for (const {item,elements,error} of prepared.records.values()) {
             if (!keys.has(item.key)) continue;
             const p=document.createElement('p');
-            p.textContent=item.name+(item.key.startsWith('model:') ? '' : ' · NORAD '+item.key)+' · '+(elements ? 'TLE epoch '+elements.epoch : error);
+            const ref = systems.find(system=>system.reference.item.key===item.key)?.reference;
+            const epoch = ref?.epoch ? ref.source+' epoch '+ref.epoch : elements ? 'TLE epoch '+elements.epoch : error;
+            p.textContent=item.name+(item.key.startsWith('model:') ? '' : ' · NORAD '+item.key)+' · '+epoch;
             box.append(p);
         }
         for (const record of new Set(systems.map(system=>system.attachment).filter(Boolean))) {
@@ -168,14 +178,14 @@ export function mountSpacecraftComparison(host, options = {}) {
     function renderLegend(systems) {
         legend.hidden=!systems?.length || (!mainOrbits.checked && !['overview','models'].includes(view));
         if (legend.hidden) return;
-        const labels=(outcome.shared ? systems.slice(0,1) : systems).map(system=>system.label);
+        const labels=(display.shared ? systems.slice(0,1) : systems).map(system=>system.label);
         const key=labels.join('|')+mainOrbits.checked+view;
         if (legend.dataset.legend===key) return;
         legend.dataset.legend=key;
         legend.replaceChildren(...labels.map((label,i)=>{
             const li=document.createElement('li');
             li.className='pair-'+i;
-            li.textContent=label+(outcome.shared && view!=='models' ? ' · shared orbit' : '');
+            li.textContent=label+(display.shared && view!=='models' ? ' · shared orbit' : '');
             return li;
         }));
         legend.classList.toggle('pair-show-tracks',mainOrbits.checked && view!=='models');
@@ -185,28 +195,65 @@ export function mountSpacecraftComparison(host, options = {}) {
         const message=notes.filter(Boolean).join(' ');
         if (el('geometry').textContent!==message) el('geometry').textContent=message;
     }
-    function update() {
-        if (!secondary || !data || !prepared) return;
+    function preparePlayback() {
+        prepared=api.prepareComparison(data);
+        if (!pinError) api.addComparisonHistory(prepared, saved ? [] : options.rows?.() || [], archive);
+        playback=api.createComparisonPlayback(prepared);
+    }
+    function update(animate=false) {
+        if (!secondary || !data || !playback) return;
         const time=clock();
+        const prefix=time.live ? 'Live' : time.rate===0 ? 'Paused' : 'Simulation';
+        const clockChanged=!clockStamp.startsWith(prefix);
+        if (animate && !clockChanged && instant?.getTime()===Math.trunc(time.timeMs) && time.rate===0) return;
         instant=new Date(time.timeMs);
-        outcome=Number.isFinite(instant.getTime()) && !pinError ? api.comparisonAt(prepared,instant) : {errors:[pinError || 'Invalid comparison UTC.']};
-        const valid=!!outcome.poses;
-        view=valid ? orbitView : 'models';
+        const frame=Number.isFinite(instant.getTime()) && !pinError ? playback(instant,lock.checked) : null;
+        outcome=frame?.outcome || {errors:[pinError || 'Invalid comparison UTC.']};
+        display=frame?.display || outcome;
+        const valid=!!outcome.poses, available=!!display.poses;
+        const qualityChanged=quality!==frame?.quality;
+        quality=frame?.quality || 'Unavailable';
+        view=orbitView;
         if (!mainEarth.checked && view==='earth') view=orbitView='primary';
+        const studio=!available && view!=='models';
+        if (studio && !['behind-a','behind-b'].includes(view)) view='side';
+        const projected=display.systems || [];
+        const hasTrack=available && projected.every(s=>s.reference.elements?.satrec);
+        const footprintOn=available && mainEarth.checked && view!=='models' && footprint.checked;
+        const beam=footprintOn ? projected.map(system=>beams.publishedBeam(system.host.key)).find(Boolean) : null;
+        scene?.update(display,view,mainEarth.checked,beam,mainOrbits.checked);
+        const timestamp=prefix+' · '+(Number.isFinite(instant.getTime()) ? instant.toISOString().slice(0,19).replace('T',' ')+' UTC' : 'Invalid UTC');
+        if (el('time').textContent!==timestamp) el('time').textContent=timestamp;
+        const now=performance.now();
+        if (animate && !clockChanged && !qualityChanged && now-lastPanelUpdate<100) return;
+        lastPanelUpdate=now;
+        const badge=stage.querySelector('.pair-quality');
+        const back=badge.querySelector('button');
+        badge.hidden=false;
+        const sources=[...new Set(projected.map(({reference:ref})=>{
+            if (ref.source?.startsWith('Reverse')) return 'Reverse SGP4';
+            if (ref.source==='Operator ephemeris') return 'OEM';
+            if (ref.source?.startsWith('Archived')) return ref.source;
+            return ref.elements?.omm ? 'GP/OMM' : 'TLE';
+        }))].join(' / ');
+        const label=valid ? quality+' · '+sources : available ?
+            'Unavailable · Holding '+new Date(display.timeMs).toISOString().slice(0,19).replace('T',' ')+' UTC' :
+            'Unavailable · Model geometry only';
+        if (badge.firstChild.textContent!==label) badge.firstChild.textContent=label;
+        badge.dataset.quality=quality;
+        back.hidden=valid || !available;
         const systems=outcome.systems;
         const references=systems?.map(system=>system.reference.item.name);
         el('range-label').textContent=outcome.shared ? systems[0].label : systems?.some(s=>s.attachment) && valid ?
             'Estimated range from '+references[0]+' to '+references[1] : 'Estimated separation';
-        el('distance').textContent=outcome.status || (valid ? outcome.measurement.text : 'Distance unavailable');
+        el('distance').textContent=valid ? outcome.status || outcome.measurement.text : 'Distance unavailable';
         el('trend').textContent=outcome.shared && valid ? 'Shared orbit · '+references[0] : valid ? outcome.measurement.trend : '';
         const ended=outcome.ended;
         const release=ended?.released ? 'Undocked '+ended.released.slice(0,10)+'.' : ended?.releaseReport ?
             'Undocking reported '+ended.releaseReport.publishedAt.slice(0,10)+'.' : '';
         el('status').textContent=[release,...(outcome.warnings || []),...(outcome.errors || []),errorMessage].filter(Boolean).join(' ');
-        const prefix=time.live ? 'Live' : time.rate===0 ? 'Paused' : 'Simulation';
-        el('time').textContent=prefix+' · '+(Number.isFinite(instant.getTime()) ? instant.toISOString().slice(0,19).replace('T',' ')+' UTC' : 'Invalid UTC');
-        el('clock').textContent=time.rate!==0 ? 'Pause' : options.getClock ? 'Resume live' : 'Go live';
-        el('clock').hidden=!!options.getClock && !options.changeClock;
+        el('clock').textContent=time.rate!==0 ? 'Pause' : 'Go live';
+        el('clock').hidden=!!options.getClock;
         const positions=el('positions');
         const orbits=new Map();
         for (const system of systems || []) {
@@ -220,22 +267,34 @@ export function mountSpacecraftComparison(host, options = {}) {
             p.hidden=!ref;
             if (ref) p.textContent=ref.item.name+' · NORAD '+ref.item.key+'\n'+api.formatTlePosition(ref.pose.geodetic);
         });
-        el('copy').disabled=!!pinError || !Number.isFinite(instant.getTime());
+        const ephemeris=projected.some(s=>s.reference.source==='Operator ephemeris');
+        el('copy').disabled=ephemeris || !!pinError || !Number.isFinite(instant.getTime());
+        el('copy').title=ephemeris ? 'A point ephemeris cannot be saved as orbital elements' :
+            display.held ? 'Copy the displayed frame at its held UTC' : 'Save this time, camera and orbital elements';
+        const unavailable='No orbital data for this object at the selected UTC';
+        function enable(control,enabled,reason=unavailable) {
+            control.disabled=!enabled;
+            const target=control.closest('label') || control;
+            if (!enabled) target.title=reason;
+            else if (target.title===unavailable || target.dataset.reason) target.title=target.dataset.label || '';
+            if (!enabled) target.dataset.reason=reason;
+            else delete target.dataset.reason;
+        }
         viewButtons.forEach(button=>{
             const key=button.dataset.view;
-            button.disabled=key!=='models' && !valid;
+            if (!button.dataset.label) button.dataset.label=button.textContent;
+            enable(button,key==='overview' ? hasTrack : key!=='earth' || available);
             button.setAttribute('aria-pressed',String(key===view));
         });
-        mainReveal.hidden=!valid || !['behind-a','behind-b','earth','focus-b','primary'].includes(view);
-        workspace.querySelector('[data-primary]').hidden=!valid || ['earth','primary'].includes(view);
-        mainEarth.disabled=mainOrbits.disabled=!valid;
-        footprint.disabled=!valid || !mainEarth.checked || view==='models';
-        const footprintOn=!footprint.disabled && footprint.checked;
-        const beam=footprintOn ? systems.map(system=>beams.publishedBeam(system.host.key)).find(Boolean) : null;
+        mainReveal.hidden=!available || !['behind-a','behind-b','earth','focus-b','primary'].includes(view);
+        workspace.querySelector('[data-primary]').hidden=!available || ['earth','primary'].includes(view);
+        enable(mainEarth,available);
+        enable(mainOrbits,hasTrack);
+        enable(footprint,available && mainEarth.checked && view!=='models',!available ? unavailable :
+            !mainEarth.checked ? 'Show Earth to display a footprint' : 'Choose an orbital camera to display a footprint');
         beams.showBeamNotice(el('beam'),beam,footprintOn ? 'No published beam in this catalog for either spacecraft.' : '');
-        scene?.update(outcome,view,mainEarth.checked,beam,mainOrbits.checked);
-        renderLegend(systems);
-        const missions=(systems?.map(s=>s.key+'/'+s.reference.item.key+'/'+(s.attachment?.docked || '')).join('|') || '')+(ended?.docked || '');
+        renderLegend(projected);
+        const missions=(systems?.map(s=>s.key+'/'+s.reference.item.key+'/'+(s.reference.epoch || '')+'/'+(s.attachment?.docked || '')).join('|') || '')+(ended?.docked || '');
         if(missions!==missionStamp) {missionStamp=missions;details();}
         const stamp=prefix+view+String(valid);
         if(clockStamp!==stamp || !time.live && !options.onLink) {clockStamp=stamp;syncLink();}
@@ -247,6 +306,7 @@ export function mountSpacecraftComparison(host, options = {}) {
         secondary=item;const token=generation;
         const preset=url?.searchParams.get('compareView') || url?.searchParams.get('view');
         const legacySnapshot=url?.searchParams.has('tleRevision') && !url.searchParams.has('earth');
+        lock.checked=url?.searchParams.get('lockSelection')!=='0';
         mainEarth.checked=!legacySnapshot && url?.searchParams.get('earth')!=='0';
         orbitView=[...views,'primary','focus-b'].includes(preset) ? preset : mainEarth.checked ? 'earth' : 'primary';
         mainOrbits.checked=url?.searchParams.has('orbits') ? url.searchParams.get('orbits')==='1' : !!options.orbits?.();
@@ -257,6 +317,12 @@ export function mountSpacecraftComparison(host, options = {}) {
         el('expand').hidden=true;el('copy').disabled=true;mainReveal.hidden=true;
         viewButtons.forEach(button=>{button.disabled=true;button.setAttribute('aria-pressed','false');});
         content.hidden=false;stage=document.createRange().createContextualFragment(stageMarkup).firstElementChild;
+        stage.querySelector('[data-return-time]').onclick=()=>{
+            if (!display?.poses) return;
+            if (options.seekToUtc) options.seekToUtc(display.timeMs);
+            else fixed=display.timeMs;
+            update();syncLink();
+        };
         workspace.querySelector('[data-primary]').hidden=true;
         workspace.append(stage);(options.stageHost || el('slot')).append(workspace);options.onActive?.(true);
         if (!url && options.onLink && matchMedia('(max-width: 900px)').matches) {
@@ -278,7 +344,16 @@ export function mountSpacecraftComparison(host, options = {}) {
         try {
             const modules=await Promise.all([import('./spacecraftComparisonScene.js'),import('./publishedBeamFootprints.js')]);
             if(token!==generation) return;
-            [api,beams]=modules;data=lookup;prepared=api.prepareComparison(data);
+            [api,beams]=modules;data=lookup;preparePlayback();
+            if (!saved && !pinError) {
+                archiveRequest=new AbortController();
+                api.comparisonHistory(data.objects,archiveRequest.signal).then(rows=>{
+                    if (token!==generation || !rows.length) return;
+                    archive=rows;
+                    api.addComparisonHistory(prepared,options.rows?.() || [],archive);
+                    update();
+                });
+            }
             const [a,b]=data.objects;
             updateReplay(a,b);
             el('names').textContent=a.name+' / '+b.name;
@@ -299,13 +374,13 @@ export function mountSpacecraftComparison(host, options = {}) {
             details();update();syncLink();
             let nextCatalogCheck=Date.now()+300000;
             timer=setInterval(async()=>{
-                update();
+                if (!options.getClock) update();
                 if (saved || pinError || !clock().live || Date.now()<nextCatalogCheck) return;
                 nextCatalogCheck=Date.now()+300000;
                 try {
                     const latest=await comparisonElements(data.objects);
                     if (token!==generation || !clock().live || latest.revision===data.revision && latest.revision!=='unversioned') return;
-                    data=latest; prepared=api.prepareComparison(data);
+                    data=latest; preparePlayback();
                     details();update();syncLink();
                 } catch { /* The current set continues to be checked for freshness at each UTC. */ }
             },1000);
@@ -375,6 +450,7 @@ export function mountSpacecraftComparison(host, options = {}) {
         }
         update();syncLink();
     });
+    lock.addEventListener('change',()=>{update();syncLink();});
     footprint.addEventListener('change',()=>{update();syncLink();});
     el('end').addEventListener('click',()=>{end();field.focus();});
     el('clock').addEventListener('click',()=>{
@@ -395,5 +471,5 @@ export function mountSpacecraftComparison(host, options = {}) {
         try {await navigator.clipboard.writeText(link.href);el('copy-status').textContent='Snapshot link copied.';}
         catch {const input=el('copy-field');input.value=link.href;input.hidden=false;input.focus();input.select();el('copy-status').textContent='Snapshot link ready to copy.';}
     });
-    return {setPrimary,end,setOrbits,get active(){return !!secondary;}};
+    return {setPrimary,end,setOrbits,tick:()=>update(true),get active(){return !!secondary;}};
 }

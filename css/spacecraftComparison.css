@@ -44,6 +44,16 @@
 .spacecraft-comparison a { color: #a9dfff; }
 .pair-stage { position: relative; overflow: hidden; isolation: isolate; width: 100%; height: clamp(180px,26vh,275px);
     border: 1px solid #35475a; border-radius: .65rem; background: #060d18; color: #ecf5ff; }
+.pair-quality {
+    position:absolute; top:8px; left:8px; z-index:3; max-width:calc(100% - 16px);
+    display:flex; flex-wrap:wrap; align-items:center; gap:5px; pointer-events:none;
+    color:#91edce; font:600 11px/1.35 system-ui,sans-serif;
+}
+.pair-quality[hidden], .pair-quality button[hidden] { display:none; }
+.pair-quality span { padding:4px 7px; border-radius:5px; background:#071321e8; }
+.pair-quality[data-quality=Estimated] { color:#ffdb97; }
+.pair-quality[data-quality=Unavailable] { color:#ffb7ad; }
+.pair-quality button { pointer-events:auto; background:#173044; border:1px solid #6ba2bc; color:white; min-height:27px; border-radius:5px; cursor:pointer; font:inherit; }
 .pair-stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; }
 .pair-stage[aria-busy=true]::before { content: 'Loading comparison…'; position: absolute; top: 48%; width: 100%;
     text-align: center; color: #bbcee0; font: 13px system-ui,sans-serif; }
@@ -95,11 +105,11 @@
 /* Camera actions stay with the scene. The selection and telemetry panels
    can scroll independently without hiding the return control. */
 .model-toolbar, #selectedOrbitBar.model-toolbar, #observatoryOrbitBar.model-toolbar {
-    display: grid;
-    grid-template-columns: auto minmax(0,1fr);
-    grid-template-areas: "home views" "layers layers";
-    align-items: start;
-    gap: 4px 8px;
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 5px;
     container-type: inline-size;
     padding: 6px;
     box-sizing: border-box;
@@ -109,24 +119,38 @@
     box-shadow: 0 5px 16px #0003;
 }
 .model-toolbar [hidden], .model-toolbar[hidden], .pair-full-active #modelViewBar, .model-embed #modelViewBar { display:none !important; }
-.model-toolbar .pair-main-presets, .model-toolbar .pair-main-actions {
-    display:flex; align-items:center; gap:5px; width:auto; min-width:0;
-    justify-content:flex-start; scrollbar-width:thin; scrollbar-color:#58758a transparent;
+.model-toolbar .model-rail {
+    display:flex; min-width:0; flex:1; align-items:center; gap:5px; overflow-x:auto;
+    scrollbar-width:none; overscroll-behavior-inline:contain; scroll-padding:6px;
 }
-.model-toolbar .model-shortcuts { grid-area:home; display:grid; gap:4px; }
-.model-toolbar .model-shortcuts button { width:100%; }
-.model-toolbar .model-more { font-size:11.5px; color:#bde6fa; background:#10202f; }
-.model-toolbar .model-more::after { content:'▾'; margin-left:6px; }
-.model-toolbar .model-more[aria-expanded=true]::after { content:'▴'; }
-.model-toolbar .pair-main-presets { grid-area:views; max-height:66px; overflow:auto; }
-.model-toolbar.views-open .pair-main-presets { max-height:min(32dvh,260px); }
+.model-rail::-webkit-scrollbar { display:none; }
+.model-toolbar :is(.pair-main-actions,.pair-main-presets) { display:contents; }
+.model-toolbar .pair-main-actions label { order:-4; }
+.model-toolbar .pair-main-actions label:has([data-lock]) { order:2; }
+.model-toolbar .pair-main-actions button { order:1; }
+.model-toolbar .pair-main-actions #dockingReplay { order:-3; }
+.model-toolbar:not(.views-open) .model-rail .rail-clipped:not(:focus-within) {
+    opacity:0;
+    pointer-events:none;
+}
+.model-toolbar button.model-more {
+    font-weight:700; letter-spacing:1px; font-size:12px; color:#bde6fa; background:#10202f; min-width:34px;
+}
+.model-toolbar button.model-more[aria-expanded=true] { font-size:18px; line-height:1; }
+:is(#selectedOrbitBar,#observatoryOrbitBar,.model-toolbar).model-toolbar.views-open {
+    flex-wrap:wrap;
+    justify-content:space-between;
+}
+.model-toolbar.views-open .model-rail {
+    flex:0 0 100%; order:1; flex-wrap:wrap; max-height:min(36dvh,250px); overflow:auto;
+    padding-top:5px; border-top:1px solid #35475a;
+}
 .model-toolbar.views-open .pair-main-presets :is(button,a) { height:auto; white-space:normal; overflow-wrap:anywhere; }
-.model-toolbar .pair-main-actions { grid-area:layers; border-top:1px solid #334456; padding-top:4px; }
 .model-toolbar :is(#modelInspectionViews,#earthCameraControls) { display:contents; }
 .model-toolbar :is(button,a,label) {
     display:inline-flex; align-items:center; justify-content:center; flex:none;
-    color:#d7e7f6; background:#182a3c; padding:4px 8px; border:1px solid #385167;
-    border-radius:6px; font:inherit; box-sizing:border-box; min-height:30px; white-space:nowrap; cursor:pointer;
+    color:#d7e7f6; background:#182a3c; padding:4px 6px; border:1px solid #385167;
+    border-radius:6px; font:inherit; box-sizing:border-box; min-height:32px; white-space:nowrap; cursor:pointer;
     text-decoration:none; margin:0; width:auto; max-width:100%;
 }
 .model-toolbar .pair-main-presets button {
@@ -134,7 +158,7 @@
 }
 .model-toolbar .pair-main-presets :is([data-detail=side],[data-detail=behind],[data-detail=partner]) { order:-2; }
 .model-toolbar :is(#modelFullOrbit,#modelBehindEarth,[data-detail=pair]) { order:-1; }
-.model-toolbar label { min-height:26px; border-color:transparent; background:transparent; padding:3px 4px; gap:6px; }
+.model-toolbar label { min-height:32px; border-color:transparent; background:transparent; padding:3px 4px; gap:6px; }
 .model-toolbar label:has(:checked) { background:#12313a; border-color:#27525b; color:#bbf5ed; }
 .model-toolbar label:has(:disabled) { opacity:.62; cursor:default; }
 .model-toolbar input[type=checkbox] { width:14px; height:14px; min-height:0; accent-color:#6be4d2; cursor:inherit; }
@@ -159,23 +183,15 @@
     #modelViewBar { inset:calc(var(--viewer-menu-height) + 16px) 8px auto; }
     html:not(.model-embed) body:has(#modelViewBar:not([hidden])) { --viewer-menu-height:16dvh; --viewer-settings-height:24dvh; }
 }
-@container (max-width: 530px) {
-    .model-toolbar .pair-main-presets { flex-wrap:wrap; gap:4px; max-height:68px; }
-    .model-toolbar .pair-main-actions { flex-wrap:wrap; gap:3px; }
+@container (max-width: 720px) {
     .model-toolbar :is(button,a,label) { font-size:11.5px; padding:4px 5px; }
-    .model-toolbar .pair-main-presets button { max-width:100%; height:32px; }
-    .model-toolbar .model-shortcuts { gap:4px; }
     .model-toolbar .model-home::before { display:none; }
-    .model-toolbar label:has(input) { padding-inline:3px; }
-    .model-toolbar .model-more { padding-inline:2px; }
-    .model-toolbar .model-more::after { margin-left:3px; }
-    .model-toolbar label { gap:4px; }
+    .model-toolbar label:has(input) { padding-inline:3px; gap:4px; }
+    .model-toolbar .model-rail { gap:3px; }
 }
-@container (max-width: 300px) {
-    .model-toolbar .pair-main-presets { grid-column:1/-1; grid-row:2; }
-    .model-toolbar .model-shortcuts { grid-column:1/-1; grid-row:1; display:flex; }
-    .model-toolbar .pair-main-actions { grid-row:3; }
-    .model-toolbar .model-shortcuts button { width:auto; }
+@container (max-width: 350px) {
+    .model-toolbar .model-rail { flex:1; }
+    .model-toolbar.views-open .model-rail { flex:0 0 100%; }
 }
 #mapComparisonStageHost {
     position: fixed; z-index: 2094; left: 400px; right: calc(var(--catalog-panel-width,300px) + var(--catalog-panel-right,16px) + 10px);

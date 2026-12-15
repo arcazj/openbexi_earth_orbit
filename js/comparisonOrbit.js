@@ -40,7 +40,7 @@ export function prepareComparison(data, attachments = serviceAttachments) {
     return {objects:data.objects,records,attachments,pastMissions};
 }
 
-export function comparisonAt(prepared, date) {
+export function comparisonAt(prepared, date, {resolvePose, lockedAssemblies} = {}) {
     const {records,attachments,objects} = prepared;
     const orbits = new Map(), errors = [], conflicts = new Set();
     function orbitFor(item) {
@@ -48,13 +48,15 @@ export function comparisonAt(prepared, date) {
             const record = records.get(item.key);
             let orbit;
             try {
-                if (!record?.elements) throw Error(record?.error || 'No published TLE for '+item.name+'.');
-                orbit = {...record,pose:orbitalPose(record.elements,date,item.key)};
+                orbit = record?.inputs && resolvePose?.(record,date);
+                if (!orbit && !record?.elements) throw Error(record?.error || 'No published TLE for '+item.name+'.');
+                orbit ??= {...record,pose:orbitalPose(record.elements,date,item.key)};
             } catch (cause) { orbit = {item,error:cause.message}; }
             orbits.set(item.key,orbit);
         }
         return orbits.get(item.key);
     }
+    const history = [];
     const systems = objects.map(item => {
         const observed = orbitFor(item);
         let attachment = attachmentAt(item.key,+date,attachments);
@@ -64,6 +66,11 @@ export function comparisonAt(prepared, date) {
                 conflicts.add(attachment);
                 attachment=undefined;
             }
+        }
+        if (lockedAssemblies && attachment?.vehicle.key===item.key &&
+            !objects.some(o=>o.key===attachment.host.key) && !lockedAssemblies.has(attachment)) {
+            history.push(item.name+' was attached to '+attachment.host.name+' at this UTC. Selection locked.');
+            attachment=undefined;
         }
         const host = attachment?.host || item;
         let reference = orbitFor(host);
@@ -79,6 +86,7 @@ export function comparisonAt(prepared, date) {
     const status = shared ? (systems[0].attachment.kind==='MEP' ? 'Pod attached' : 'Docked') : '';
     const ended = !shared && prepared.pastMissions.find(record=>Date.parse(missionEnd(record))<=+date);
     const warnings = [...conflicts].map(r=>r.host.name+' and '+r.vehicle.name+' have published TLE positions more than '+PAIR_DISTANCE_KM+' km apart. Showing their independent orbits.');
+    warnings.push(...history);
     const result = {systems,shared,status,ended,warnings,timeMs:+date};
     if (errors.length) return {...result,errors};
     const poses = systems.map(system=>system.reference.pose);

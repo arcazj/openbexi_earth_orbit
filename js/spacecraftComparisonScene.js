@@ -13,6 +13,7 @@ import { mountAttachment } from './spacecraftAttachmentMesh.js';
 import { fullOrbitCameraFrame } from './orbit/selectedOrbitCurve.js';
 
 export { pairMeasurement, prepareComparison, comparisonAt, earthOccludes } from './comparisonOrbit.js';
+export { addComparisonHistory, comparisonHistory, createComparisonPlayback } from './comparisonHistory.js';
 export { formatTlePosition } from './modelViewerEarth.js';
 
 const R = WGS84_A_KM * 1000;
@@ -131,7 +132,7 @@ export function createComparisonScene(stage, items, onChange, library, onNotice 
         });
     }
     function models() {
-        return mode === 'models' || !current?.poses;
+        return mode === 'models';
     }
     function updateEarth() {
         if (showEarth && current?.poses && !models() && !earth) {
@@ -278,12 +279,34 @@ export function createComparisonScene(stage, items, onChange, library, onNotice 
             avoid.push(tag(1,pts[1],note,avoid));
         }
         onNotice(visibility,notes);
-        caption.hidden=current.shared;
+        caption.hidden=current.shared || !!current.held;
         if (caption.hidden) return;
         const aligned=Math.hypot(pts[0].x-pts[1].x,pts[0].y-pts[1].y)<24;
         const x=aligned || coincident ? pts[0].x+(pts[0].x>width*.63 ? -1 : 1)*Math.min(76,width*.22) : (pts[0].x+pts[1].x)/2;
         caption.textContent=current.measurement.text;
         labelPosition(caption,x,(pts[0].y+pts[1].y)/2+9,avoid);
+    }
+    // A model-only comparison has no geographic position. Keep one camera
+    // and show both models at equal scale, without inventing telemetry.
+    function drawStudio() {
+        line.visible=false;
+        caption.hidden=true;
+        const size = Math.max(...radii);
+        const fromRear = mode==='behind-a' || mode==='behind-b';
+        const direction = new THREE.Vector3(0,0,mode==='behind-b' ? -1 : 1);
+        if (!fromRear) direction.set(.3,.35,1).normalize();
+        groups.forEach((group,i)=>{
+            displayLocator(i,false);
+            dots[i].hidden=true;
+            group.visible=true;
+            group.position.set((i ? 1 : -1)*size*1.15,0,0);
+            group.quaternion.identity();
+        });
+        const fit = Math.min(1,camera.aspect/2.3)*Math.tan(THREE.MathUtils.degToRad(camera.fov/2));
+        placeCamera(new THREE.Vector3(),direction,size*1.4/fit);
+        renderer.setViewport(0,0,width,height);
+        renderer.render(scene,camera);
+        onNotice('',notes);
     }
     function drawModels() {
         line.visible=false;caption.hidden=true;
@@ -322,7 +345,9 @@ export function createComparisonScene(stage, items, onChange, library, onNotice 
         stage.classList.toggle('pair-shared',!!current.shared);
         segments=paths.update(current,showOrbits && !models(),mode==='overview');
         updateEarth();
-        if (models()) drawModels(); else drawOrbit();
+        if (models()) drawModels();
+        else if (current.poses) drawOrbit();
+        else drawStudio();
     }
     const resize=new ResizeObserver(draw);
     resize.observe(stage);

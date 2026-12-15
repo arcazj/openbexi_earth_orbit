@@ -6,7 +6,7 @@ This simulator is designed for learning and training at every level, from beginn
 
 **[click here for a live demo](https://arcazj.github.io/openbexi_earth_orbit/index.html)**
 
-**[v2.7.2](https://github.com/arcazj/openbexi_earth_orbit/releases/tag/v2.7.2)** · [Release notes](docs/RELEASE_NOTES.md) · [Source ZIP](https://github.com/arcazj/openbexi_earth_orbit/archive/refs/tags/v2.7.2.zip) · [Source TAR.GZ](https://github.com/arcazj/openbexi_earth_orbit/archive/refs/tags/v2.7.2.tar.gz) · [Packaged v2.7.1 downloads and checksums](https://github.com/arcazj/openbexi_earth_orbit/releases/tag/v2.7.1)
+**[v2.7.3](https://github.com/arcazj/openbexi_earth_orbit/releases/tag/v2.7.3)** · [Release notes](docs/RELEASE_NOTES.md) · [Source ZIP](https://github.com/arcazj/openbexi_earth_orbit/archive/refs/tags/v2.7.3.zip) · [Source TAR.GZ](https://github.com/arcazj/openbexi_earth_orbit/archive/refs/tags/v2.7.3.tar.gz) · [Packaged v2.7.1 downloads and checksums](https://github.com/arcazj/openbexi_earth_orbit/releases/tag/v2.7.1)
 
 ## Quick Start
 

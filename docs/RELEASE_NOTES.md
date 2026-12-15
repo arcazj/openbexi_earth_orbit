@@ -1,5 +1,14 @@
 # Release notes
 
+## v2.7.3 — December 14, 2026
+
+- Adjust playback on the wider rate slider. Use Shift while dragging or pressing an arrow key for finer control. Select the UTC clock to pause at an exact date and time.
+- The camera buttons and layer switches share one row. Use **More views** on narrower screens. **Back to model** stays visible.
+- Spacecraft comparisons follow the simulation clock through forward and reverse playback. **Lock selection** keeps the selected spacecraft in view across mission changes.
+- Comparisons distinguish valid propagation, estimates and coverage gaps. When a common position is unavailable, the viewer shows the time of the held scene and offers **Return to data**. Split-screen inspection opens only when selected.
+
+[Tagged source](https://github.com/arcazj/openbexi_earth_orbit/tree/v2.7.3) · [User guide](USER_GUIDE.md) · [Runtime dependencies](../release/evidence/openbexi-node-sbom-2.7.3.cdx.json)
+
 ## v2.7.2 — December 13, 2026
 
 - Use the camera toolbar above the scene to switch viewpoints, see a full orbit or return to a model with Earth behind it. **More views** keeps additional angles accessible on small screens.

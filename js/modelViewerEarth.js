@@ -99,7 +99,10 @@ export function formatTlePosition({latitude,longitude,height}) {
 export function orbitalPose(elements, date, id, orientation = {}) {
     const freshness = freshnessStatus(elements.epoch, elements.orbit, date.toISOString()).status;
     if (freshness !== 'FRESH') throw Error('The TLE for NORAD '+id+' is '+freshness.toLowerCase()+' at the selected UTC.');
-    const state = propagate(elements.satrec, date);
+    return poseFromState(propagate(elements.satrec, date), date, id, elements.orbit, orientation);
+}
+
+export function poseFromState(state, date, id, orbit, orientation = {}) {
     if (!state?.position || !state.velocity) throw Error('Orbit propagation unavailable.');
     // Rotate the inertial frame into Three's Y-up globe frame. East at Greenwich
     // points toward -Z in the map's UVs. A rotation preserves spacecraft handedness.
@@ -108,7 +111,7 @@ export function orbitalPose(elements, date, id, orientation = {}) {
     const attitude = selectedSatelliteOrbitalFrameQuaternion(new THREE.Quaternion(), position, velocity, {
         ...orientation,
         modelAxisMapping: id === '25544' ? 'x-velocity-y-nadir-z-negative-crosstrack' :
-            elements.orbit === 'GEO' ? 'x-negative-crosstrack-y-velocity-z-nadir' : 'x-velocity-y-crosstrack-z-nadir'
+            orbit === 'GEO' ? 'x-negative-crosstrack-y-velocity-z-nadir' : 'x-velocity-y-crosstrack-z-nadir'
     });
     if (!attitude || !Number.isFinite(position.length()) || position.length() <= radius) throw Error('Orbital frame unavailable.');
     const rotation = gstime(date);

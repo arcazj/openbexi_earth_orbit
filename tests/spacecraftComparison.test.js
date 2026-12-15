@@ -6,6 +6,7 @@ import { comparisonSnapshot, comparisonLink, comparisonObject, servicingPartner,
 import { comparisonOrbitPath, needsLocator } from '../js/comparisonOrbit.js';
 import { inertialMetres,preparePositionTle } from '../js/modelViewerEarth.js';
 import { mountAttachment } from '../js/spacecraftAttachmentMesh.js';
+import { addComparisonHistory, createComparisonPlayback } from '../js/comparisonHistory.js';
 import { attachmentAt } from '../js/lifeExtensionCatalog.js';
 import { astra3b, intelsat, mev2, optus, mev1 } from './fixtures/lifeExtensionTles.js';
 
@@ -129,4 +130,54 @@ url.searchParams.set('tleRevision','other');
 assert.throws(()=>comparisonSnapshot(url,keys),/Incomplete/);
 url.hash='';
 assert.throws(()=>comparisonSnapshot(url,keys),/missing/);
+// One time coordinate drives both objects. A reverse estimate is bounded and
+// holding the scene never turns the last valid range into a new observation.
+const travelling = prepareComparison({...data,objects:[astra3b,mev1].map(row=>({
+    ...comparisonObject(row.norad_id,row.satellite_name),row
+}))});
+addComparisonHistory(travelling);
+const play = createComparisonPlayback(travelling);
+const start = play(date,true);
+assert.equal(start.quality,'Valid');
+const earlier = play(new Date(+date - 25*3600000),true);
+assert.equal(earlier.outcome.timeMs,+date - 25*3600000);
+for (const [i,pose] of earlier.outcome.poses.entries()) {
+    assert.ok(pose.position.distanceTo(start.outcome.poses[i].position)>1);
+}
+const reverseEstimate = play(new Date('2026-11-17T12:00Z'),true);
+assert.equal(reverseEstimate.quality,'Estimated');
+assert.ok(reverseEstimate.outcome.systems.every(system=>system.reference.source.startsWith('Reverse SGP4')));
+const gap = play(new Date('2026-06-11T00:00Z'),true);
+assert.equal(gap.quality,'Unavailable');
+assert.equal(gap.outcome.measurement,undefined);
+assert.equal(gap.display.held,true);
+assert.equal(gap.display.timeMs,reverseEstimate.outcome.timeMs);
+assert.equal(gap.outcome.systems[1].label,'MEV-1');
+assert.equal(play(new Date('2026-06-11T00:00Z'),false).outcome.systems[1].host.key,'35756');
+assert.equal(play(date,true).quality,'Valid');
+const operator = travelling.objects.map(({key},i)=>({id:key,kind:'OEM',frame:'TEME',scale:'UTC',segment:'segment',
+    epoch:date.toISOString(),data:[date.toISOString(),42164,i*200,0,0,3.1,0]}));
+addComparisonHistory(travelling,[],operator);
+assert.equal(play(date,true).outcome.measurement.metres,200000);
+assert.equal(play(date,true).outcome.systems[0].reference.source,'Operator ephemeris');
+assert.equal(play(new Date(+date+1),true).outcome.systems[0].reference.source,'Test fixture');
+// An archived OMM snapshot remains reproducible after the live catalog changes.
+const sampleEpoch='2026-08-22T12:00:00.000Z';
+const omms=travelling.objects.map(({key},i)=>({
+    id:key,kind:'OMM',frame:'TEME',scale:'UTC',epoch:sampleEpoch,
+    data:{NORAD_CAT_ID:Number(key),EPOCH:sampleEpoch,INCLINATION:1,ECCENTRICITY:.0001,
+        MEAN_MOTION:1.0027,MEAN_MOTION_DOT:0,MEAN_MOTION_DDOT:0,BSTAR:0,
+        RA_OF_ASC_NODE:100,ARG_OF_PERICENTER:150,MEAN_ANOMALY:30+i}
+}));
+addComparisonHistory(travelling,[],omms);
+const savedTime=new Date('2026-08-24T12:00Z');
+const recovered=play(savedTime,true);
+assert.equal(recovered.quality,'Estimated');
+const archivedUrl=comparisonLink({objects:travelling.objects,date:savedTime,systems:recovered.display.systems,
+    view:'side',revision:'history',snapshot:true},'https://example.test/orbit/');
+const pinned=prepareComparison(comparisonSnapshot(archivedUrl,['36581','44625']));
+addComparisonHistory(pinned);
+const savedFrame=createComparisonPlayback(pinned)(savedTime,true);
+assert.equal(savedFrame.quality,'Estimated');
+assert.equal(savedFrame.outcome.measurement.metres,recovered.outcome.measurement.metres);
 console.log('Spacecraft comparison geometry, common UTC, identity and snapshot tests passed.');
