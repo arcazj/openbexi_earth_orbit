@@ -1370,7 +1370,7 @@ body:has(#launchTimelineToggle:checked, #reentryTimelineToggle:checked) {
     right: calc(var(--catalog-panel-width, 330px) + var(--catalog-panel-right, 16px) + 10px);
     z-index: 3000;
     display: grid;
-    grid-template-columns: 25px minmax(0,1fr) 25px 61px 80px 28px 39px;
+    grid-template-columns: 25px minmax(0,1fr) 25px 61px 80px 28px 54px 39px;
     box-sizing: border-box;
     align-items: center;
     gap: 3px 4px;
@@ -1474,6 +1474,7 @@ body.gaia-active #selectedOrbitBar.model-toolbar { visibility:visible !important
 }
 #timeWarpBox :is(#rateDown,#rateUp) { font-size:17px; line-height:1; }
 #timeWarpBox button:hover, #utcEditor button:hover { background:#32546d; border-color:#82c6e1; }
+#timeWarpBox #timeWarpReset { color:#ffe0a5; border-color:#9b7741; white-space:nowrap; }
 #timeWarpBox #timeWarpNow[aria-pressed=true], #utcEditor button[type=submit] {
     background:#134641; color:#bcfff2; border-color:#53bca8;
 }
@@ -1494,10 +1495,10 @@ body.gaia-active #selectedOrbitBar.model-toolbar { visibility:visible !important
 @media (min-width:761px) and (max-width:1100px) {
     #timeWarpBox { left:calc(28vw + 20px); right:12px; top:46px; }
 }
-@media (min-width:1101px) and (max-width:1370px) {
-    #timeWarpBox { grid-template-columns:26px 1fr 65px 90px 34px 52px 1fr 26px; }
-    #timeWarpBox .rate-track { grid-column:2/8; }
-    #timeWarpUnit, #timeWarpBox #solarTimeUnit { grid-column:3; }
+@media (min-width:1101px) and (max-width:1370px), (max-width:640px) {
+    #timeWarpBox { grid-template-columns:26px minmax(34px,1fr) 80px 32px 54px 38px; }
+    #timeWarpBox .rate-track { grid-column:2/6; }
+    #timeWarpUnit, #timeWarpBox #solarTimeUnit { grid-column:1/3; }
 }
 @media (max-width:760px) {
     #timeWarpBox { left:8px; right:8px; top:47px; }
@@ -2795,14 +2796,6 @@ body.gaia-active #selectedOrbitBar.model-toolbar { visibility:visible !important
         top: var(--catalog-panel-top, 100px);
         max-height: calc(100vh - var(--catalog-panel-top, 100px) - 8px);
     }
-
-    #timeWarpBox {
-        grid-template-columns: 26px minmax(40px,1fr) 84px 32px 18px 26px;
-        gap: 3px 4px;
-    }
-    #timeWarpBox .rate-track { grid-column:2/6; }
-    #timeWarpUnit, #timeWarpBox #solarTimeUnit { grid-column:1/3; }
-    #timeWarpNow { grid-column:5/7; }
 
     #utcClockDisplay {
         right: 8px;

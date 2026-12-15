@@ -159,6 +159,14 @@ test('Live UTC, true 1×, accelerated units and Solar System return preserve clo
     await page.locator('#timeWarpPause').click();
     expect((await snapshot(page)).speedMultiplier).toBe(-7200);
     await expect(page.locator('#timeWarpVal')).toHaveText('-2 hour/s');
+    const reset=page.getByRole('button',{name:'Reset to current UTC and pause'});
+    await reset.click();
+    expect(await snapshot(page)).toMatchObject({live:false,rate:0,timeMs:+fixedUtc+180000});
+    await expect(page.locator('#timeWarpSlider')).toHaveValue('0');
+    await expect(page.locator('#timeWarpUnit')).toHaveValue('3600000');
+    await setUtc(page,+fixedUtc+185000);
+    expect((await snapshot(page)).timeMs).toBe(+fixedUtc+180000);
+    await setUtc(page,+fixedUtc+180000);
     await page.locator('#timeWarpNow').click();
     expect(await snapshot(page)).toMatchObject({ live: true, speedMultiplier: 1, timeMs: +fixedUtc + 180000 });
     await expect(page.locator('#timeWarpUnit')).toHaveValue('1000');

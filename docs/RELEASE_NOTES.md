@@ -2,7 +2,7 @@
 
 ## v2.7.3 — December 14, 2026
 
-- Adjust playback on the wider rate slider. Use Shift while dragging or pressing an arrow key for finer control. Select the UTC clock to pause at an exact date and time.
+- Adjust playback on the wider rate slider. Use Shift while dragging or pressing an arrow key for finer control. Select the UTC clock to pause at an exact date and time. **↺ Now** returns to the current UTC and pauses. **Live** follows the clock.
 - The camera buttons and layer switches share one row. Use **More views** on narrower screens. **Back to model** stays visible.
 - Spacecraft comparisons follow the simulation clock through forward and reverse playback. **Lock selection** keeps the selected spacecraft in view across mission changes.
 - Comparisons distinguish valid propagation, estimates and coverage gaps. When a common position is unavailable, the viewer shows the time of the held scene and offers **Return to data**. Split-screen inspection opens only when selected.

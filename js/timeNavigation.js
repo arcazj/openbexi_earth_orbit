@@ -12,6 +12,7 @@ export const timeControls = `
   <select id="solarTimeUnit" aria-label="Solar System playback unit" hidden></select>
   <span id="timeWarpVal">Live · 1 sec/s</span>
   <button type="button" id="timeWarpPause" aria-label="Pause simulation" title="Pause or resume">||</button>
+  <button type="button" id="timeWarpReset" aria-label="Now, reset to current UTC and pause" title="Reset to current UTC and pause">↺ Now</button>
   <button type="button" id="timeWarpNow" aria-pressed="true" title="Follow current UTC at 1 sec/s">Live</button>
   <span id="timeWarpStatus" role="status" aria-live="polite"></span>
 </div>
@@ -46,6 +47,7 @@ export function mountTimeNavigation(clock, setRate, seek) {
     const change = step => setRate(sliderValueToTimeWarp(clock.state().rate + step));
     get('rateDown').onclick = () => change(-.1);
     get('rateUp').onclick = () => change(.1);
+    get('timeWarpReset').onclick = () => seek(Date.now());
     slider.addEventListener('keydown', e => {
         if (!active()) return; // Docking replay temporarily borrows this input.
         const sign = {ArrowLeft:-1,ArrowDown:-1,ArrowRight:1,ArrowUp:1}[e.key];

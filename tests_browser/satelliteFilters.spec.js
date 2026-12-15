@@ -3529,6 +3529,10 @@ test('time scrubbing keeps the selected pair, camera and layers through a data g
   await main.locator('[data-return-time]').click();
   await expect(main.locator('.pair-quality')).toHaveAttribute('data-quality',/^(Valid|Estimated)$/);
   await expect(slider).toHaveValue('0');
+  await page.locator('#timeWarpReset').click();
+  await expect(panel.locator('time')).toContainText('Paused · 2026-11-24 12:00:00 UTC');
+  await expect(bar.locator('[data-main-orbits]')).toBeChecked();
+  await expect(bar.locator('[data-view=side]')).toHaveAttribute('aria-pressed','true');
   await page.locator('#timeWarpNow').click();
   await expect(panel.locator('time')).toContainText('Live');
   await expect(bar.locator('[data-view=side]')).toHaveAttribute('aria-pressed','true');
