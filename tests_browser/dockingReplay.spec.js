@@ -14,6 +14,12 @@ test('dock filter uses documented pairs and the replay restores the map slider a
     const list=page.locator('#dockDirectory');
     await expect(list).toBeVisible();
     await expect(list).not.toContainText('ASTRA 3B');
+    const simulation=page.locator('#dockSimulation');
+    await expect(simulation).toContainText('Simulated approach');
+    await simulation.getByRole('button',{name:'Docking replay'}).click();
+    await expect(page.locator('#dockReplay[data-ready="true"] .dock-tile:visible')).toHaveCount(4,{timeout:45000});
+    await page.locator('#dockReplay [data-exit]').click();
+    await expect(page.locator('#dockReplay')).toHaveCount(0);
     await page.locator('#includeHistoricalTrackedObjects').check();
     await expect(list).toContainText('Intelsat 901');
     await expect(list.getByRole('link',{name:/Intelsat 901/})).toHaveAttribute('href',/norad=26824&compare=44625/);

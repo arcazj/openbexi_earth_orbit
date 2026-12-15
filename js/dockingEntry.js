@@ -23,7 +23,11 @@ export function mountDockedFilter(types,orbit,viewer,seconds,results) {
     button.textContent='Docked satellites';
     const list=document.createElement('section');
     list.id='dockDirectory';list.hidden=true;list.setAttribute('aria-label','Docked spacecraft pairs');
-    types.append(button);types.after(list);
+    const simulation=document.createElement('section');
+    simulation.id='dockSimulation';
+    simulation.innerHTML='<div><strong>ASTRA 3B / MEV-1</strong><small>Simulated approach</small></div>';
+    types.append(button);types.after(simulation,list);
+    const notifyDirectory=()=>document.dispatchEvent(new Event('dock-directory-change'));
     let active=[],stamp='';
     function close(){
         if(list.hidden)return;
@@ -33,6 +37,7 @@ export function mountDockedFilter(types,orbit,viewer,seconds,results) {
             entry.node.classList.toggle('is-active',entry.marked);
         }
         active=[];stamp='';
+        notifyDirectory();
     }
     function update(){
         if(list.hidden)return;
@@ -78,7 +83,8 @@ export function mountDockedFilter(types,orbit,viewer,seconds,results) {
             .map(node=>({node,marked:node.classList.contains('is-active')}));
         active.forEach(({node})=>{node.setAttribute('aria-pressed','false');node.classList.remove('is-active');});
         button.setAttribute('aria-pressed','true');
-        list.hidden=false;update();
+        list.hidden=false;update();notifyDirectory();
+        if (simulation.offsetHeight) simulation.scrollIntoView({block:'nearest'});
     });
     for(const group of [types,orbit])group.addEventListener('click',e=>{
         if(e.target!==button && e.target.closest('button'))close();
@@ -95,6 +101,7 @@ export function mountReplayButton(options,workspace) {
     button.id='dockingReplay';button.type='button';button.hidden=true;
     button.textContent='Docking replay';
     button.setAttribute('aria-label','Docking replay');
+    button.title='Simulate the ASTRA 3B and MEV-1 approach in four synchronized views';
     button.setAttribute('aria-haspopup','dialog');
     document.body.append(button);
     if (options.getClock) {
@@ -106,16 +113,21 @@ export function mountReplayButton(options,workspace) {
     const orbitBar=document.getElementById(options.getClock?'selectedOrbitBar':'modelViewBar');
     let selected='',other='',query='',running=false;
     const refresh=()=>{
-        const paired=workspace.isConnected;
-        const parent=paired ? workspace.querySelector('.pair-main-actions') :
-            orbitBar && !orbitBar.hidden ? orbitBar.querySelector('.pair-main-actions') : document.body;
-        if(button.parentElement!==parent){
-            parent.append(button);
+        const bar=workspace.isConnected ? workspace.querySelector('.model-toolbar') :
+            orbitBar && !orbitBar.hidden ? orbitBar : null;
+        const directory=document.getElementById('dockDirectory');
+        const simulation=directory && !directory.hidden ? document.getElementById('dockSimulation') : null;
+        // Pin replay beside Back to model, outside the horizontally clipped camera rail.
+        const parent=bar && (selected||other) ? bar : simulation || bar || document.body;
+        if (button.parentElement!==parent) {
+            if (parent===bar) bar.insertBefore(button,bar.querySelector('.model-rail'));
+            else parent.append(button);
         }
-        button.hidden=running||!(query||selected||other);
+        button.hidden=running||!(query||selected||other||simulation);
     };
     // The orbit bar can open and close without changing the selected satellite.
     if(orbitBar)orbitBar.addEventListener('orbit-toolbar-change',refresh);
+    document.addEventListener('dock-directory-change',refresh);
     document.addEventListener('input',event=>{
         if(event.target.matches('#modelSearchInput,#trackedResultsSearch,[data-search]')){
             query=replayTarget(event.target.value);refresh();
@@ -151,6 +163,7 @@ export function mountReplayButton(options,workspace) {
         }
     }
     button.addEventListener('click',()=>open(new URLSearchParams()));
+    refresh();
     const params=options.initialUrl?.searchParams;
     if(params?.get('replay')==='docking') queueMicrotask(()=>open(params));
     return (first,second)=>{

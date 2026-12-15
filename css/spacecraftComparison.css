@@ -128,7 +128,11 @@
 .model-toolbar .pair-main-actions label { order:-4; }
 .model-toolbar .pair-main-actions label:has([data-lock]) { order:2; }
 .model-toolbar .pair-main-actions button { order:1; }
-.model-toolbar .pair-main-actions #dockingReplay { order:-3; }
+.model-toolbar > #dockingReplay { flex:none; }
+@container (max-width: 305px) {
+    .model-toolbar > #dockingReplay { padding-inline:4px; }
+    .model-toolbar > #dockingReplay::before { margin-right:4px; }
+}
 .model-toolbar:not(.views-open) .model-rail .rail-clipped:not(:focus-within) {
     opacity:0;
     pointer-events:none;
@@ -209,6 +213,20 @@ body.pair-full-active > canvas { visibility: hidden; }
 }
 @media (min-width: 761px) and (max-width: 1100px) {
     .map-pair-active #mapComparisonStageHost { left: calc(28vw + 20px); }
+}
+/* On small tablets the map column alone can be narrower than both pinned buttons.
+   Let the toolbar span the map and details columns above their content. */
+@media (min-width: 761px) and (max-width: 950px) {
+    body:not(.gaia-active,.solar-system-active,.observatory-active) #selectedOrbitBar { right:16px; }
+    .map-pair-active #mapComparisonStageHost .model-toolbar {
+        position:fixed; top:var(--catalog-panel-top); left:calc(28vw + 20px); right:16px;
+        border:1px solid #40556b; border-radius:8px; z-index:5;
+    }
+    .map-pair-active #mapComparisonStageHost .pair-workspace { padding-top:46px; }
+    body:not(.gaia-active,.solar-system-active,.observatory-active):is(.map-pair-active,:has(#selectedOrbitBar:not([hidden]))) #catalogPanel {
+        top:calc(var(--catalog-panel-top) + 52px);
+        max-height:calc(100dvh - var(--catalog-panel-top) - var(--data-status-height,0px) - var(--timeline-height,0px) - 62px);
+    }
 }
 @media (max-width: 760px) {
     .map-pair-active { --comparison-panel-height: clamp(130px,30dvh,265px); }

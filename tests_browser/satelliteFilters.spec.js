@@ -3178,6 +3178,7 @@ test('ASTRA 3B full orbit shows its position, camera presets and an actionable E
   const replay = page.getByRole('button', {name:'Docking replay', exact:true});
   await expect(bar.getByRole('button', {name:'Docking replay'})).toBeVisible();
   await expect(replay).toHaveCount(1);
+  await replay.click({trial:true});
   const more = bar.getByRole('button',{name:'More views'});
   if (await more.isVisible()) await more.click();
   await expect.poll(() => bar.evaluate(toolbar => [...toolbar.querySelectorAll('button:not([hidden])')].every(button => {
@@ -3510,6 +3511,10 @@ test('time scrubbing keeps the selected pair, camera and layers through a data g
   await expect(bar.locator('[data-lock]')).toBeChecked();
   await expect(main.locator('.pair-quality')).toHaveAttribute('data-quality','Valid');
   await expect(bar.locator('input:disabled')).toHaveCount(0);
+  const replay=bar.getByRole('button',{name:'Docking replay',exact:true});
+  await expect(page.locator('#dockingReplay')).toHaveCount(1);
+  await expect(replay).toHaveCSS('opacity','1');
+  await replay.click({trial:true});
   expect(await bar.evaluate(element=>element.getBoundingClientRect().height)).toBeLessThan(60);
   const track=await slider.boundingBox();
   expect(track.width).toBeGreaterThan(210);

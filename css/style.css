@@ -1445,7 +1445,7 @@ body:is(.solar-system-active,.gaia-active) #selectedOrbitBar:not([hidden]) {
     container-type:normal;
     padding:4px;
 }
-body:is(.solar-system-active,.gaia-active) #selectedOrbitBar :is(.model-rail,.model-more) { display:none; }
+body:is(.solar-system-active,.gaia-active) #selectedOrbitBar :is(.model-rail,.model-more,#dockingReplay) { display:none; }
 body.gaia-active #selectedOrbitBar { top:5px; }
 body.gaia-active #selectedOrbitBar.model-toolbar { visibility:visible !important; }
 @media (max-width:760px) {

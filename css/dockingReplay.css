@@ -10,6 +10,14 @@ body > #dockingReplay.dock-map-button {top:var(--dock-action-y,51px)}
 #dockingReplay[hidden], #dockDirectory[hidden], #dockReplay [hidden] {display:none!important}
 body:is(.gaia-active,.observatory-active) > #dockingReplay {display:none}
 :is(#objectTypeFilter,#viewerTypeFilter) .dock-filter {grid-column:1/-1;border-top:1px solid #555;border-right:none;min-height:27px}
+#dockSimulation {display:none}
+#dockSimulation:has(#dockingReplay:not([hidden])) {
+    display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;
+    gap:7px;padding:9px;border:1px solid #327e81;border-radius:7px;
+    background:#0c262e;color:#c7fff7;font:12px/1.4 system-ui;
+}
+#dockSimulation small {display:block;font-size:11px;color:#b1ccd6}
+#dockSimulation #dockingReplay {padding:7px 9px;font-size:12px}
 #dockDirectory {padding:10px;display:grid;gap:8px;background:#101c2b;color:#e6efff;font:12px/1.5 system-ui;}
 #dockDirectory div {border-top:1px solid #344051;padding-top:6px}
 #dockDirectory a, #dockDirectory small {display:block;color:#adbfcd;font-size:11px}
