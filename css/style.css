@@ -1104,8 +1104,8 @@ body:has(#launchTimelineToggle:checked, #reentryTimelineToggle:checked) {
     --timeline-height: 250px;
 }
 
-/* Give the virtualized results list the entire usable catalog column. */
-#catalogPanel:has(#trackedResultsDrawer:not([hidden])) {
+/* Keep the drawer open on return to Earth without overriding other views. */
+body:not(.solar-system-active,.gaia-active,.observatory-active) #catalogPanel:has(#trackedResultsDrawer:not([hidden])) {
     bottom:calc(var(--data-status-height,0px) + var(--timeline-height,0px) + 8px);
     max-height:none;
     display:flex;
@@ -2856,7 +2856,7 @@ body.gaia-active #selectedOrbitBar.model-toolbar { visibility:visible !important
     }
     body:has(#selectedOrbitBar:not([hidden])) #ob_menu #controlsContainer { max-height:var(--selected-menu-height); }
     body.map-pair-active #ob_menu #controlsContainer { max-height: 18dvh; }
-    body:has(#trackedResultsDrawer:not([hidden])) #ob_menu #controlsContainer { max-height: 26dvh; }
+    body:not(.solar-system-active,.gaia-active,.observatory-active):has(#trackedResultsDrawer:not([hidden])) #ob_menu #controlsContainer { max-height: 26dvh; }
     body #ob_menu #catalogPanel:has(#trackedResultsDrawer:not([hidden])) {
         flex:1 1 0;
         min-height:0;

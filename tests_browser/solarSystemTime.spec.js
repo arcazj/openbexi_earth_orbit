@@ -107,7 +107,9 @@ test('full JPL guides span both playback edges, fit the viewport and stay cached
     const loadedRequests = requests.length;
     await page.locator('#solarSystemExitButton').click();
     await expect(page.locator('#catalogPanel')).toBeVisible();
+    await expect(page.locator('#trackedResultsDrawer')).toBeVisible();
     await page.locator('#solarSystemOverviewToggle').check();
+    await expect(page.locator('#catalogPanel')).toBeHidden();
     await expect(page.locator('#solarOrbitGuideStatus')).toContainText('one revolution');
     expect(requests.length).toBe(loadedRequests);
     expect(new Set(requests).size).toBe(9);
