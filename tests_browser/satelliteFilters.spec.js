@@ -2780,8 +2780,13 @@ test('the catalog model preview follows the selected spacecraft only while expan
     if (url.pathname.endsWith('/display_satellite.html')) viewerRequests.push(url);
   });
   await bootFilterFixture(page, state, '/index.html?share=1&orbit=GEO&objects=PAYLOAD');
+  // A filter-only link opens its matches first. Close the list to browse the model panel.
+  const drawer = page.locator('#trackedResultsDrawer');
+  await drawer.getByRole('button', {name:'Close catalog results'}).click();
+  await expect(drawer).toBeHidden();
   const section = page.locator('#selectedModelViewer');
   const toggle = section.locator('summary');
+  await expect(toggle).toBeVisible();
   const link = section.getByRole('link');
   await expect(toggle).toHaveText('Satellite Model Viewer');
   await expect(section).toHaveJSProperty('open', false);
