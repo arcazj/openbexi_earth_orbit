@@ -10,7 +10,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from tools.satellite_data_tools import (
-    canonicalize_omm_record, normalize_omm_epoch, tle_checksum_is_valid,
+    canonicalize_omm_record, normalize_omm_epoch, omm_to_tle, tle_checksum_is_valid,
     tle_epoch_datetime, validate_tle_pair,
 )
 
@@ -52,6 +52,15 @@ def sample(number, retrieved, source, kind, data):
     return dict(identity, retrieved=received, source=source, sha256=digest(identity))
 
 
+def compatibility_samples(records):
+    """Preserve the two published catalog lines even when OMM is available."""
+    for row in records:
+        if row["kind"] != "OMM":
+            continue
+        a, b = omm_to_tle(row["data"])
+        yield sample(row["id"], row["retrieved"], "TLE derived from " + row["source"], "TLE", [a, b])
+
+
 def oem_samples(path):
     """Read opt-in, public CCSDS OEM KVN segments in TEME, UTC, km and km/s."""
     stamp = datetime.fromtimestamp(path.stat().st_mtime, timezone.utc).isoformat()
@@ -87,7 +96,11 @@ def oem_samples(path):
 
 
 def snapshot(records):
-    unique = {row["sha256"]: row for row in records}
+    unique = {}
+    for row in records:
+        key = row["sha256"]
+        if key not in unique or row["retrieved"] < unique[key]["retrieved"]:
+            unique[key] = row
     rows = sorted(unique.values(), key=lambda r: (r["retrieved"], r["epoch"], r["id"], r["sha256"]))
     return {"schema": 1, "revision": digest(rows), "records": rows}
 
@@ -128,31 +141,54 @@ class DockingHistory:
     def check(self):
         root = self.reader()
         folder = root / "json/gp"
-        stamp = json.loads((folder / "GP.meta.json").read_text(encoding="utf-8"))["retrieval_timestamp"]
-        records = {str(r["norad_id"]): r["element_set"] for r in
-                   json.loads((folder / "GP.json").read_text(encoding="utf-8")) if str(r["norad_id"]) in TARGETS}
+        try:
+            stamp = json.loads((folder / "GP.meta.json").read_text(encoding="utf-8"))["retrieval_timestamp"]
+            records = {str(r["norad_id"]): r["element_set"] for r in
+                       json.loads((folder / "GP.json").read_text(encoding="utf-8")) if str(r["norad_id"]) in TARGETS}
+        except (ValueError, KeyError, TypeError, OSError):
+            logging.warning("GP snapshot unavailable. Checking individual and TLE sources.")
+            records = {}
         for number in TARGETS:
             if self.stop.is_set():
                 break
             try:
                 local = records.get(number)
                 if local:
-                    self.save([sample(number, stamp, "CelesTrak GP", "OMM", local["omm"])])
+                    catalog_row = sample(number, stamp, "CelesTrak GP", "OMM", local["omm"])
+                    self.save([catalog_row])
+                    self.save(compatibility_samples([catalog_row]))
                 detail = self.selection.lookup({"norad_id": number, "scope": "current", "element_set": local})
                 best = detail["element_set"]
                 if best and (not local or best["epoch"] != local["epoch"]):
                     stamp_s = datetime.fromtimestamp(detail.get("checked_at") or datetime.now().timestamp(),
                                                      timezone.utc).isoformat()
-                    self.save([sample(number, stamp_s, "CelesTrak CATNR", "OMM", best["omm"])])
-                if not best:
-                    tle = root / "json/tle"
-                    meta = json.loads((tle / "TLE.meta.json").read_text(encoding="utf-8"))
-                    for line in json.loads((tle / "TLE.json").read_text(encoding="utf-8")):
-                        if str(line["norad_id"]) == number:
-                            self.save([sample(number, meta["fetched_at"], "Compatibility TLE", "TLE",
-                                              [line["tle_line1"], line["tle_line2"]])])
+                    remote = sample(number, stamp_s, "CelesTrak CATNR", "OMM", best["omm"])
+                    self.save([remote])
+                    self.save(compatibility_samples([remote]))
             except (ValueError, KeyError, TypeError, RuntimeError, OSError) as exc:
                 logging.warning("Retaining prior docking elements for %s (%s)", number, type(exc).__name__)
+        # The compatibility catalog can contain a different epoch from the GP
+        # feed. Save both, independently of network availability or success.
+        tle = root / "json/tle"
+        if (tle / "TLE.json").is_file():
+            try:
+                fetched = json.loads((tle / "TLE.meta.json").read_text(encoding="utf-8"))["fetched_at"]
+                for line in json.loads((tle / "TLE.json").read_text(encoding="utf-8")):
+                    number = str(line.get("norad_id"))
+                    if number not in TARGETS:
+                        continue
+                    try:
+                        data = [line["tle_line1"], line["tle_line2"]]
+                        row = sample(number, fetched, "Compatibility TLE", "TLE", data)
+                        local = records.get(number)
+                        # Comparing timestamps alone fails at TLE's fractional-day rounding.
+                        if local and list(omm_to_tle(local["omm"])) == data:
+                            row = sample(number, stamp, "TLE derived from CelesTrak GP", "TLE", data)
+                        self.save([row])
+                    except (KeyError, TypeError, ValueError):
+                        logging.warning("Skipping invalid compatibility TLE for %s", number)
+            except (ValueError, KeyError, TypeError, OSError):
+                logging.warning("Could not read compatibility catalog. Prior archive retained.")
         if self.oem.is_file() and not self.oem.is_symlink():
             self.save(oem_samples(self.oem))
 

@@ -4,6 +4,7 @@ import {Box3, Vector3} from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {archiveView,autoRate,duration,phases,profile,reference,sliderAt,timeAt} from '../js/dockingMission.js';
 import {replayTarget,confirmedPairs} from '../js/dockingEntry.js';
+import {approachWindow, closestPass} from '../js/dockingApproach.js';
 import {contactFrame} from '../js/dockingRenderer.js';
 import {missionActiveAt} from '../js/lifeExtensionCatalog.js';
 
@@ -18,6 +19,31 @@ assert(confirmedPairs(Date.parse('2021-01-01'),false).some(r=>r.host.key==='2682
 const history=JSON.parse(fs.readFileSync('json/servicing/history.json'));
 const book=archiveView(history);
 assert(book.dates.length>=5);
+const ny=approachWindow(book.rows);
+assert.equal(ny.minimum.edge,'start');
+assert.equal(ny.minimum.utc,Date.parse('2026-12-13T05:00:00Z'));
+assert(Math.abs(ny.minimum.km-15.3255)<.01);
+assert.deepEqual(ny.pair.map(row=>row.kind),['OMM','OMM']);
+assert(ny.end> Date.parse('2026-12-15T01:00:00Z') && ny.end<=Date.parse('2026-12-15T05:00:00Z'));
+const utc=approachWindow(book.rows,'utc');
+assert.equal(utc.minimum.utc,Date.parse('2026-12-13T00:00:00Z'));
+assert(Math.abs(utc.minimum.km-8.148)<.01);
+assert.equal(utc.duration,172800);
+assert.equal(approachWindow(book.rows.filter(r=>r.id==='36581')),null);
+assert.equal(approachWindow(book.rows.filter(r=>r.at<reference-10*86400000)),null);
+for(const rows of [book.rows,book.rows.filter(r=>r.kind==='TLE')]) {
+    const arc=approachWindow(rows,'earlier');
+    const minimum=arc.minimum;
+    assert.equal(minimum.edge,null);
+    assert(Math.abs(minimum.utc-Date.parse('2026-12-12T20:20:28Z'))<1000);
+    assert(Math.abs(minimum.km-.698)<.005);
+    const distanceAt=ms=>book.state('approach',ms,arc.pair).range;
+    assert.equal(distanceAt(minimum.utc),minimum.km);
+    assert(distanceAt(minimum.utc-60000)>minimum.km && distanceAt(minimum.utc+60000)>minimum.km);
+}
+assert.equal(closestPass(0,120000,t=>t===60000?NaN:2),null);
+assert.equal(closestPass(0,120000,t=>120000-t).edge,'end');
+assert(Math.abs(closestPass(0,240000,t=>Math.min(Math.abs(t-45030)+12,Math.abs(t-175230))).utc-175230)<200);
 for(const t of book.dates){
     const state=book.state('history',t);
     if(state.a && state.b)assert(Number.isFinite(state.range+state.closing));

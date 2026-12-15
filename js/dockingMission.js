@@ -113,9 +113,10 @@ export function archiveView(archive) {
     };
     const base=latest(sets[0],reference,reference);
     if(!base || !orbitalState(base,reference)) throw Error('Reference orbit missing from this archive.');
-    function state(mode,time) {
+    function state(mode,time,pair) {
         const simulation=mode==='sim', utc=simulation ? reference+(time-duration)*1000 : time;
-        const [a,b]=simulation ? [orbitalState(base,utc)] : sets.map(set=>
+        const [a,b]=simulation ? [orbitalState(base,utc)] :
+            mode==='approach' ? (pair||[]).map(row=>orbitalState(row,utc)) : sets.map(set=>
             operatorState(set.filter(r=>r.kind==='OEM'),utc) || orbitalState(latest(set,utc,utc),utc));
         const sun=sunDirection(utc);
         const result={utc,simulation,a,b,sun,gmst:gstime(new Date(utc))};
@@ -128,5 +129,5 @@ export function archiveView(archive) {
         const offset=delta.clone().applyQuaternion(axes.clone().invert()).multiplyScalar(1000);
         return Object.assign(result,{offset,range:delta.length(),closing:-velocity.dot(delta.normalize())*1000});
     }
-    return {state,dates,revision:archive.revision,base};
+    return {state,dates,rows,revision:archive.revision,base};
 }

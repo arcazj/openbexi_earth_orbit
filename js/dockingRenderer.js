@@ -346,7 +346,7 @@ export async function createDockingRenderer(grid,invalidate,signal) {
         }
         renderer.setScissorTest(false);
     }
-    return {draw,stats:()=>({...renderer.info.memory}),dispose(){
+    return {draw,centreDistance:()=>client.position.distanceTo(craft.position),stats:()=>({...renderer.info.memory}),dispose(){
         disposed=true;observer.disconnect();sunlight.shadow.dispose();
         close.environment.dispose();disposeObject(close);disposeObject(background);disposeObject(world);
         renderer.dispose();renderer.forceContextLoss();

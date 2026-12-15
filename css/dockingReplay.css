@@ -69,6 +69,8 @@ body.docking-active {overflow:hidden}
 .dock-data,.dock-badge,.dock-key {position:absolute;pointer-events:none;text-shadow:0 1px 4px #000,0 0 6px #000}
 .dock-data {inset:auto 1px 1px 0;padding:25px 12px 10px;background:linear-gradient(transparent,#020914ed);display:grid;gap:3px;}
 #dockReplay .dock-note {color:#b3c3d5;font-size:11px}
+.dock-range {font:700 14px/1.2 system-ui;color:#a4f6e5}
+#dockReplay .dock-marks [data-closest] {color:#9af2e1;text-align:right}
 #dockReplay .dock-data output {color:#e2f3ff;font:600 12px/1.4 ui-monospace,Consolas,monospace;}
 .dock-key {top:51px;left:12px;color:#62dfef;font-size:11px;}
 .dock-key em {font-style:normal;color:#ffb760;margin-left:7px}
@@ -123,7 +125,8 @@ body.docking-active {overflow:hidden}
     .dock-readings strong {font-size:15px;display:block;}
     .dock-readings svg {height:16px;display:block}
     #dockReplay dl {min-width:230px;padding:0}
-    .dock-badge {bottom:30px;right:8px;font-size:10px}
+    .dock-data .dock-badge {position:static;font-size:10px}
+    .dock-range {font-size:12px}
     #dockReplay .dock-note {display:none}
     #dockReplay .dock-head {gap:6px;padding:7px;flex-wrap:wrap}
     #dockReplay :is(button,select) {padding:5px 7px;font-size:11px}
@@ -138,8 +141,13 @@ body.docking-active {overflow:hidden}
     .dock-cap b {font-size:10px}
     .dock-key {top:60px;font-size:9px;left:6px}
     #dockReplay .dock-data {padding:20px 6px 7px}
-    #dockReplay .dock-data output {font-size:10px}
-    .dock-badge {right:auto;left:6px;bottom:25px;font-size:9px}
+    .dock-range {font:700 14px/1.2 system-ui;color:#a4f6e5}
+#dockReplay .dock-marks [data-closest] {color:#9af2e1;text-align:right}
+#dockReplay .dock-data output {font-size:10px}
+    .dock-data .dock-badge {font-size:9px}
+    #dockReplay .dock-marks [data-closest] {white-space:normal;min-width:0}
+    #dockReplay .dock-marks select {font-size:10px;max-width:48%;padding:2px}
+    #dockReplay .dock-modes button {white-space:normal;flex:1;min-width:0}
     #dockReplay aside {max-height:78px}
     #dockReplay .dock-actions [data-rate]{min-width:0;font-size:10px}
     #dockReplay .dock-clock {font-size:10px}

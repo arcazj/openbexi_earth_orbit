@@ -17,7 +17,7 @@ class DockingArchiveTest(TestCase):
         self.addCleanup(self.tmp.cleanup)
         self.data = Path(self.tmp.name)
         self.base = bundled(ROOT / BUNDLE)
-        self.current = {r["id"]: r for r in self.base}
+        self.current = {r["id"]: r for r in self.base if r["kind"] == "OMM"}
         directory = self.data / "json/gp"
         directory.mkdir(parents=True)
         self.source = directory / "GP.json"
@@ -36,6 +36,38 @@ class DockingArchiveTest(TestCase):
         worker.check()
         self.assertEqual(worker.read()["revision"], revision)
         request.assert_not_called()
+
+    def test_derived_lines_have_the_correct_retrieval_date_and_duplicate_reads_preserve_it(self):
+        from tools.satellite_data_tools import omm_to_tle
+        for row in self.base:
+            if row["kind"] != "OMM":
+                continue
+            lines = list(omm_to_tle(row["data"]))
+            matches = [other for other in self.base if other["kind"] == "TLE" and other["data"] == lines]
+            self.assertEqual(len(matches), 1)
+            self.assertEqual(matches[0]["retrieved"], row["retrieved"])
+        older = self.current["44625"]
+        newer = dict(older, retrieved="2026-12-16T10:10:10.000Z")
+        self.assertEqual(snapshot([newer, older])["records"], [older])
+        self.assertEqual(snapshot([older, newer])["records"], [older])
+
+    def test_missing_gp_still_preserves_tle_and_retains_archive_across_restart(self):
+        from tools.satellite_data_tools import omm_to_tle
+        tle = self.data / "json/tle"
+        tle.mkdir()
+        old = self.current["44625"]
+        omm = dict(old["data"], EPOCH="2026-12-12T11:01:52.000Z")
+        a, b = omm_to_tle(omm)
+        (tle / "TLE.json").write_text(json.dumps([dict(norad_id="44625", tle_line1=a, tle_line2=b)]))
+        (tle / "TLE.meta.json").write_text(json.dumps({"fetched_at": old["retrieved"]}))
+        self.source.unlink()
+        selection = SelectedElements(self.data, online=False)
+        worker = DockingHistory(self.data, ROOT, lambda: self.data, selection)
+        worker.check()
+        worker = DockingHistory(self.data, ROOT, lambda: self.data, selection)
+        self.assertIn(sample("44625", old["retrieved"], "Compatibility TLE", "TLE", [a, b]), worker.read()["records"])
+        self.assertTrue(set(r["sha256"] for r in self.base).issubset(
+            {r["sha256"] for r in worker.read()["records"]}))
 
     def test_bad_provider_update_preserves_every_prior_element(self):
         selection = Mock()

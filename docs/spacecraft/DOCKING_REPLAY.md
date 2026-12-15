@@ -1,14 +1,12 @@
-# ASTRA 3B and MEV-1 docking replay
+# Docking replay controls
 
-[Open the interactive replay](https://arcazj.github.io/openbexi_earth_orbit/index.html?replay=docking) · [Client model](ASTRA_3B.md) · [Servicer model](MEV_1.md) · [Catalog coverage](ORBITAL_DATA_UPDATE.md)
+[Open the interactive replay](https://arcazj.github.io/openbexi_earth_orbit/index.html?replay=docking) · [Catalog coverage](ORBITAL_DATA_UPDATE.md)
 
-![Four cameras at the start of the interactive example](views/replay/approach.jpg)
+## Simulation and archived data
 
-## What the replay can establish
+**Simulated docking** opens paused at a 13.49 m interface gap. Its entire relative path, durations, hold points and attitudes are illustrative. The orbit of the client is propagated to the reference UTC. That reference is an archive timestamp, chosen solely to give the animation a repeatable daylight and orbit context.
 
-Space Logistics requested permission in September 2026 to move MEV-1 to 23.5° E and begin rendezvous activities with SES ASTRA 3B. See [FCC notice, page 4](https://docs.fcc.gov/public/attachments/DOC-425160A1.pdf#page=4). No source in this release establishes their actual capture time or measured final trajectory. **Simulated docking** opens paused at a 13.49 m interface gap. Its entire relative path, durations, hold points and attitudes are illustrative. The orbit of the client is propagated to the reference UTC. That reference is an archive timestamp, chosen solely to give the animation a repeatable daylight and orbit context.
-
-**Historical replay** steps between archive snapshots. The December 13 snapshot draws on the client's December 13 epoch and the servicer's December 8 epoch. Propagating those two records to the same snapshot time gives an estimated centre separation of about 102 km. Public elements cannot validate a docking alignment or establish physical contact. Time gaps between archived records are real. The timeline advances one snapshot every two seconds and does not draw an invented route between them.
+**Historical replay** steps between archive snapshots. Public elements cannot validate a docking alignment or establish physical contact. Time gaps between archived records are real. The timeline advances one snapshot every two seconds and does not draw an invented route between them.
 
 **Live tracking** evaluates available orbital data at the current time. Open the evidence section to see how old each source is. Earth-orbit positions use TEME kilometres and UTC. OMM and compatibility TLE records are propagated with SGP4. Elements older than 72 hours are flagged. The replay suppresses propagation beyond 14 days and does not extrapolate operator vectors. An unavailable position leaves the affected cameras unpopulated. The two close views use illustrative camera placements, pointing and magnification even when the orbits are derived from published elements.
 
@@ -16,15 +14,15 @@ Space Logistics requested permission in September 2026 to move MEV-1 to 23.5° E
 
 ## Operating the cameras
 
-Search for either spacecraft by name or NORAD number (36581 or 44625). Choose **Docking replay** above the main scene. Play or reverse the approach, jump to a phase, drag the time slider, or use the single-step controls. The slider allocates equal space to each phase for precise changes near contact. Auto changes the rate of playback with distance. Bookmarks last for the open session. A copied replay link specifies the mode, frame, archive revision and simulation version. A live link follows the current clock. Exit restores the underlying instruments.
+Search for either spacecraft by name or NORAD number. Choose **Docking replay** above the main scene. Play or reverse the approach, jump to a phase, drag the time slider, or use the single-step controls. The slider allocates equal space to each phase for precise changes near contact. Auto changes the rate of playback with distance. Bookmarks last for the open session. A copied replay link specifies the mode, frame, archive revision and simulation version. A live link follows the current clock. Exit restores the underlying instruments.
 
 Drag a view to rotate, use Shift-drag or two fingers to pan, and use the wheel or pinch to zoom. Arrow keys rotate a focused view. Home resets it. The corner controls reset or expand just one camera. Escape restores the grid before exiting. On a phone, scroll the data strip horizontally. [Phone view](views/replay/phone.jpg).
 
 | Readout | Interpretation |
 | --- | --- |
 | Full orbit | Altitude above the reference ellipsoid and Earth-fixed longitude of the client. Enlarged symbols can coincide at GEO scale. |
-| From ASTRA 3B | Gap between the two nominal contact planes in simulation. The estimated distance between centres replaces this in the other modes. |
-| From MEV-1 | Positive closing speed means decreasing separation. Negative values in the side panel indicate increasing separation. |
+| From the client | Gap between the two nominal contact planes in simulation. The estimated distance between centres replaces this in the other modes. |
+| From the servicer | Positive closing speed means decreasing separation. Negative values in the side panel indicate increasing separation. |
 | Side view | Time until illustrative contact, lateral displacement and relative axis error. The orbit-only modes omit unknown attitude and interface details. |
 
 X follows the orbit normal, Z points toward Earth and Y completes the right-handed local frame. The simulated offsets are measured from the contact pose. The two orbit modes show centre offsets in this frame. Each small graph uses its own vertical range. Simulation plots sample the preceding part of the phase slider. Historical charts show successive archive samples.
@@ -38,8 +36,6 @@ X follows the orbit normal, Z points toward Earth and Y completes the right-hand
 | ![Longer range with the solar arrays visible](views/replay/100m.jpg) | ![Close inspection at the hold](views/replay/15m.jpg) |
 | **2 m · compare figure 8** | **Illustrative contact · compare figure 9** |
 | ![Final alignment](views/replay/2m.jpg) | ![Three pads on the ring](views/replay/contact.jpg) |
-
-[Archived, independently propagated positions](views/replay/archived.jpg) use the same cameras with a different distance convention.
 
 ## Implementation and validation
 

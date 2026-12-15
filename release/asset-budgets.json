@@ -7,7 +7,8 @@
     "js/timeNavigation.js": 6400,
     "js/utcCalendar.js": 5200,
     "js/comparisonHistory.js": 8000,
-    "js/dockingReplay.js": 21500,
+    "js/dockingReplay.js": 21800,
+    "js/dockingApproach.js": 5100,
     "js/dockingRenderer.js": 18500,
     "js/dockingMission.js": 9000,
     "css/dockingReplay.css": 12500,
@@ -38,8 +39,8 @@
         "js/domain/index.js",
         "js/satelliteCategoryFilter.js"
       ],
-      "maxBytes": 1385500,
-      "note": "Includes UTC calendar and navigation, archived orbital playback, shared camera controls, single-object orbits, gallery routing and the separately bounded, on-demand docking renderer, replay and ephemeris modules."
+      "maxBytes": 1393500,
+      "note": "Includes UTC calendar and navigation, archived orbital playback, shared camera controls, single-object orbits, gallery routing and the separately bounded, on-demand docking renderer, replay, closest-pass search and ephemeris modules."
     },
     "vendoredBrowserRuntime": {
       "roots": ["vendor"],

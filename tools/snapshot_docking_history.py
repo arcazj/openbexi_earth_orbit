@@ -5,7 +5,7 @@ import os
 import subprocess
 from pathlib import Path
 
-from services.docking_history import BUNDLE, TARGETS, DockingHistory, bundled, sample, snapshot
+from services.docking_history import BUNDLE, TARGETS, DockingHistory, bundled, compatibility_samples, sample, snapshot
 from services.selected_elements import SelectedElements
 
 
@@ -45,8 +45,13 @@ def main():
         archive.check()
         # Only the identified public CelesTrak series may leave the cache.
         rows.extend(row for row in archive.read()["records"]
-                    if row["kind"] == "OMM" and row["source"] == "CelesTrak CATNR")
-    package = snapshot([*rows, *collect(root, args.git_history)])
+                    if row["kind"] in ("OMM", "TLE") and row["source"] in {
+                        "CelesTrak CATNR", "CelesTrak GP", "Compatibility TLE",
+                        "TLE derived from CelesTrak CATNR", "TLE derived from CelesTrak GP"
+                    })
+    rows.extend(collect(root, args.git_history))
+    # Keep the native GP precision and explicitly identify its TLE representation.
+    package = snapshot([*rows, *compatibility_samples(rows)])
     path.parent.mkdir(parents=True, exist_ok=True)
     pending = path.with_suffix(".tmp")
     pending.write_bytes((json.dumps(package, indent=2) + "\n").encode("utf-8"))

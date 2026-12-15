@@ -1,10 +1,11 @@
-import {archiveView, autoRate, clamp, duration, phases, phaseAt, profile, sliderAt, timeAt, tick,version} from './dockingMission.js';
+import {approachWindow,rangeControls} from './dockingApproach.js';
+import {archiveView, autoRate, clamp, duration, phases, phaseAt, profile, reference, sliderAt, timeAt, tick,version} from './dockingMission.js';
 import {createDockingRenderer} from './dockingRenderer.js';
 import {resolveApiBaseUrl} from './serverConnection.js';
 
 const names=['Full orbit','From ASTRA 3B','From MEV-1','Side view'];
 const views=['Position markers enlarged','MEV-1 · front','ASTRA 3B · aft','External camera'];
-const modes={sim:'Simulated docking',history:'Historical replay',live:'Live tracking'};
+const modes={sim:'Simulated docking',approach:'Closest pass',history:'Historical replay',live:'Live tracking'};
 const colors=['#67e6db','#f5bf74','#9eafff'];
 const plots=['Interface gap','Closing speed','Alignment error'];
 const metrics=['Relative X / Y / Z','Roll / pitch / yaw','Client altitude','Longitude','Orbit source'];
@@ -23,8 +24,8 @@ const html = `
  <button data-reset aria-label="Reset ${title}" title="Reset camera">↺</button>
  <button data-max aria-label="Maximize ${title}" title="Maximize or restore">⛶</button></div></div>
  ${i===0?'<span class="dock-key">● ASTRA 3B <em>● MEV-1</em></span>':''}
- <div class="dock-data"><small class="dock-note">${views[i]}</small><output></output></div>
- <span class="dock-badge"></span>
+ <div class="dock-data"><span class="dock-badge"></span><small class="dock-note">${views[i]}</small>
+ <strong class="dock-range"></strong><output></output></div>
  <span class="dock-gap">Position unavailable for this interval</span>
  </section>`).join('')}
  </div>
@@ -113,9 +114,11 @@ export async function showReplay(params) {
     let frameDue=true, active=false, lastText=-1;
     const invalidate=()=>{frameDue=true;if(active&&!raf)raf=requestAnimationFrame(draw);};
     const isSim=()=>mode==='sim', live=()=>mode==='live';
-    const limit=()=>isSim()?duration:book.dates.length-1;
-    const instant=()=>isSim()?t:live()?Date.now():book.dates[Math.round(t)];
-    const speedFor=()=>isSim()?(Number(speed.value)||autoRate(profile(t).gap)):1;
+    let arc;
+    const pass=()=>mode==='approach';
+    const limit=()=>isSim()?duration:pass()?arc?.duration||0:book.dates.length-1;
+    const instant=()=>isSim()?t:live()?Date.now():pass()?(arc?.start||reference)+1000*t:book.dates[Math.round(t)];
+    const speedFor=()=>pass()?(Number(speed.value)||3600):isSim()?(Number(speed.value)||autoRate(profile(t).gap)):1;
     function expand(index){
         maximum=maximum===index?-1:index;
         grid.classList.toggle('is-expanded',maximum>=0);
@@ -143,42 +146,50 @@ export async function showReplay(params) {
         t=clamp(value,0,limit());lastText=-1;
         invalidate();
     }
-    function selectMode(next,value) {
+    function selectMode(next,value,period='ny') {
         mode=next;
+        arc=pass()?approachWindow(book.rows,period):null;
         dialog.dataset.mode=mode;
         all('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.mode===mode)));
         for (const name of ['play','prev','next','start','reverse','mark'])element(name).disabled=live();
-        speed.disabled=!isSim();slider.disabled=live();
+        speed.disabled=!isSim()&&!pass();slider.disabled=live()||(pass()&&!arc);
         const marks=one('.dock-marks');marks.replaceChildren();
         const labels=isSim()?phases.map(([name,time])=>({name,time})) :
-            live()?[]:book.dates.map((ms,i)=>({name:iso(ms).slice(5,10),time:i}));
+            live()||pass()?[]:book.dates.map((ms,i)=>({name:iso(ms).slice(5,10),time:i}));
         for(const {name,time} of labels){
             const b=document.createElement('button');b.textContent=name;b.onclick=()=>seek(time);
             b.title=isSim()?name+' · simulated':iso(book.dates[time]);b.dataset.time=time;
             marks.append(b);
+        }
+        if(pass()){
+            rangeControls(marks,arc,key=>selectMode('approach',undefined,key),seek);
+            if(!arc)for(const n of ['play','prev','next','start','reverse','mark'])element(n).disabled=true;
         }
         marks.hidden=live();
         element('quality').textContent=isSim()?'SIMULATION':'PROPAGATED';
         element('source').textContent=isSim()?
             'Illustrative timing and motion. No confirmed capture or flight telemetry.':
             'Catalog estimates. Orientation is illustrative. Close-range alignment is unknown.';
+        if(pass())element('source').textContent=!arc?'Insufficient orbital data for these dates.':
+            'SGP4 estimate. '+(arc.minimum.edge?'Minimum at range '+arc.minimum.edge+'. ':'')+
+            arc.spread+'No contact telemetry. Through '+iso(arc.end).slice(0,16)+' UTC.';
         one('.dock-readings label').textContent=isSim()?'Interface gap':'Centre separation';
         one('.dock-readings>div:last-child').hidden=!isSim();
-        seek(value??(isSim()?45894:limit()));
+        seek(value??(isSim()?45894:pass()?arc?.closest||0:limit()));
     }
 
     function telemetry(state,rate) {
         const sim=isSim(), index=sim?state.index:Math.round(t);
-        const shown=sim?state.phase:live()?'Current UTC':'Archived snapshot';
+        const shown=sim?state.phase:live()?'Current UTC':pass()?'Closest pass':'Archived snapshot';
         element('phase').textContent=shown;
-        element('rate').textContent=live()?'':!sim?'1 snapshot / 2 s':fmt(rate,rate%1?2:0)+'×';
-        one('time').textContent=iso(state.utc);
-        element('elapsed').textContent=sim?'Reference UTC · '+(t>=46080?'Contact':'T−'+fmt(46080-t,1)+' s'):live()?'Elements propagated to now':'Snapshot '+(index+1)+' / '+book.dates.length;
+        element('rate').textContent=live()?'':mode==='history'?'1 snapshot / 2 s':fmt(rate,rate%1?2:0)+'×';
+        one('time').textContent=pass()&&!arc?'Data unavailable':iso(state.utc);
+        element('elapsed').textContent=sim?'Reference UTC · '+(t>=46080?'Contact':'T−'+fmt(46080-t,1)+' s'):live()?'Elements propagated to now':pass()?'Orbital estimate':'Snapshot '+(index+1)+' / '+book.dates.length;
         slider.value=100000*(sim?sliderAt(t):t/(limit()||1));
-        slider.setAttribute('aria-valuetext',shown+' '+iso(state.utc));
+        slider.setAttribute('aria-valuetext',shown+' '+one('time').textContent);
         all('.dock-marks button').forEach((b,i)=>b.setAttribute('aria-pressed',String(i===index)));
         const read=all('.dock-readings strong');
-        read[0].textContent=sim?distance(state.gap):Number.isFinite(state.range)?'≈ '+fmt(state.range,0)+' km':'Unavailable';
+        read[0].textContent=sim?distance(state.gap):Number.isFinite(state.range)?'≈ '+fmt(state.range,1)+' km':'Unavailable';
         read[1].textContent=Number.isFinite(state.closing)?(sim?fmt(state.closing,3):'≈ '+fmt(state.closing,1))+' m/s':'—';
         read[2].textContent=sim?fmt(state.error,2)+'°':'—';
         const labels=all('dd');
@@ -188,8 +199,10 @@ export async function showReplay(params) {
         labels[2].textContent=state.a?fmt(state.altitude,0)+' km':'—';
         labels[3].textContent=state.a?fmt(Math.abs(state.longitude),2)+'° '+(state.longitude<0?'W':'E'):'—';
         // Keep one independent, meaningful measurement in each camera.
-        const trend=state.closing>0?'Closing':state.closing<0?'Separating':'Holding';
-        const range=sim?'Gap '+read[0].textContent:'Range '+read[0].textContent;
+        const trend=!sim && Math.abs(state.closing)<.05?'Near zero':state.closing>0?'Closing':state.closing<0?'Separating':'Holding';
+        const range=sim?'Gap '+read[0].textContent:state.a&&state.b?
+            'Relative speed ≈ '+fmt(1000*state.a.u.distanceTo(state.b.u))+' m/s':'Speed unavailable';
+        const centres=sim?distance(display.centreDistance()):read[0].textContent;
         const remaining=Math.max(0,phases[phases.length-2][1]-t);
         const interval=remaining>=3600?fmt(remaining/3600,1)+' h':remaining>=120?fmt(remaining/60,1)+' min':fmt(remaining,1)+' s';
         const overlays=[
@@ -199,6 +212,7 @@ export async function showReplay(params) {
             sim?'Axis '+read[2].textContent+' · '+(state.gap===0?'In contact':'Offset '+distance(Math.hypot(state.offset.x,state.offset.y))):'Attitude unknown'
         ];
         tiles.forEach((tile,i)=>{
+            tile.querySelector('.dock-range').textContent='Distance '+centres;
             tile.querySelector('output').textContent=overlays[i];
             if (i===3) tile.querySelector('.dock-note').textContent=sim?
                 (remaining?'Simulated contact in '+interval:'Rigid pair · external view'):'External view · independent orbits';
@@ -211,7 +225,7 @@ export async function showReplay(params) {
             const r=[state.a?.row,state.b?.row][i];
             if(!r)return name+' · '+(sim?'Simulated pose':'Unavailable');
             const age=(state.utc-r.at)/3600000;
-            return name+' · '+r.source+'\nEpoch '+iso(r.at)+'\nRetrieved '+iso(r.published)+'\n'+fmt(age)+' h at frame'+(age>72?' · Older elements':'');
+            return name+' · '+r.source+'\nEpoch '+iso(r.at)+'\nRetrieved '+iso(r.published)+'\n'+fmt(Math.abs(age))+' h from epoch'+(age<0?' · Propagated backwards':age>72?' · Older elements':'');
         }).join('\n\n')+'\nArchive '+book.revision.slice(0,10)+' · Scenario '+version;
         if(!sim){
             const stale=rows.some(r=>state.utc-r.at>72*3600000);
@@ -221,7 +235,10 @@ export async function showReplay(params) {
         const curve=sim?Array.from({length:52},(_,i)=>{
             const step=profile(timeAt(clamp(sliderAt(t)-(51-i)/300,0,1)));
             return [step.gap,step.closing,step.error];
-        }):book.dates.slice(Math.max(0,index-51),index+1).map(date=>{
+        }):pass()?(arc?arc.curve??=Array.from({length:52},(_,i)=>{
+            const step=book.state('approach',arc.start+arc.duration*1000*i/51,arc.pair);
+            return [step.range,step.closing];
+        }):[]):book.dates.slice(Math.max(0,index-51),index+1).map(date=>{
             const step=book.state('history',date);return [step.range,step.closing];
         });
         lines.forEach((path,i)=>{
@@ -247,11 +264,12 @@ export async function showReplay(params) {
                 t=clamp(t+dt*direction*rate,0,duration);
                 if(!Number(speed.value) && direction>0 && phaseAt(t)>before)t=phases[before+1][1];
                 if(!Number(speed.value) && direction<0 && t<phases[before][1] && phaseAt(t)<before-1)t=phases[before][1];
-            }else if((previous+=dt)>=2){previous=0;t=clamp(t+direction,0,limit());}
+            }else if(pass())t=clamp(t+dt*direction*rate,0,limit());
+            else if((previous+=dt)>=2){previous=0;t=clamp(t+direction,0,limit());}
             if(t===0 && direction<0 || t===limit() && direction>0)setPlaying(0);
         }
         if(frameDue || direction || live()){
-            const state=book.state(mode,instant());
+            const state=book.state(mode,instant(),arc?.pair);
             display.draw(state,Number(exposure.value),!!direction||live());
             if(lastText<0 || now-lastText>=100 || frameDue){
                 telemetry(state,rate);lastText=now;
@@ -269,8 +287,8 @@ export async function showReplay(params) {
             setPlaying(direction?0:1);
         };
         element('reverse').onclick=()=>{if(!t)t=limit();setPlaying(-1);};
-        element('prev').onclick=()=>seek(t-(isSim()?tick:1));
-        element('next').onclick=()=>seek(t+(isSim()?tick:1));
+        element('prev').onclick=()=>seek(t-(isSim()?tick:pass()?60:1));
+        element('next').onclick=()=>seek(t+(isSim()?tick:pass()?60:1));
         element('start').onclick=()=>seek(0);
         slider.addEventListener('input',e=>{
             e.stopImmediatePropagation();
@@ -280,19 +298,20 @@ export async function showReplay(params) {
         exposure.oninput=invalidate;speed.onchange=invalidate;
         const bookmarks=[];
         element('mark').onclick=()=>{
-            bookmarks.push({mode,t});
+            bookmarks.push({mode,t,period:arc?.key});
             saved.hidden=false;
             if(bookmarks.length===1)saved.add(new Option('Bookmarks',''));
             saved.add(new Option(isSim()?profile(t).phase+' · '+fmt(t)+' s':iso(instant()).slice(0,16),bookmarks.length-1));
         };
         saved.onchange=()=>{
             const mark=bookmarks[saved.value];
-            if(mark)selectMode(mark.mode,mark.t);
+            if(mark)selectMode(mark.mode,mark.t,mark.period);
             saved.value='';
         };
         element('share').onclick=async()=>{
             const url=new URL('index.html',location.href);
             url.search=new URLSearchParams({replay:'docking',mode,rev:book.revision,v:version,frame:String(t)});
+            if(arc)url.searchParams.set('range',arc.key);
             try{await navigator.clipboard.writeText(url.href);element('share').textContent='Copied';}
             catch{window.prompt('Replay link',url.href);}
         };
@@ -307,7 +326,8 @@ export async function showReplay(params) {
             bind();
             const next=Object.hasOwn(modes,params.get('mode'))?params.get('mode'):'sim';
             const input=parseFloat(params.get('frame'));
-            selectMode(next,Number.isFinite(input)?(next==='history'?Math.round(input):input):undefined);
+            selectMode(next,Number.isFinite(input)?(next==='history'?Math.round(input):input):undefined,
+                ['utc','earlier'].includes(params.get('range'))?params.get('range'):'ny');
             active=true;
             invalidate();loader.hidden=true;
             dialog.dataset.ready='true';
@@ -320,7 +340,7 @@ export async function showReplay(params) {
     active=false;stop.abort();cancelAnimationFrame(raf);display?.dispose();
     document.body.classList.remove('docking-active');dialog.remove();
     if(originUrl.searchParams.get('replay')==='docking'){
-        for(const key of ['replay','frame','mode','rev','v'])originUrl.searchParams.delete(key);
+        for(const key of ['replay','frame','mode','range','rev','v'])originUrl.searchParams.delete(key);
         history.replaceState(null,'',originUrl);
     }
     return dialog.returnValue;
