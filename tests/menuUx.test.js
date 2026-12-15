@@ -412,7 +412,7 @@ function run() {
   assert(css.includes('body:has(#mercatorContainer.fullscreen) #controlsContainer'), 'fixed menu and server controls remain above full-screen Mercator');
   assert(css.includes('#mercatorContainer.fullscreen .mercator-fullscreen-exit'), 'full-screen Mercator reveals its in-map exit');
   assert(css.includes('#timeWarpBox { left:8px; right:8px; top:47px; }'), 'narrow viewport time slider is moved away from top controls');
-  assert(css.includes('#timeWarpBox .rate-track { grid-column:2/6; }'), 'on phones the rate slider has its own row');
+  assert(css.includes('#timeWarpBox .rate-track { grid-column:2/7; }'), 'on phones the rate slider has its own row');
   assert(css.includes('.menu-accordion-heading-satellite { border-left-color: #35b9a9; }'), 'Satellite keeps the legacy teal accent');
   assert(css.includes('.menu-accordion-heading-view { border-left-color: #f0b429; }'), 'View keeps the legacy yellow accent');
   assert(css.includes('.menu-accordion-heading-timelines { border-left-color: #d45187; }'), 'Timelines keeps the legacy pink accent');

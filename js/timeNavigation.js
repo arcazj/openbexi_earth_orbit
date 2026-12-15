@@ -1,3 +1,5 @@
+import {calendarButton, calendarMarkup, mountCalendar} from './utcCalendar.js';
+
 // The rate control and UTC editor share the simulation clock, never the camera.
 export const timeControls = `
 <div id="timeWarpBox" role="group" aria-label="Simulation playback">
@@ -12,6 +14,7 @@ export const timeControls = `
   <select id="solarTimeUnit" aria-label="Solar System playback unit" hidden></select>
   <span id="timeWarpVal">Live · 1 sec/s</span>
   <button type="button" id="timeWarpPause" aria-label="Pause simulation" title="Pause or resume">||</button>
+  ${calendarButton}
   <button type="button" id="timeWarpReset" aria-label="Now, reset to current UTC and pause" title="Reset to current UTC and pause">↺ Now</button>
   <button type="button" id="timeWarpNow" aria-pressed="true" title="Follow current UTC at 1 sec/s">Live</button>
   <span id="timeWarpStatus" role="status" aria-live="polite"></span>
@@ -19,6 +22,7 @@ export const timeControls = `
 <dialog id="utcEditor" aria-labelledby="utcEditorTitle">
   <form>
     <h2 id="utcEditorTitle">Go to UTC</h2>
+    ${calendarMarkup}
     <label for="utcEntry">Simulation date and time in UTC</label>
     <input id="utcEntry" required type="datetime-local" step="1">
     <div class="utc-steps">
@@ -84,20 +88,22 @@ export function mountTimeNavigation(clock, setRate, seek) {
 
     const editor = get('utcEditor'), input = get('utcEntry');
     const format = ms => new Date(ms).toISOString().slice(0,19);
-    const open = get('utcClockDisplay');
-    open.onclick = () => {
+    const render = mountCalendar(editor,input);
+    get('utcClockDisplay').onclick = get('timeWarpCalendar').onclick = () => {
         const {minTimeMs,maxTimeMs} = clock.bounds();
         input.min = Number.isFinite(minTimeMs) ? format(minTimeMs) : '0001-01-01T00:00:00';
         input.max = Number.isFinite(maxTimeMs) ? format(maxTimeMs) : '9999-12-31T23:59:59';
         input.value = format(clock.state().timeMs);
         editor.showModal();
-        input.focus();
+        render();
+        editor.querySelector('.month-days [aria-pressed=true]')?.focus();
     };
     editor.querySelectorAll('[data-delta]').forEach(button => {
         button.onclick = () => {
             if (!input.value) return;
             const ms = input.valueAsNumber + Number(button.dataset.delta)*1000;
             input.value = format(Math.max(Date.parse(input.min+'Z'),Math.min(Date.parse(input.max+'Z'),ms)));
+            render();
         };
     });
     get('utcCancel').onclick = () => editor.close();

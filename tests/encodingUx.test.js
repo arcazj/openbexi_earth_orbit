@@ -17,6 +17,7 @@ const filesToScan = [
   'css/style.css',
   'js/SatelliteMenuLoader.js',
   'js/timeNavigation.js',
+  'js/utcCalendar.js',
   'js/modelToolbar.js',
   'js/spacecraftComparisonPanel.js',
   'js/ganttTimelineLoader.js',

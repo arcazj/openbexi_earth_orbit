@@ -1370,7 +1370,7 @@ body:has(#launchTimelineToggle:checked, #reentryTimelineToggle:checked) {
     right: calc(var(--catalog-panel-width, 330px) + var(--catalog-panel-right, 16px) + 10px);
     z-index: 3000;
     display: grid;
-    grid-template-columns: 25px minmax(0,1fr) 25px 61px 80px 28px 54px 39px;
+    grid-template-columns: 25px minmax(0,1fr) 25px 61px 80px 28px 30px 54px 39px;
     box-sizing: border-box;
     align-items: center;
     gap: 3px 4px;
@@ -1474,6 +1474,7 @@ body.gaia-active #selectedOrbitBar.model-toolbar { visibility:visible !important
 }
 #timeWarpBox :is(#rateDown,#rateUp) { font-size:17px; line-height:1; }
 #timeWarpBox button:hover, #utcEditor button:hover { background:#32546d; border-color:#82c6e1; }
+#timeWarpBox #timeWarpCalendar { display:grid; place-items:center; color:#acf1e5; }
 #timeWarpBox #timeWarpReset { color:#ffe0a5; border-color:#9b7741; white-space:nowrap; }
 #timeWarpBox #timeWarpNow[aria-pressed=true], #utcEditor button[type=submit] {
     background:#134641; color:#bcfff2; border-color:#53bca8;
@@ -1481,7 +1482,8 @@ body.gaia-active #selectedOrbitBar.model-toolbar { visibility:visible !important
 #utcEditor {
     color-scheme:dark; background:#0e1d2e; color:#e8f5ff; border:1px solid #506982;
     border-radius:14px; padding:20px; font:14px/1.45 system-ui,sans-serif;
-    max-width:calc(100vw - 64px); box-shadow:0 10px 60px #0008;
+    width:350px; max-width:calc(100vw - 64px); max-height:calc(100dvh - 68px);
+    overflow:auto; box-shadow:0 10px 60px #0008;
 }
 #utcEditor::backdrop { background:#02070eaa; }
 #utcEditor h2 { margin:0 0 12px; font-size:19px; }
@@ -1489,6 +1491,22 @@ body.gaia-active #selectedOrbitBar.model-toolbar { visibility:visible !important
 #utcEditor .utc-steps { display:grid; grid-template-columns:repeat(6,1fr); gap:4px; }
 #utcEditor button { height:34px; font-size:13px; padding:0 7px; }
 #utcEditor p { color:#b8cfe3; }
+#utcCalendar { margin-bottom:15px; font-variant-numeric:tabular-nums; }
+#utcCalendar .month-navigation {
+    display:grid; grid-template-columns:32px 32px 1fr 32px 32px;
+    align-items:center; text-align:center; gap:4px;
+}
+#utcCalendar .month-navigation button { font-size:20px; padding:0; }
+#utcCalendar .month-days, #utcCalendar .weekdays {
+    display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:3px;
+}
+#utcCalendar .weekdays { margin:9px 0 4px; text-align:center; color:#b3c9dc; font-size:12px; }
+#utcCalendar .month-days button { background:transparent; border-color:transparent; padding:0; }
+#utcCalendar .month-days button[aria-current] { border-color:#ffca6d; color:#ffdc96; }
+#utcCalendar .month-days button:hover { background:#20435a; }
+#utcCalendar .month-days button[aria-pressed=true] { background:#6de4d2; color:#071b24; font-weight:700; }
+#utcCalendar button:disabled { opacity:.38; cursor:default; }
+#utcEditor :focus-visible { outline:2px solid #aeedff; outline-offset:1px; }
 #utcEditor .utc-actions { display:flex; justify-content:flex-end; gap:8px; }
 #timeWarpBox #timeWarpStatus { grid-column:1/-1; }
 #timeWarpBox #timeWarpStatus:empty { display:none; }
@@ -1496,8 +1514,8 @@ body.gaia-active #selectedOrbitBar.model-toolbar { visibility:visible !important
     #timeWarpBox { left:calc(28vw + 20px); right:12px; top:46px; }
 }
 @media (min-width:1101px) and (max-width:1370px), (max-width:640px) {
-    #timeWarpBox { grid-template-columns:26px minmax(34px,1fr) 80px 32px 54px 38px; }
-    #timeWarpBox .rate-track { grid-column:2/6; }
+    #timeWarpBox { grid-template-columns:26px minmax(30px,1fr) 79px 28px 29px 51px 37px; }
+    #timeWarpBox .rate-track { grid-column:2/7; }
     #timeWarpUnit, #timeWarpBox #solarTimeUnit { grid-column:1/3; }
 }
 @media (max-width:760px) {
@@ -1505,6 +1523,10 @@ body.gaia-active #selectedOrbitBar.model-toolbar { visibility:visible !important
 }
 @media (max-width:560px) {
     #utcEditor .utc-steps { grid-template-columns:repeat(3,1fr); }
+}
+@media (max-width:335px) {
+    #timeWarpBox { column-gap:2px; padding-inline:3px; }
+    #utcEditor { max-width:calc(100vw - 48px); padding:14px; }
 }
 
 #timeWarpBox select[hidden] { display: none; }

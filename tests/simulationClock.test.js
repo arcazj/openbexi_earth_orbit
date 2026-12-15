@@ -1,5 +1,6 @@
 import assert from 'assert';
 import fs from 'fs';
+import { shiftMonth } from '../js/utcCalendar.js';
 import { sliderValueToTimeWarp, timeControls } from '../js/timeNavigation.js';
 import { createSimulationClock, SIMULATION_CLOCK_DEFAULTS, simulationRateLabel, simulationRateDescription } from '../js/simulationClock.js';
 
@@ -104,6 +105,11 @@ function run() {
   assert(indexHtml.includes('simulationClock.tick(dtReal)'), 'animation advances the shared clock once per frame');
   assert(!indexHtml.includes('advanceSolarSystemSimulationMillis'), 'obsolete duplicate Solar System clock code is removed');
 
+  const leapDay = Date.parse('2024-02-29T23:58:01Z');
+  assert.equal(shiftMonth(Date.parse('2024-01-31T23:58:01Z'),1),leapDay);
+  assert.equal(shiftMonth(leapDay,12),Date.parse('2025-02-28T23:58:01Z'));
+  assert.equal(shiftMonth(leapDay,-2),Date.parse('2023-12-29T23:58:01Z'));
+  assert.equal(shiftMonth(Date.parse('0099-12-31T12:00:00Z'),1),Date.parse('0100-01-31T12:00:00Z'));
   console.log('Simulation clock tests passed');
 }
 
