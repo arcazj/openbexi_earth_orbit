@@ -4,7 +4,7 @@ import {Box3, Vector3} from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {archiveView,autoRate,duration,phases,profile,reference,sliderAt,timeAt} from '../js/dockingMission.js';
 import {replayTarget,confirmedPairs} from '../js/dockingEntry.js';
-import {approachWindow, closestPass} from '../js/dockingApproach.js';
+import {approachWindow, closestPass, minimumLabel} from '../js/dockingApproach.js';
 import {contactFrame} from '../js/dockingRenderer.js';
 import {missionActiveAt} from '../js/lifeExtensionCatalog.js';
 
@@ -19,7 +19,33 @@ assert(confirmedPairs(Date.parse('2021-01-01'),false).some(r=>r.host.key==='2682
 const history=JSON.parse(fs.readFileSync('json/servicing/history.json'));
 const book=archiveView(history);
 assert(book.dates.length>=5);
-const ny=approachWindow(book.rows);
+const pass=approachWindow(book.rows);
+assert.equal(pass.start,Date.parse('2026-12-12T17:20:00Z'));
+assert.equal(pass.end,Date.parse('2026-12-12T23:20:00Z'));
+assert.equal(pass.duration,6*3600);
+assert.deepEqual(pass.pair.map(r=>r.epoch),['2026-12-12T18:46:23.046Z','2026-12-12T22:22:29.919Z']);
+assert.equal(minimumLabel(-pass.closest),'02:58:12 before minimum');
+assert.equal(minimumLabel(0),'Estimated minimum');
+assert.equal(minimumLabel(pass.duration-pass.closest),'03:01:48 after minimum');
+assert(book.state('approach',pass.start,pass.pair).closing>0);
+assert(book.state('approach',pass.end,pass.pair).closing<0);
+const days=approachWindow(book.rows,'days');
+assert.equal(days.start,Date.parse('2026-12-11T00:00:00Z'));
+assert.equal(days.end,Date.parse('2026-12-13T00:00:00Z'));
+assert.deepEqual(days.minimum,pass.minimum);
+for (const day of [11,12]){
+    const times=book.dates.filter(t=>new Date(t).getUTCDate()===day && t>=days.start && t<days.end);
+    assert(times.length>=2);
+    for(const ms of times){
+        const snap=book.state('history',ms);
+        assert(Number.isFinite(snap.range));
+        assert(snap.a.row.published<=ms && snap.b.row.published<=ms);
+        assert.equal(snap.b.row.epoch,'2026-12-08T22:39:28.321Z');
+    }
+}
+assert.equal(book.state('history',Date.parse('2026-12-12T08:53:37Z')).a.row.kind,'TLE');
+assert.equal(book.state('history',Date.parse('2026-12-12T10:48:00Z')).a.row.kind,'OMM');
+const ny=approachWindow(book.rows,'ny');
 assert.equal(ny.minimum.edge,'start');
 assert.equal(ny.minimum.utc,Date.parse('2026-12-13T05:00:00Z'));
 assert(Math.abs(ny.minimum.km-15.3255)<.01);
@@ -34,9 +60,10 @@ assert.equal(approachWindow(book.rows.filter(r=>r.at<reference-10*86400000)),nul
 for(const rows of [book.rows,book.rows.filter(r=>r.kind==='TLE')]) {
     const arc=approachWindow(rows,'earlier');
     const minimum=arc.minimum;
+    assert.equal(arc.start+arc.initial*1000,pass.start);
     assert.equal(minimum.edge,null);
-    assert(Math.abs(minimum.utc-Date.parse('2026-12-12T20:20:28Z'))<1000);
-    assert(Math.abs(minimum.km-.698)<.005);
+    assert(Math.abs(minimum.utc-Date.parse('2026-12-12T20:18:12Z'))<1000);
+    assert(Math.abs(minimum.km-.438)<.005);
     const distanceAt=ms=>book.state('approach',ms,arc.pair).range;
     assert.equal(distanceAt(minimum.utc),minimum.km);
     assert(distanceAt(minimum.utc-60000)>minimum.km && distanceAt(minimum.utc+60000)>minimum.km);

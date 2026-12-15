@@ -6,21 +6,21 @@
   "mode": "reconcile",
   "source_status": "VERIFIED_SNAPSHOT",
   "provider_completeness_claim": false,
-  "input_revision": "sha256:02ea21264865cbb6a1c8d5b64fed530e1c0d08bdf956bc5c9c2f4340e18091cf",
+  "input_revision": "sha256:a49f30c4aad062f5afc2fbb12ad6098777e2fcc180ad80b004f939f981307c4d",
   "source_satcat_revision": "sha256:68c10169f0137295e0671b3962357c867f3de0b8ce0893e7950b4c231c584e81",
-  "source_gp_revision": "sha256:6f04c4449a6b6dab80f0d562a9c1d89ea31a8e2a6b4f4b6faa1525f1d24c728b",
+  "source_gp_revision": "sha256:6f5174f87f168098175c87488dac82aa05d2b1fab6f2856247930f6fbb75ba68",
   "source_gp_groups": [
     "active",
     "fengyun-1c-debris",
     "iridium-33-debris",
     "cosmos-2251-debris"
   ],
-  "catalog_revision": "sha256:ee425bdfaf3bf1bc7da4f5a06229e10e04a3d0458ab01eff13ea76e417e77a33",
+  "catalog_revision": "sha256:de0e06918bea430b2ce79494974a93509996b116724af62a53e33b95dda17e84",
   "coverage_revision": "sha256:da612c6f757eac5e78a0e736109f0260c7448b142483159b5da5737c8fa6c07d",
-  "dataset_hash": "sha256:ee425bdfaf3bf1bc7da4f5a06229e10e04a3d0458ab01eff13ea76e417e77a33",
-  "fetched_at": "2026-12-13T20:09:17.219471Z",
-  "last_attempt_at": "2026-12-13T20:09:17.219471Z",
-  "last_success_at": "2026-12-13T20:09:17.219471Z",
+  "dataset_hash": "sha256:de0e06918bea430b2ce79494974a93509996b116724af62a53e33b95dda17e84",
+  "fetched_at": "2026-12-15T09:37:35.342715Z",
+  "last_attempt_at": "2026-12-15T09:37:35.342715Z",
+  "last_success_at": "2026-12-15T09:37:35.342715Z",
   "last_status": "ok",
   "counts": {
     "expected": 71648,
@@ -35,10 +35,10 @@
     "historical": 35924,
     "history_total": 35924,
     "absent": 0,
-    "propagatable": 19645,
-    "metadata_only": 52003,
-    "current_propagatable": 19645,
-    "gp_only": 0,
+    "propagatable": 19639,
+    "metadata_only": 52009,
+    "current_propagatable": 19639,
+    "gp_only": 10,
     "gp_quarantined": 0,
     "small_rcs_current": 7993,
     "missing_rcs_current": 21169,
@@ -58,22 +58,22 @@
       "MISSION_RELATED": 0,
       "UNKNOWN": 8
     },
-    "current_metadata_only": 16079,
+    "current_metadata_only": 16085,
     "orbit_classes": {
       "LEO": 62079,
-      "MEO": 3869,
+      "MEO": 3868,
       "GEO": 1793,
       "HEO": 47,
-      "OTHER": 188,
+      "OTHER": 189,
       "DECAYING": 1619,
       "UNKNOWN": 2053
     },
     "lifecycle_statuses": {
-      "ACTIVE": 20369,
+      "ACTIVE": 20368,
       "INACTIVE": 1513,
       "DECAYED": 35924,
       "ABSENT": 0,
-      "UNKNOWN": 13842
+      "UNKNOWN": 13843
     }
   },
   "coverage": {
@@ -89,6 +89,6 @@
     "invariant_holds": true,
     "expected_matches_received": true
   },
-  "last_reconciled_at": "2026-12-13T20:09:17.219471Z",
-  "last_reconciled_catalog_revision": "sha256:ee425bdfaf3bf1bc7da4f5a06229e10e04a3d0458ab01eff13ea76e417e77a33"
+  "last_reconciled_at": "2026-12-15T09:37:35.342715Z",
+  "last_reconciled_catalog_revision": "sha256:de0e06918bea430b2ce79494974a93509996b116724af62a53e33b95dda17e84"
 }

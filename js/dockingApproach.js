@@ -2,11 +2,15 @@ import {orbitalState, ids} from './dockingMission.js';
 
 const day=86400000, dec13=Date.UTC(2026,11,13);
 const eastern=dec13+5*3600000; // New York was on EST on these dates.
-const cutOff=eastern+2*day;
+const focus=Date.UTC(2026,11,12,20,20), margin=3*3600000;
+// The requested time defines the viewing interval, never the calculated minimum.
+// Use the same reference epoch when comparing daily and shorter windows.
 export const periods={
-    ny: ['Dec 13–14 · New York',eastern,cutOff],
-    utc: ['Dec 13–14 · UTC',dec13,dec13+2*day],
-    earlier: ['Dec 12 · UTC context',dec13-day,dec13]
+    pass: ['Dec 12 · 17:20–23:20 UTC',focus-margin,focus+margin,focus],
+    days: ['Dec 11–12 · UTC',dec13-2*day,dec13,focus],
+    earlier: ['Dec 12 · UTC',dec13-day,dec13,focus],
+    ny: ['Dec 13–14 · New York',eastern,eastern+2*day,eastern],
+    utc: ['Dec 13–14 · UTC',dec13,dec13+2*day,eastern]
 };
 
 // Check both bounds and every one-minute local minimum. Refine only bracketed
@@ -43,17 +47,17 @@ export function closestPass(start,end,separation) {
 // Retrospective calculation, distinct from the catalog as known on each date.
 // Use one pair of elements for the whole pass so an element update cannot
 // create a spurious minimum. Use native GP before its rounded TLE equivalent.
-export function approachWindow(rows,key='ny') {
+export function approachWindow(rows,key='pass') {
     const period=periods[key];
-    if (!period || !Array.isArray(period)) return null;
+    if (!Array.isArray(period)) return null;
     const records=rows.filter(r=>['OMM','TLE'].includes(r.kind) && ids.includes(r.id) &&
-        r.published<=cutOff && Number.isFinite(r.at));
-    const start=period[1],end=Math.min(period[2],Math.max(...records.map(r=>r.published)));
+        Number.isFinite(r.published+r.at));
+    const [,start,until,anchor]=period;
+    const end=Math.min(until,Math.max(...records.map(r=>r.published)));
     if (end<=start) return null;
     const choices=ids.map(id=>records.filter(r=>r.id===id &&
         Math.max(Math.abs(start-r.at),Math.abs(end-r.at))<=3*day)
-        .sort((a,b)=>Math.abs(a.at-b.at)<2 && a.kind!==b.kind ? (a.kind==='OMM'?-1:1) :
-            Math.abs(a.at-eastern)-Math.abs(b.at-eastern))
+        .sort((a,b)=>Math.abs(a.at-anchor)-Math.abs(b.at-anchor))
         .filter((row,i,list)=>row.kind!=='TLE' || !list.some(r=>r.kind==='OMM' && Math.abs(r.at-row.at)<2)));
     const pair=choices.map(list=>list[0]);
     if (!pair.every(Boolean)) return null;
@@ -69,17 +73,23 @@ export function approachWindow(rows,key='ny') {
     // servicer solution and change only the client's fitted orbit.
     const trials=[minimum,...choices[0].slice(1,6).map(r=>closest(r,pair[1])).filter(Boolean)];
     const distances=trials.map(r=>r.km);
-    const spread=trials.length<2?'':trials.length+' client orbits give minima of '+
+    const spread=trials.length<2?'':trials.length+' ASTRA 3B fits give minima of '+
         Math.min(...distances).toFixed(1)+'–'+Math.max(...distances).toFixed(1)+' km. ';
     return {key,start,end,pair,minimum,spread,duration:(end-start)/1000,
-        closest:(minimum.utc-start)/1000};
+        initial:key==='earlier'?(focus-margin-start)/1000:0,closest:(minimum.utc-start)/1000};
+}
+
+export function minimumLabel(seconds) {
+    const dt=Math.round(seconds);
+    const time=new Date(Math.abs(dt)*1000).toISOString().slice(11,19);
+    return dt?time+(dt<0?' before':' after')+' minimum':'Estimated minimum';
 }
 
 export function rangeControls(container,arc,change,seek) {
     const selector=document.createElement('select');
     selector.setAttribute('aria-label','Replay date range');
     for(const [key,[title]] of Object.entries(periods)) selector.add(new Option(title,key));
-    selector.value=arc?.key || 'ny';
+    selector.value=arc?.key || 'pass';
     selector.onchange=()=>change(selector.value);
     container.append(selector);
     if(!arc)return;

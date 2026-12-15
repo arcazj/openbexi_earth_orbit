@@ -1,11 +1,11 @@
-import {approachWindow,rangeControls} from './dockingApproach.js';
+import {approachWindow,minimumLabel,periods,rangeControls} from './dockingApproach.js';
 import {archiveView, autoRate, clamp, duration, phases, phaseAt, profile, reference, sliderAt, timeAt, tick,version} from './dockingMission.js';
 import {createDockingRenderer} from './dockingRenderer.js';
 import {resolveApiBaseUrl} from './serverConnection.js';
 
 const names=['Full orbit','From ASTRA 3B','From MEV-1','Side view'];
 const views=['Position markers enlarged','MEV-1 · front','ASTRA 3B · aft','External camera'];
-const modes={sim:'Simulated docking',approach:'Closest pass',history:'Historical replay',live:'Live tracking'};
+const modes={approach:'Closest pass',sim:'Simulated docking',history:'Historical replay',live:'Live tracking'};
 const colors=['#67e6db','#f5bf74','#9eafff'];
 const plots=['Interface gap','Closing speed','Alignment error'];
 const metrics=['Relative X / Y / Z','Roll / pitch / yaw','Client altitude','Longitude','Orbit source'];
@@ -110,7 +110,7 @@ export async function showReplay(params) {
     const exposure=one('.dock-exposure input');
     const loader=one('.dock-load');
     const originUrl=new URL(location.href);
-    let display,book,mode='sim',t=45894,direction=0,maximum=-1,last=0,raf=0,previous=-1;
+    let display,book,mode='approach',t=0,direction=0,maximum=-1,last=0,raf=0,previous=-1;
     let frameDue=true, active=false, lastText=-1;
     const invalidate=()=>{frameDue=true;if(active&&!raf)raf=requestAnimationFrame(draw);};
     const isSim=()=>mode==='sim', live=()=>mode==='live';
@@ -118,7 +118,13 @@ export async function showReplay(params) {
     const pass=()=>mode==='approach';
     const limit=()=>isSim()?duration:pass()?arc?.duration||0:book.dates.length-1;
     const instant=()=>isSim()?t:live()?Date.now():pass()?(arc?.start||reference)+1000*t:book.dates[Math.round(t)];
-    const speedFor=()=>pass()?(Number(speed.value)||3600):isSim()?(Number(speed.value)||autoRate(profile(t).gap)):1;
+    function speedFor(){
+        if(isSim())return Number(speed.value)||autoRate(profile(t).gap);
+        if(!pass())return 1;
+        if(Number(speed.value))return Number(speed.value);
+        if(arc?.key!=='pass')return 3600;
+        return Math.abs(t-arc.closest)<600?60:360;
+    }
     function expand(index){
         maximum=maximum===index?-1:index;
         grid.classList.toggle('is-expanded',maximum>=0);
@@ -146,7 +152,7 @@ export async function showReplay(params) {
         t=clamp(value,0,limit());lastText=-1;
         invalidate();
     }
-    function selectMode(next,value,period='ny') {
+    function selectMode(next,value,period='pass') {
         mode=next;
         arc=pass()?approachWindow(book.rows,period):null;
         dialog.dataset.mode=mode;
@@ -155,7 +161,7 @@ export async function showReplay(params) {
         speed.disabled=!isSim()&&!pass();slider.disabled=live()||(pass()&&!arc);
         const marks=one('.dock-marks');marks.replaceChildren();
         const labels=isSim()?phases.map(([name,time])=>({name,time})) :
-            live()||pass()?[]:book.dates.map((ms,i)=>({name:iso(ms).slice(5,10),time:i}));
+            live()||pass()?[]:book.dates.map((ms,i)=>({name:iso(ms).slice(5,16),time:i}));
         for(const {name,time} of labels){
             const b=document.createElement('button');b.textContent=name;b.onclick=()=>seek(time);
             b.title=isSim()?name+' · simulated':iso(book.dates[time]);b.dataset.time=time;
@@ -165,17 +171,20 @@ export async function showReplay(params) {
             rangeControls(marks,arc,key=>selectMode('approach',undefined,key),seek);
             if(!arc)for(const n of ['play','prev','next','start','reverse','mark'])element(n).disabled=true;
         }
+        const track=one('.dock-slider');
+        if(arc && !arc.minimum.edge)track.style.setProperty('--minimum',100*arc.closest/arc.duration+'%');
+        else track.style.removeProperty('--minimum');
         marks.hidden=live();
         element('quality').textContent=isSim()?'SIMULATION':'PROPAGATED';
         element('source').textContent=isSim()?
             'Illustrative timing and motion. No confirmed capture or flight telemetry.':
             'Catalog estimates. Orientation is illustrative. Close-range alignment is unknown.';
         if(pass())element('source').textContent=!arc?'Insufficient orbital data for these dates.':
-            'SGP4 estimate. '+(arc.minimum.edge?'Minimum at range '+arc.minimum.edge+'. ':'')+
+            'Retrospective SGP4. '+(arc.minimum.edge?'Minimum at range '+arc.minimum.edge+'. ':'')+
             arc.spread+'No contact telemetry. Through '+iso(arc.end).slice(0,16)+' UTC.';
         one('.dock-readings label').textContent=isSim()?'Interface gap':'Centre separation';
         one('.dock-readings>div:last-child').hidden=!isSim();
-        seek(value??(isSim()?45894:pass()?arc?.closest||0:limit()));
+        seek(value??(isSim()?45894:pass()?arc?.initial||0:limit()));
     }
 
     function telemetry(state,rate) {
@@ -185,9 +194,10 @@ export async function showReplay(params) {
         element('rate').textContent=live()?'':mode==='history'?'1 snapshot / 2 s':fmt(rate,rate%1?2:0)+'×';
         one('time').textContent=pass()&&!arc?'Data unavailable':iso(state.utc);
         element('elapsed').textContent=sim?'Reference UTC · '+(t>=46080?'Contact':'T−'+fmt(46080-t,1)+' s'):live()?'Elements propagated to now':pass()?'Orbital estimate':'Snapshot '+(index+1)+' / '+book.dates.length;
+        if(arc?.key==='pass')element('elapsed').textContent=minimumLabel(t-arc.closest);
         slider.value=100000*(sim?sliderAt(t):t/(limit()||1));
         slider.setAttribute('aria-valuetext',shown+' '+one('time').textContent);
-        all('.dock-marks button').forEach((b,i)=>b.setAttribute('aria-pressed',String(i===index)));
+        all('.dock-marks [data-time]').forEach((b,i)=>b.setAttribute('aria-pressed',String(i===index)));
         const read=all('.dock-readings strong');
         read[0].textContent=sim?distance(state.gap):Number.isFinite(state.range)?'≈ '+fmt(state.range,1)+' km':'Unavailable';
         read[1].textContent=Number.isFinite(state.closing)?(sim?fmt(state.closing,3):'≈ '+fmt(state.closing,1))+' m/s':'—';
@@ -225,7 +235,7 @@ export async function showReplay(params) {
             const r=[state.a?.row,state.b?.row][i];
             if(!r)return name+' · '+(sim?'Simulated pose':'Unavailable');
             const age=(state.utc-r.at)/3600000;
-            return name+' · '+r.source+'\nEpoch '+iso(r.at)+'\nRetrieved '+iso(r.published)+'\n'+fmt(Math.abs(age))+' h from epoch'+(age<0?' · Propagated backwards':age>72?' · Older elements':'');
+            return name+' · '+r.source+'\nEpoch '+iso(r.at)+'\nFirst archived '+iso(r.published)+'\n'+fmt(Math.abs(age))+' h from epoch'+(age<0?' · Propagated backwards':age>72?' · Older elements':'');
         }).join('\n\n')+'\nArchive '+book.revision.slice(0,10)+' · Scenario '+version;
         if(!sim){
             const stale=rows.some(r=>state.utc-r.at>72*3600000);
@@ -324,10 +334,10 @@ export async function showReplay(params) {
             display=await createDockingRenderer(grid,invalidate,signal);
             if(signal.aborted){display.dispose();return;}
             bind();
-            const next=Object.hasOwn(modes,params.get('mode'))?params.get('mode'):'sim';
+            const next=Object.hasOwn(modes,params.get('mode'))?params.get('mode'):'approach';
             const input=parseFloat(params.get('frame'));
             selectMode(next,Number.isFinite(input)?(next==='history'?Math.round(input):input):undefined,
-                ['utc','earlier'].includes(params.get('range'))?params.get('range'):'ny');
+                Object.hasOwn(periods,params.get('range'))?params.get('range'):'pass');
             active=true;
             invalidate();loader.hidden=true;
             dialog.dataset.ready='true';

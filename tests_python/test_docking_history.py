@@ -1,11 +1,13 @@
 import copy
 import json
+import sqlite3
+from contextlib import closing
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest import TestCase
 from unittest.mock import Mock
 
-from services.docking_history import DockingHistory, BUNDLE, bundled, sample, snapshot, oem_samples
+from services.docking_history import DockingHistory, BUNDLE, bundled, sample, snapshot, oem_samples, matching_lines, digest
 from services.selected_elements import SelectedElements
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -43,13 +45,38 @@ class DockingArchiveTest(TestCase):
             if row["kind"] != "OMM":
                 continue
             lines = list(omm_to_tle(row["data"]))
-            matches = [other for other in self.base if other["kind"] == "TLE" and other["data"] == lines]
+            matches = [other for other in self.base if other["kind"] == "TLE" and matching_lines(other["data"], lines)]
             self.assertEqual(len(matches), 1)
-            self.assertEqual(matches[0]["retrieved"], row["retrieved"])
+            self.assertLessEqual(matches[0]["retrieved"], row["retrieved"])
         older = self.current["44625"]
         newer = dict(older, retrieved="2026-12-16T10:10:10.000Z")
         self.assertEqual(snapshot([newer, older])["records"], [older])
         self.assertEqual(snapshot([older, newer])["records"], [older])
+
+    def test_backfilled_capture_dates_survive_reopening_a_preexisting_archive(self):
+        selection = SelectedElements(self.data, online=False)
+        worker = DockingHistory(self.data, ROOT, lambda: self.data, selection)
+        with closing(sqlite3.connect(worker.database)) as db, db:
+            for row in self.base:
+                if row.get("captures"):
+                    old = {k: v for k, v in row.items() if k != "captures"}
+                    db.execute("UPDATE samples SET payload=? WHERE sha=?", (json.dumps(old), row["sha256"]))
+        result = DockingHistory(self.data, ROOT, lambda: self.data, selection).read()
+        self.assertEqual(result, snapshot(self.base))
+        for day in ["2026-12-11", "2026-12-12"]:
+            captures = [(row, c) for row in result["records"] for c in row.get("captures", [])
+                        if c["at"].startswith(day)]
+            for kind in ("OMM", "TLE"):
+                self.assertEqual({row["id"] for row, _ in captures if row["kind"] == kind}, {"36581", "44625"})
+            self.assertEqual({row["epoch"] for row, _ in captures if row["id"] == "44625"},
+                             {"2026-12-08T22:39:28.321Z"})
+        bad = next(r for r in result["records"] if r.get("captures"))
+        bad["captures"][0]["url"] = "file:///invalid"
+        result["revision"] = digest(result["records"])
+        path = self.data / "invalid-captures.json"
+        path.write_text(json.dumps(result))
+        with self.assertRaises(ValueError):
+            bundled(path)
 
     def test_missing_gp_still_preserves_tle_and_retains_archive_across_restart(self):
         from tools.satellite_data_tools import omm_to_tle

@@ -25,7 +25,7 @@ export function mountDockedFilter(types,orbit,viewer,seconds,results) {
     list.id='dockDirectory';list.hidden=true;list.setAttribute('aria-label','Docked spacecraft pairs');
     const simulation=document.createElement('section');
     simulation.id='dockSimulation';
-    simulation.innerHTML='<div><strong>ASTRA 3B / MEV-1</strong><small>Simulated approach</small></div>';
+    simulation.innerHTML='<div><strong>ASTRA 3B / MEV-1</strong><small>Estimated pass · Simulation</small></div>';
     types.append(button);types.after(simulation,list);
     const notifyDirectory=()=>document.dispatchEvent(new Event('dock-directory-change'));
     let active=[],stamp='';

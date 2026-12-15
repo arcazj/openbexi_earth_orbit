@@ -105,6 +105,11 @@ body.docking-active {overflow:hidden}
 .dock-marks {display:flex;justify-content:space-between;gap:3px;overflow:auto;scrollbar-width:thin}
 #dockReplay .dock-marks button {padding:4px;min-height:26px;border:0;font-size:11px;background:transparent;color:var(--dc-faint)}
 #dockReplay .dock-marks button[aria-pressed=true] {color:var(--dc-active);font-weight:bold}
+.dock-slider {position:relative}
+.dock-slider[style*="--minimum"]::after {
+    content:"";position:absolute;left:var(--minimum);top:1px;height:19px;width:2px;
+    background:#ffcf7d;box-shadow:0 0 0 1px #08111e;pointer-events:none
+}
 #dockReplay .dock-slider input {height:21px;margin-bottom:7px;}
 .dock-actions {gap:10px;flex-wrap:wrap}
 .dock-actions>div {gap:5px;flex-wrap:wrap}
@@ -142,8 +147,7 @@ body.docking-active {overflow:hidden}
     .dock-key {top:60px;font-size:9px;left:6px}
     #dockReplay .dock-data {padding:20px 6px 7px}
     .dock-range {font:700 14px/1.2 system-ui;color:#a4f6e5}
-#dockReplay .dock-marks [data-closest] {color:#9af2e1;text-align:right}
-#dockReplay .dock-data output {font-size:10px}
+    #dockReplay .dock-data output {font-size:10px}
     .dock-data .dock-badge {font-size:9px}
     #dockReplay .dock-marks [data-closest] {white-space:normal;min-width:0}
     #dockReplay .dock-marks select {font-size:10px;max-width:48%;padding:2px}

@@ -101,14 +101,19 @@ export function operatorState(rows,ms) {
 }
 
 export function archiveView(archive) {
-    const rows=archive.records.map(row=>({...row,at:Date.parse(row.epoch),published:Date.parse(row.retrieved)}))
+    const rows=archive.records.map(row=>{
+        const dates=[row.retrieved,...(row.captures||[]).map(c=>c.at)].map(Date.parse).filter(Number.isFinite);
+        return {...row,at:Date.parse(row.epoch),dates,published:Math.min(...dates)};
+    })
         .filter(row=>ids.includes(row.id) && Number.isFinite(row.at+row.published) &&
             row.frame==='TEME' && row.scale==='UTC').sort((a,b)=>a.at-b.at||a.published-b.published);
     const sets=ids.map(id=>rows.filter(r=>r.id===id));
-    const dates=[...new Set(rows.map(r=>r.kind==='OEM'?r.at:r.published))].sort((a,b)=>a-b);
+    const dates=[...new Set(rows.flatMap(r=>r.kind==='OEM'?[r.at]:r.dates))].sort((a,b)=>a-b);
     const latest=(set,ms,limit)=> {
         const source=set.filter(r=>r.published<=limit && r.at<=ms);
-        const row=source.findLast(r=>r.kind==='OMM') || source.findLast(r=>r.kind==='TLE');
+        const gp=source.findLast(r=>r.kind==='OMM'), tle=source.findLast(r=>r.kind==='TLE');
+        // Prefer GP precision for the same fit, but allow a newer native TLE.
+        const row=gp && (!tle || gp.at>=tle.at-1) ? gp : tle;
         return row && ms-row.at<=14*86400000 ? row : null;
     };
     const base=latest(sets[0],reference,reference);

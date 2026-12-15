@@ -3,10 +3,11 @@ import hashlib
 import json
 import logging
 import math
+import re
 import sqlite3
 import threading
 from contextlib import closing
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 from tools.satellite_data_tools import (
@@ -52,12 +53,25 @@ def sample(number, retrieved, source, kind, data):
     return dict(identity, retrieved=received, source=source, sha256=digest(identity))
 
 
+def matching_lines(lines, other):
+    # Canonical GP epochs are truncated to milliseconds. A published TLE
+    # can retain one extra fractional-day digit and a different checksum.
+    a, b = lines
+    c, d = other
+    return (b == d and a[:18] == c[:18] and a[32:68] == c[32:68]
+            and abs(tle_epoch_datetime(a) - tle_epoch_datetime(c)) <= timedelta(milliseconds=1))
+
+
 def compatibility_samples(records):
-    """Preserve the two published catalog lines even when OMM is available."""
+    """Use a published TLE in preference to re-encoding the same orbit."""
+    records = list(records)
+    native = [r["data"] for r in records if r["kind"] == "TLE" and r.get("captures")]
     for row in records:
         if row["kind"] != "OMM":
             continue
         a, b = omm_to_tle(row["data"])
+        if any(matching_lines((a, b), other) for other in native):
+            continue
         yield sample(row["id"], row["retrieved"], "TLE derived from " + row["source"], "TLE", [a, b])
 
 
@@ -110,8 +124,22 @@ def bundled(path):
     if package["schema"] != 1 or package["revision"] != digest(package["records"]):
         raise ValueError("Archive integrity check failed")
     for row in package["records"]:
-        if row["kind"] not in ("OMM", "TLE") or row != sample(
-                row["id"], row["retrieved"], row["source"], row["kind"], row["data"]):
+        if row["kind"] not in ("OMM", "TLE"):
+            raise ValueError("Invalid archive format")
+        expected = sample(row["id"], row["retrieved"], row["source"], row["kind"], row["data"])
+        # Dated, immutable public snapshots can contain an unchanged orbit.
+        # Keep the capture times separate from the element hash and epoch.
+        if "captures" in row:
+            previous = ""
+            for capture in row["captures"]:
+                stamp = normalize_omm_epoch(capture["at"])
+                if (set(capture) != {"at", "url"} or stamp != capture["at"] or stamp <= previous
+                        or not re.fullmatch(r"https://github\.com/[\w.-]+/[\w.-]+/blob/[0-9a-f]{40}/[\w./-]+",
+                                            capture["url"])):
+                    raise ValueError("Invalid archive capture")
+                previous = stamp
+            expected["captures"] = row["captures"]
+        if row != expected:
             raise ValueError("Invalid archive entry")
     return package["records"]
 
@@ -125,7 +153,8 @@ class DockingHistory:
         self.oem = runtime / "public-docking.oem"
         self.stop = threading.Event()
         self.thread = threading.Thread(target=self._run, name="docking-history", daemon=True)
-        self.save(bundled(root / BUNDLE))
+        self.public = bundled(root / BUNDLE)
+        self.save(self.public)
 
     def save(self, rows):
         with closing(sqlite3.connect(self.database, timeout=10)) as db, db:
@@ -136,7 +165,9 @@ class DockingHistory:
     def read(self):
         with closing(sqlite3.connect(self.database, timeout=10)) as db:
             rows = [json.loads(row[0]) for row in db.execute("SELECT payload FROM samples")]
-        return snapshot(rows)
+        # An older installation may already have the same hash without its
+        # historical receipts. Prefer the public evidence on equal dates.
+        return snapshot([*self.public, *rows])
 
     def check(self):
         root = self.reader()
