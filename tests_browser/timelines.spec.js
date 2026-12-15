@@ -316,22 +316,22 @@ test('OMM selection and static catalog revisions refresh both timelines without 
   await bootTimelineFixture(page, state);
 
   const catalogPanel = page.locator('#catalogPanel');
-  const browse = page.locator('#catalogPanel').getByRole('button', { name: 'Browse catalog results' });
+  const drawer = page.locator('#trackedResultsDrawer');
   const recordSummary = catalogPanel.locator('#trackedRecordSummary');
-  await expect(browse).toBeVisible();
+  await expect(drawer).toBeVisible();
   await expect(recordSummary).toHaveJSProperty('open', false);
   await expect(catalogPanel.locator('#selectedSatelliteDetailPanel')).toBeHidden();
 
   await page.locator('#orbitTypeFilter [data-orbit-filter="ALL"]').click();
-  const searchInput = page.locator('#satelliteSearchInput');
+  const searchInput = page.locator('#trackedResultsSearch');
   await expect(searchInput).toBeEnabled();
   await searchInput.fill('100001');
-  const ommOption = page.locator('#satelliteSearchResults [data-norad-id="100001"]');
+  const ommOption = page.locator('#trackedResultsRows [data-norad-id="100001"]');
   await expect(ommOption).toBeVisible();
   await ommOption.click();
   const selectedDetails = catalogPanel.locator('#selectedSatelliteDetailPanel');
   await expect(selectedDetails).toBeVisible();
-  await expect(searchInput).toHaveValue('OMM ACTIVE 100001');
+  await expect(selectedDetails).toContainText('OMM ACTIVE 100001');
   await expect(selectedDetails).toContainText('OMM ACTIVE 100001');
   await expect(selectedDetails).toContainText('OMM details');
   const canonicalDetails = selectedDetails.locator('.selected-satellite-data-section');
@@ -509,8 +509,8 @@ test('unavailable GP falls back to TLE and auxiliary-only revisions avoid anothe
   await expect.poll(() => decayMetadataRequests).toBeGreaterThan(0);
   await expectTimelineRevisions(page, launchMetadata, decayMetadata);
   await page.locator('#orbitTypeFilter [data-orbit-filter="ALL"]').click();
-  await page.locator('#satelliteSearchInput').fill('44714');
-  const tleOption = page.locator('#satelliteSearchResults [data-norad-id="44714"]');
+  await page.locator('#trackedResultsSearch').fill('44714');
+  const tleOption = page.locator('#trackedResultsRows [data-norad-id="44714"]');
   await expect(tleOption).toBeVisible();
   await tleOption.click();
   await expect(page.locator('#selectedSatelliteDetailPanel')).toContainText('LEGACY TLE 44714');

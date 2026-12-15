@@ -64,7 +64,7 @@ async function includeLeoAndEnableIssShortcut(page) {
   const issShortcut = page.locator('#selectIssButton');
   await expect(meoFilter).toHaveAttribute('aria-pressed', 'true');
   await expect(leoFilter).toHaveAttribute('aria-pressed', 'false');
-  await expect(issShortcut).toBeDisabled();
+  await expect(issShortcut).toBeEnabled();
   await leoFilter.click();
   await expect(leoFilter).toHaveAttribute('aria-pressed', 'true');
   await expect(issShortcut).toBeEnabled({ timeout: 30_000 });

@@ -3,7 +3,7 @@ import {
     TRACKED_RESULT_MODE,
     trackedResultWindow
 } from './trackedResultsView.js';
-import { isCatalogResultEligible } from './trackedObjectCatalog.js';
+import { isCatalogResultEligible, isHistoricalTrackedRecord } from './trackedObjectCatalog.js';
 
 const DEFAULT_ROW_HEIGHT = 46;
 const RESULT_OVERSCAN = 5;
@@ -122,7 +122,8 @@ export function createTrackedResultsController(options = {}) {
             ));
             if (index === activeIndex) button.classList.add('is-active');
             const subtitle = row.summary || [row.norad && 'NORAD ' + row.norad, formatResultType(row.type)].filter(Boolean).join(' · ');
-            [row.name, row.positioned ? subtitle : subtitle + ' · Position unavailable'].forEach(value => {
+            const history = isHistoricalTrackedRecord(row.record) ? ' · Historical' : '';
+            [row.name, subtitle+history+(row.positioned ? '' : ' · Position unavailable')].forEach(value => {
                 const span = documentRef.createElement('span');
                 span.textContent = value;
                 button.appendChild(span);
@@ -179,6 +180,7 @@ export function createTrackedResultsController(options = {}) {
         preparedRows = sortedRows.filter(row =>
             (mode === TRACKED_RESULT_MODE.ALL || row.positioned === (mode === TRACKED_RESULT_MODE.POSITIONED)) &&
             (!query || terms.every(term => row.searchText.includes(term))));
+        if (isOpen()) options.onSearchCount?.({query,totalCount:preparedRows.length});
         activeIndex = Math.min(activeIndex, preparedRows.length - 1);
         updateCount();
         if (elements.clearSearch) elements.clearSearch.disabled = !elements.search.value;
@@ -230,6 +232,7 @@ export function createTrackedResultsController(options = {}) {
                 : tabs.find(tab => tab.dataset.resultMode === mode) ?? elements.closeButton;
             if (!context.keepFocus) (context.featured ? elements.search : focusTarget)?.focus({ preventScroll: true });
         } else {
+            options.onSearchCount?.(null);
             opener?.focus({ preventScroll: true });
         }
     }
@@ -303,7 +306,15 @@ export function createTrackedResultsController(options = {}) {
     listen(elements.openButton, 'click', () => setOpen(true, {...options.getOpenContext?.(), browse: true}));
     listen(elements.closeButton, 'click', () => setOpen(false));
     listen(elements.back, 'click', restore);
-    listen(elements.search, 'input', onQueryChange);
+    listen(elements.search, 'input', () => {
+        if (!astronomy?.category) options.onQuery?.(elements.search.value);
+        onQueryChange();
+    });
+    if (typeof ResizeObserver !== 'undefined' && elements.viewport) {
+        const size = new ResizeObserver(() => { if (isOpen()) renderWindow(); });
+        size.observe(elements.viewport);
+        removers.push(() => size.disconnect());
+    }
     listen(elements.clearSearch, 'click', () => {
         elements.search.value = '';
         onQueryChange();

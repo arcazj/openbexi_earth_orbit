@@ -795,7 +795,10 @@ test('invalid catalog is rejected with an explicit non-runnable state', async ({
   await expect(page.locator('#conjunctionCatalogSummary')).toContainText('1 rejected');
   await expect(page.locator('#conjunctionStatus')).toContainText('Catalog unavailable: no accepted objects');
   await expect(page.locator('#conjunctionRunButton')).toBeDisabled();
-  await expect(page.locator('#selectIssButton')).toBeDisabled();
+  await expect(page.locator('#selectIssButton')).toBeEnabled();
+  await page.locator('#satelliteAccordionHeader').click();
+  await page.locator('#selectIssButton').click();
+  await expect(page.locator('#shortcutStatus')).toContainText('missing from the loaded orbital catalog');
   expect(browserErrors.pageErrors).toEqual([]);
   expect(browserErrors.consoleErrors).toEqual([
     new URL('js/satelliteTLELoader.js', page.url()).href +

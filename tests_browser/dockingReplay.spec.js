@@ -18,7 +18,8 @@ test('dock filter uses documented pairs and the replay restores the map slider a
     await expect(list).toContainText('Intelsat 901');
     await expect(list.getByRole('link',{name:/Intelsat 901/})).toHaveAttribute('href',/norad=26824&compare=44625/);
     await filter.click();
-    const search=page.locator('#satelliteSearchInput');
+    await page.locator('#openTrackedResults').click();
+    const search=page.locator('#trackedResultsSearch');
     const launch=page.getByRole('button',{name:'Docking replay',exact:true});
     await search.fill('MEV-2');await expect(launch).toHaveCount(0);
     for(const query of ['ASTRA-3B','MEV1','36581','MEV 1']){

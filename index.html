@@ -230,7 +230,6 @@
         issShortcutState,
         starlinkShortcutState
     } from './js/satelliteShortcutLabels.js';
-    import { buildSatelliteSearchMatches, satelliteSearchBadges } from './js/satelliteSearchUtils.js';
     import { SPACE_STATION_FILTER, spaceStation } from './js/spaceStations.js';
     import {
         DEFAULT_TRACKED_FACETS,
@@ -257,6 +256,7 @@
         toggleTrackedFacetSelection,
         toggleTrackedOrbitSelection,
         trackedObjectMatchesFilters,
+        trackedObjectMatchesOrbitSelection, trackedObjectMatchesTypeSelection, trackedOrbitClass,
         trackedTagOptions,
         trackedObjectType
     } from './js/trackedObjectCatalog.js';
@@ -392,7 +392,6 @@
         'helpContent'
     ]);
     const collapsedAccordionSections = new Set(DEFAULT_COLLAPSED_ACCORDION_SECTIONS);
-    const SATELLITE_SEARCH_LIMIT = 40;
     const serverApiBaseUrl = resolveApiBaseUrl();
     const TRACKED_CATALOG_FEATURE_ENABLED =
         RELEASE_FEATURE_FLAGS.experimental_tracked_object_catalog?.enabled === true;
@@ -548,9 +547,9 @@
     let starsMilkyWayToggleElement, starsMilkyWayOptionsElement, showRaDecGridToggleElement;
     let showBrightStarLabelsToggleElement, showStarAtmosphereToggleElement, starCatalogSummaryElement;
     let satelliteSelectDropdown;
-    let satelliteSearchInput, satelliteSearchResults, satelliteSearchClearButton, satelliteSearchEmpty;
+    let catalogLoading = true, pendingShortcut = null;
     let selectFirstStarlinkButton, selectIssButton, showOnlySelectedSatelliteCheckbox, selectedSatelliteControls;
-    let filterEmptyState, resetFiltersButton, resetFiltersEmptyButton, selectedSatelliteDetailPanel;
+    let filterEmptyState, resetFiltersEmptyButton, selectedSatelliteDetailPanel;
     let selectedDetailMarkup = '';
     let mapComparison;
     let includeHistoricalTrackedObjectsCheckbox, trackedCatalogStatusElement;
@@ -565,13 +564,8 @@
     let catalogMatches = [];
     let catalogTags = [];
     let globePointerDown = null;
-    let currentSearchResults = [];
     let activeFilteredSatelliteCount = 0;
     let activeTotalSatelliteCount = 0;
-    let activeSearchResultIndex = -1;
-    let isSatelliteDropdownOpen = false;
-    let satelliteSearchPendingClearForNextSelection = false;
-    let satelliteSearchClearedForNextSelection = false;
     let trackedCatalogRecords = [];
     let combinedTrackedCatalogCache = [];
     let combinedTrackedCatalogCacheKey = null;
@@ -1935,12 +1929,8 @@
             satelliteSelectDropdown.innerHTML = `<option value="None">${text}</option>`;
             satelliteSelectDropdown.value = 'None';
         }
-        if (satelliteSearchInput) {
-            satelliteSearchInput.value = '';
-            satelliteSearchInput.placeholder = text;
-            satelliteSearchInput.disabled = true;
-        }
-        if (satelliteSearchClearButton) satelliteSearchClearButton.disabled = true;
+        catalogLoading = true;
+        document.getElementById('satelliteSelectionContent').setAttribute('aria-busy','true');
     }
 
     function startAnimationLoopOnce() {
@@ -2210,7 +2200,6 @@
         setShowOnlySelectedSatellite(false);
         if (satelliteSelectDropdown) satelliteSelectDropdown.value = 'None';
         updateSelectedSatelliteDetails(null);
-        syncSatelliteSearchWithSelection();
     }
 
     function isMEOOrGEOSatellite(satData) {
@@ -2229,173 +2218,7 @@
         }
     }
 
-    function satelliteSearchLabel(satData) {
-        return spaceStation(satData)?.name || satData?.satellite_name || `NORAD ${satData?.norad_id || 'unknown'}`;
-    }
-
-    function closeSatelliteSearchResults() {
-        isSatelliteDropdownOpen = false;
-        if (satelliteSearchResults) satelliteSearchResults.hidden = true;
-        if (satelliteSearchInput) {
-            satelliteSearchInput.setAttribute('aria-expanded', 'false');
-            satelliteSearchInput.removeAttribute('aria-activedescendant');
-        }
-        activeSearchResultIndex = -1;
-    }
-
-    function positionSatelliteSearchResults() {
-        if (!satelliteSearchInput || !satelliteSearchResults || satelliteSearchResults.hidden) return;
-        const rect = satelliteSearchInput.getBoundingClientRect();
-        const viewportPadding = 10;
-        const availableBelow = window.innerHeight - rect.bottom - viewportPadding;
-        const availableAbove = rect.top - viewportPadding;
-        const openAbove = availableBelow < 150 && availableAbove > availableBelow;
-        const availableHeight = Math.max(120, Math.min(260, openAbove ? availableAbove : availableBelow));
-        const width = Math.min(rect.width, window.innerWidth - viewportPadding * 2);
-        const left = Math.min(
-            Math.max(rect.left, viewportPadding),
-            Math.max(viewportPadding, window.innerWidth - width - viewportPadding)
-        );
-        const top = openAbove
-            ? Math.max(viewportPadding, rect.top - availableHeight - 4)
-            : Math.min(rect.bottom + 4, window.innerHeight - viewportPadding - 44);
-
-        satelliteSearchResults.style.position = 'fixed';
-        satelliteSearchResults.style.left = `${left}px`;
-        satelliteSearchResults.style.top = `${top}px`;
-        satelliteSearchResults.style.width = `${width}px`;
-        satelliteSearchResults.style.maxHeight = `${availableHeight}px`;
-        satelliteSearchResults.dataset.placement = openAbove ? 'above' : 'below';
-    }
-
-    function renderSatelliteSearchResults(filteredTLEs = buildFilteredSatellitesBySelection(), forceOpen = false) {
-        if (!satelliteSearchInput || !satelliteSearchResults) return;
-        if (forceOpen) isSatelliteDropdownOpen = true;
-
-        const selectedLabelIsNotQuery = !!currentSelectedSatellite && satelliteSearchPendingClearForNextSelection;
-        if (selectedLabelIsNotQuery) satelliteSearchInput.value = satelliteSearchLabel(currentSelectedSatellite);
-        const effectiveQuery = selectedLabelIsNotQuery ? '' : satelliteSearchInput.value;
-        const searchableRecords = String(effectiveQuery || '').trim()
-            ? buildFilteredSatellitesBySelection({ includeHistorical: true })
-            : filteredTLEs;
-        const searchState = buildSatelliteSearchMatches(
-            searchableRecords,
-            effectiveQuery,
-            {
-            limit: SATELLITE_SEARCH_LIMIT,
-            emptyQueryPreviewLimit: 12
-            }
-        );
-        const query = searchState.query;
-
-        currentSearchResults = searchState.visibleMatches;
-        if (activeSearchResultIndex >= currentSearchResults.length) activeSearchResultIndex = currentSearchResults.length - 1;
-        if (activeSearchResultIndex < -1) activeSearchResultIndex = -1;
-        setSatelliteCatalogCount(searchState);
-
-        satelliteSearchResults.innerHTML = '';
-        currentSearchResults.forEach((sat, index) => {
-            const item = document.createElement('li');
-            item.id = `satelliteSearchOption-${index}`;
-            item.className = `satellite-search-option${index === activeSearchResultIndex ? ' is-active' : ''}`;
-            item.setAttribute('role', 'option');
-            item.setAttribute('aria-selected', index === activeSearchResultIndex ? 'true' : 'false');
-            item.dataset.noradId = sat.norad_id;
-            const title = document.createElement('strong');
-            title.textContent = satelliteSearchLabel(sat);
-            const meta = document.createElement('small');
-            meta.textContent = `NORAD ${sat.norad_id || 'N/A'} | ${sat.orbit_class || sat.orbitType || 'Unknown orbit'} | ` +
-                `${sat.company || sat.operator || 'Unassigned'}`;
-            item.append(title, meta);
-            const badges = satelliteSearchBadges(sat);
-            if (badges.length) {
-                const badgeRow = document.createElement('span');
-                badgeRow.className = 'satellite-search-badges';
-                badges.forEach(label => {
-                    const badge = document.createElement('span');
-                    badge.className = 'satellite-search-badge';
-                    badge.textContent = label;
-                    badgeRow.appendChild(badge);
-                });
-                item.appendChild(badgeRow);
-            }
-            item.addEventListener('mousedown', (event) => {
-                event.preventDefault();
-                selectSatelliteFromSearch(index);
-            });
-            satelliteSearchResults.appendChild(item);
-        });
-
-        const hasResults = currentSearchResults.length > 0;
-        const shouldOpen = hasResults && isSatelliteDropdownOpen;
-        satelliteSearchResults.hidden = !hasResults || !shouldOpen;
-        if (!satelliteSearchResults.hidden) positionSatelliteSearchResults();
-        satelliteSearchInput.setAttribute('aria-expanded', !satelliteSearchResults.hidden ? 'true' : 'false');
-        if (activeSearchResultIndex >= 0 && !satelliteSearchResults.hidden) {
-            satelliteSearchInput.setAttribute('aria-activedescendant', `satelliteSearchOption-${activeSearchResultIndex}`);
-        } else {
-            satelliteSearchInput.removeAttribute('aria-activedescendant');
-        }
-        if (satelliteSearchEmpty) {
-            satelliteSearchEmpty.hidden = !(query.length > 0 && !hasResults);
-        }
-    }
-
-    function selectSatelliteFromSearch(index) {
-        if (trackedResultsController?.isOpen()) trackedResultsController.setOpen(false);
-        const sat = currentSearchResults[index];
-        if (!sat || !satelliteSelectDropdown) return;
-        if (isHistoricalTrackedRecord(sat)) {
-            simParams.includeHistoricalTrackedObjects = true;
-            if (includeHistoricalTrackedObjectsCheckbox) includeHistoricalTrackedObjectsCheckbox.checked = true;
-        }
-        setSatelliteSelectToSatellite(sat);
-        markSatelliteSearchReadyForNextSelection(sat);
-        closeSatelliteSearchResults();
-        satelliteSelectDropdown.dispatchEvent(new Event('change'));
-    }
-
-    function markSatelliteSearchReadyForNextSelection(satData) {
-        if (!satelliteSearchInput) return;
-        if (satData) {
-            satelliteSearchInput.value = satelliteSearchLabel(satData);
-            satelliteSearchPendingClearForNextSelection = true;
-            satelliteSearchClearedForNextSelection = false;
-        } else {
-            satelliteSearchInput.value = '';
-            satelliteSearchPendingClearForNextSelection = false;
-            satelliteSearchClearedForNextSelection = false;
-        }
-        if (satelliteSearchEmpty) satelliteSearchEmpty.hidden = true;
-    }
-
-    function clearSatelliteSearchInputForNextSelection() {
-        if (!satelliteSearchInput || !satelliteSearchPendingClearForNextSelection) return false;
-        satelliteSearchInput.value = '';
-        satelliteSearchPendingClearForNextSelection = false;
-        satelliteSearchClearedForNextSelection = true;
-        activeSearchResultIndex = -1;
-        if (satelliteSearchEmpty) satelliteSearchEmpty.hidden = true;
-        return true;
-    }
-
-    function syncSatelliteSearchWithSelection() {
-        if (!satelliteSearchInput) return;
-        if (currentSelectedSatellite && satelliteSearchClearedForNextSelection) {
-            if (satelliteSearchEmpty) satelliteSearchEmpty.hidden = true;
-            return;
-        }
-        markSatelliteSearchReadyForNextSelection(currentSelectedSatellite);
-        if (satelliteSearchEmpty) satelliteSearchEmpty.hidden = true;
-        closeSatelliteSearchResults();
-    }
-
     function resetFiltersToDefaults() {
-        if (satelliteSearchInput) satelliteSearchInput.value = '';
-        satelliteSearchPendingClearForNextSelection = false;
-        satelliteSearchClearedForNextSelection = false;
-        if (satelliteSearchEmpty) satelliteSearchEmpty.hidden = true;
-        closeSatelliteSearchResults();
         applyOrbitSelectionToUI(DEFAULT_ORBIT_FILTER);
         applyObjectTypeSelectionToUI(DEFAULT_OBJECT_TYPE_FILTER);
         simParams.includeHistoricalTrackedObjects = false;
@@ -2405,19 +2228,50 @@
         updateSatelliteList();
     }
 
+    // Shortcuts address the catalog, independently of the current results list.
     function findFirstStarlinkSatellite() {
-        return buildFilteredSatellitesBySelection().find(s => {
-            const name = String(s?.satellite_name || s?.name || '').toUpperCase();
-            const company = String(s?.company || '').toUpperCase();
-            return name.includes('STARLINK') || company.includes('STARLINK');
-        }) || null;
+        return satellites.find(s => !isHistoricalTrackedRecord(s) &&
+            (/STARLINK/i.test(s.satellite_name || s.name || '') || String(s.company).toUpperCase()==='STARLINK') &&
+            trackedObjectType(s) === TRACKED_OBJECT_TYPE.PAYLOAD) || null;
     }
 
     function findIssSatellite() {
-        const filteredSatellites = buildFilteredSatellitesBySelection();
-        return filteredSatellites.find(s => s?.norad_id?.toString() === ISS_NORAD_ID) ||
-            filteredSatellites.find(s => /ISS\s*\(ZARYA\)|\bISS\b/i.test(String(s?.satellite_name || s?.name || ''))) ||
-            null;
+        return satellites.find(s => String(s.norad_id) === ISS_NORAD_ID && !isHistoricalTrackedRecord(s)) ||
+            satellites.find(s => /^ISS(?:\s*\(ZARYA\))?$/i.test(s.satellite_name || s.name || '') &&
+                !isHistoricalTrackedRecord(s)) || null;
+    }
+
+    function finishShortcutLoad() {
+        catalogLoading = false;
+        document.getElementById('satelliteSelectionContent').setAttribute('aria-busy','false');
+        if (pendingShortcut) activateShortcut(pendingShortcut);
+    }
+
+    function activateShortcut(name) {
+        const notice = document.getElementById('shortcutStatus');
+        pendingShortcut = catalogLoading ? name : null;
+        if (catalogLoading) {
+            notice.textContent = 'Loading ' + name + '…';
+            return;
+        }
+        const target = name === 'ISS' ? findIssSatellite() : findFirstStarlinkSatellite();
+        if (!target) {
+            notice.textContent = name + ' is missing from the loaded orbital catalog. Retry after a catalog refresh.';
+            return;
+        }
+        notice.textContent = '';
+        if (trackedResultsController?.isOpen()) trackedResultsController.setOpen(false);
+        if (!trackedObjectMatchesOrbitSelection(target, simParams.orbitTypeFilter)) {
+            applyOrbitSelectionToUI([trackedOrbitClass(target)]);
+        }
+        if (!trackedObjectMatchesTypeSelection(target, simParams.objectTypeFilter)) {
+            applyObjectTypeSelectionToUI(DEFAULT_OBJECT_TYPE_FILTER);
+        }
+        if (!trackedObjectMatchesFilters(target,{tagSelection:simParams.companyFilter})) {
+            applyCompanySelectionToUI(DEFAULT_COMPANY_FILTER);
+        }
+        updateSatelliteList();
+        selectSatelliteViaShortcut(target);
     }
 
     function setShortcutButtonState(button, state) {
@@ -3460,8 +3314,6 @@
         if (satData && !elementsReady && trackedResultsController?.isOpen()) trackedResultsController.setOpen(false);
         if (!satData || !satelliteSelectDropdown) return;
         setSatelliteSelectToSatellite(satData);
-        markSatelliteSearchReadyForNextSelection(satData);
-        closeSatelliteSearchResults();
         satelliteSelectDropdown.dispatchEvent(new CustomEvent('change', { detail: { elementsReady } }));
     }
 
@@ -4614,6 +4466,7 @@
             await syncConjunctionCatalog();
             await refreshAuxiliaryCatalogs();
             if (selectedNorad) restoreCatalogSelection(selectedNorad);
+            finishShortcutLoad();
             setServerConnectionState({ dataSource: 'live server', lastSync: new Date() });
             startCatalogRevisionWatcher(serverConnectionState.baseUrl);
         });
@@ -4655,8 +4508,10 @@
             includeObservatories: () => simParams.orbitTypeFilter.includes(ORBIT_ALL_OPTION) &&
                 simParams.objectTypeFilter.includes(TRACKED_OBJECT_TYPE.ALL) &&
                 simParams.companyFilter.includes(ALL_COMPANY_OPTION),
-            onOpen: ({browse, resume}) => {
-                if (!resume) void ensureTrackedCatalogLoaded({browse});
+            onSearchCount: setSatelliteCatalogCount,
+            onQuery: scheduleTrackedCatalogSearchLoad,
+            onOpen: ({browse, resume, initial}) => {
+                if (!resume && !initial) void ensureTrackedCatalogLoaded({browse});
             },
             getSelectedNoradId: () => currentSelectedSatellite?.norad_id,
             onSelect: selectSatelliteViaShortcut
@@ -4727,15 +4582,7 @@
         selectIssButton = document.getElementById('selectIssButton');
 
         satelliteSelectDropdown = document.getElementById('satelliteSelect');
-        satelliteSearchInput = document.getElementById('satelliteSearchInput');
-        satelliteSearchResults = document.getElementById('satelliteSearchResults');
-        satelliteSearchClearButton = document.getElementById('satelliteSearchClear');
-        satelliteSearchEmpty = document.getElementById('satelliteSearchEmpty');
-        if (satelliteSearchResults && satelliteSearchResults.parentElement !== document.body) {
-            document.body.appendChild(satelliteSearchResults);
-        }
         filterEmptyState = document.getElementById('filterEmptyState');
-        resetFiltersButton = document.getElementById('resetFiltersButton');
         resetFiltersEmptyButton = document.getElementById('resetFiltersEmptyButton');
         selectedSatelliteDetailPanel = document.getElementById('selectedSatelliteDetailPanel');
         mapComparison = mountSpacecraftComparison(document.getElementById('selectedComparison'), {
@@ -4863,8 +4710,6 @@
                 toggleTrackedOrbitSelection(simParams.orbitTypeFilter, changedValue)
             );
             if (changedValue === SPACE_STATION_FILTER) {
-                satelliteSearchInput.value = '';
-                closeSatelliteSearchResults();
                 applyObjectTypeSelectionToUI(DEFAULT_OBJECT_TYPE_FILTER);
                 applyCompanySelectionToUI(DEFAULT_COMPANY_FILTER);
                 setTrackedHistory(false);
@@ -4931,9 +4776,7 @@
         });
         resetTrackedDebrisFacetsButton?.addEventListener('click', resetTrackedDebrisFacets);
 
-        [resetFiltersButton, resetFiltersEmptyButton].forEach(button => {
-            button?.addEventListener('click', resetFiltersToDefaults);
-        });
+        resetFiltersEmptyButton?.addEventListener('click', resetFiltersToDefaults);
 
         view3DToggle.addEventListener('change', (e) => {
             simParams.view3D = e.target.checked;
@@ -5003,10 +4846,10 @@
         }
 
         selectFirstStarlinkButton?.addEventListener('click', () => {
-            selectSatelliteViaShortcut(findFirstStarlinkSatellite());
+            activateShortcut('Starlink');
         });
         selectIssButton?.addEventListener('click', () => {
-            selectSatelliteViaShortcut(findIssSatellite());
+            activateShortcut('ISS');
         });
         updateViewShortcutButtonsState();
 
@@ -5038,77 +4881,6 @@
         });
 
         satelliteSelectDropdown.addEventListener('change', handleSatelliteDropdownChange);
-        if (satelliteSearchInput) {
-            satelliteSearchInput.addEventListener('input', () => {
-                clearSatelliteSearchInputForNextSelection();
-                activeSearchResultIndex = -1;
-                scheduleTrackedCatalogSearchLoad(satelliteSearchInput.value);
-                renderSatelliteSearchResults(buildFilteredSatellitesBySelection(), true);
-            });
-            satelliteSearchInput.addEventListener('focus', () => {
-                clearSatelliteSearchInputForNextSelection();
-                renderSatelliteSearchResults(buildFilteredSatellitesBySelection(), true);
-            });
-            satelliteSearchInput.addEventListener('click', () => {
-                clearSatelliteSearchInputForNextSelection();
-                renderSatelliteSearchResults(buildFilteredSatellitesBySelection(), true);
-            });
-            satelliteSearchInput.addEventListener('keydown', (event) => {
-                const key = event.key.toLowerCase();
-                const editingKey = !event.altKey && (
-                    event.key.length === 1 ||
-                    event.key === 'Backspace' ||
-                    event.key === 'Delete' ||
-                    ((event.ctrlKey || event.metaKey) && (key === 'v' || key === 'x'))
-                );
-                if (editingKey) {
-                    clearSatelliteSearchInputForNextSelection();
-                }
-                if (event.key === 'ArrowDown') {
-                    event.preventDefault();
-                    if (currentSearchResults.length === 0) renderSatelliteSearchResults(buildFilteredSatellitesBySelection(), true);
-                    activeSearchResultIndex = Math.min(currentSearchResults.length - 1, activeSearchResultIndex + 1);
-                    renderSatelliteSearchResults(buildFilteredSatellitesBySelection(), true);
-                } else if (event.key === 'ArrowUp') {
-                    event.preventDefault();
-                    activeSearchResultIndex = Math.max(0, activeSearchResultIndex - 1);
-                    renderSatelliteSearchResults(buildFilteredSatellitesBySelection(), true);
-                } else if (event.key === 'Enter') {
-                    if (activeSearchResultIndex >= 0) {
-                        event.preventDefault();
-                        selectSatelliteFromSearch(activeSearchResultIndex);
-                    }
-                } else if (event.key === 'Escape') {
-                    closeSatelliteSearchResults();
-                } else if (event.key === 'Tab') {
-                    closeSatelliteSearchResults();
-                }
-            });
-            document.addEventListener('pointerdown', (event) => {
-                const combobox = satelliteSearchInput.closest('.satellite-combobox');
-                const insideCombobox = combobox?.contains(event.target);
-                const insideResults = satelliteSearchResults?.contains(event.target);
-                if (!insideCombobox && !insideResults) {
-                    closeSatelliteSearchResults();
-                }
-            });
-            window.addEventListener('resize', positionSatelliteSearchResults);
-            window.addEventListener('scroll', positionSatelliteSearchResults, { passive: true });
-            controlsContainerElement?.addEventListener('scroll', positionSatelliteSearchResults, { passive: true });
-        }
-        if (satelliteSearchClearButton) {
-            satelliteSearchClearButton.addEventListener('click', () => {
-                if (satelliteSearchInput) {
-                    satelliteSearchInput.value = '';
-                    satelliteSearchPendingClearForNextSelection = false;
-                    satelliteSearchClearedForNextSelection = !!currentSelectedSatellite;
-                    satelliteSearchInput.focus();
-                }
-                closeSatelliteSearchResults();
-                renderSatelliteSearchResults(buildFilteredSatellitesBySelection(), false);
-            });
-        }
-
         const showYPRToggle = document.getElementById('showYPRToggle');
         const updateYPRControlsVisibility = (visible) => {
             const showSliders = !!visible && hasActiveSatelliteSceneRecord(currentSelectedSatellite);
@@ -5296,7 +5068,6 @@
             simParams.selectedSatelliteNoradId = null;
             setShowOnlySelectedSatellite(false);
             updateSelectedSatelliteDetails(null);
-            syncSatelliteSearchWithSelection();
             resetCameraToDefault();
             updateSatelliteList();
             ensureYPRControlsVisibleForSelection();
@@ -5318,7 +5089,6 @@
             if (satelliteSelectDropdown) satelliteSelectDropdown.value = "None";
             simParams.selectedSatelliteName = "None";
             updateSelectedSatelliteDetails(null);
-            syncSatelliteSearchWithSelection();
             updateSatelliteList();
             ensureYPRControlsVisibleForSelection();
             return;
@@ -5331,14 +5101,12 @@
             setShowOnlySelectedSatellite(false);
             removeAllGeometry(scene);
             selectSatelliteSprite(tleSatData);
-            markSatelliteSearchReadyForNextSelection(tleSatData);
             updateSatelliteList();
             return;
         }
         setShowOnlySelectedSatellite(true);
         enableHighDefForSelectedSatelliteIfNeeded(tleSatData);
         updateSelectedSatelliteDetails(tleSatData);
-        markSatelliteSearchReadyForNextSelection(tleSatData);
         ensureYPRControlsVisibleForSelection();
 
         satellites.forEach(s => {
@@ -6464,12 +6232,6 @@
             simParams.selectedSatelliteName = selectedRepresentative.satellite_name;
             simParams.selectedSatelliteNoradId = selectedNorad;
         }
-        if (satelliteSearchInput) {
-            satelliteSearchInput.disabled = false;
-            satelliteSearchInput.placeholder = 'Search tracked object or NORAD ID';
-        }
-        if (satelliteSearchClearButton) satelliteSearchClearButton.disabled = false;
-
         const noradToRepresentative = new Map(
             filteredTLEs.map(s => [s.norad_id?.toString(), s])
         );
@@ -6506,8 +6268,8 @@
         );
 
         updateTrackedCatalogCountPanel(allRecords, filteredTLEs);
-        if (trackedResultsController?.isOpen()) trackedResultsController.refresh(filteredTLEs);
         setSatelliteCatalogCount();
+        if (trackedResultsController?.isOpen()) trackedResultsController.refresh(filteredTLEs);
         updateFilterStatus(filteredTLEs);
         updateSelectedSatelliteDetails(currentSelectedSatellite);
 
@@ -6520,7 +6282,6 @@
         } else {
             satelliteSelectDropdown.value = 'None';
         }
-        renderSatelliteSearchResults(filteredTLEs, false);
         updateViewShortcutButtonsState();
         refreshShareControls();
 
@@ -6559,7 +6320,6 @@
             removeAllGeometry(scene);
         }
         updateSelectedSatelliteDetails(tleSatData);
-        if (!tleSatData) syncSatelliteSearchWithSelection();
         if (simParams.showYPR) ensureYPRControlsVisibleForSelection();
     }
 
@@ -6904,6 +6664,15 @@
             setupHTMLControls();
             initializeConjunctionWorkspace();
             setSatelliteLoadingState('Loading tracked objects...');
+            const params = new URLSearchParams(location.search);
+            const startWithList = !['sat','observatory','replay','demo','scene'].some(key=>params.has(key));
+            const showInitialResults = () => trackedResultsController.setOpen(true,{
+                ...trackedResultsContext(), initial:true,keepFocus:true
+            });
+            if (startWithList && !pendingShareState) {
+                showInitialResults();
+                trackedResultsController.setCatalogState('loading');
+            }
             setTimelineButtonState('launchTimelineToggle', 'Loading tracked-object data...', true);
             setTimelineButtonState('reentryTimelineToggle', 'Loading tracked-object data...', true);
             updateECEFAxesVisibility(simParams);
@@ -6936,9 +6705,13 @@
                 }
             });
             startupPerf.mark('satellite-data-ready', { count: satellites.length });
+            if (startWithList && !pendingShareState && !fullCatalogLoad) trackedResultsController.setCatalogState('idle');
             updateSatelliteList();
             await syncConjunctionCatalog();
             await applyPendingShareStateAfterSatelliteLoad();
+            finishShortcutLoad();
+            if (pendingShareState && startWithList && !currentSelectedSatellite &&
+                !trackedResultsController.isOpen() && !simParams.solarSystemOverview) showInitialResults();
             void openGalleryScene(async()=>{
                 await setGaiaActive(true);
                 return gaiaActive && gaiaExplorer;

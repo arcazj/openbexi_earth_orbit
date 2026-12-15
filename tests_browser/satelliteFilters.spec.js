@@ -654,7 +654,7 @@ async function bootFilterFixture(page, state, url = '/index.html', options = {})
     typeof window.openbexiSimulation?.snapshot === 'function' &&
     typeof window.openbexiServerConnection?.checkForDataUpdates === 'function'
   ));
-  await expect(page.locator('#satelliteSearchInput')).toBeEnabled();
+  await expect(page.locator('#satelliteSelectionContent')).toHaveAttribute('aria-busy','false');
   await expect(page.locator('#controlsContainer')).toBeInViewport();
   await expect(page.locator('#launchTimelineToggle')).toBeEnabled();
   await expect.poll(() => state.decayCatalogRequests).toBeGreaterThan(0);
@@ -707,7 +707,7 @@ test('Space station opens ISS and Tiangong from MEO on the globe and in the mode
   await page.goto('/index.html');
   const stations = page.getByRole('button',{name:'Space station',exact:true});
   await expect(page.locator('[data-orbit-filter="MEO"]')).toHaveAttribute('aria-pressed','true');
-  await expect(page.locator('#satelliteSearchInput')).toBeEnabled({timeout:60000});
+  await expect(page.locator('#satelliteSelectionContent')).toHaveAttribute('aria-busy','false',{timeout:60000});
   await stations.click();
   const drawer = page.locator('#trackedResultsDrawer');
   const rows = drawer.getByRole('listbox').getByRole('option');
@@ -1015,10 +1015,16 @@ async function liveDetailedMarkerProbe(page) {
   });
 }
 
+async function catalogSearch(page) {
+  if (await page.locator('#trackedResultsDrawer').isHidden()) await page.locator('#openTrackedResults').click();
+  await page.locator('#trackedResultsTabs [data-result-mode="ALL"]').click();
+  return page.locator('#trackedResultsSearch');
+}
+
 async function selectSatellite(page, noradId) {
-  const search = page.locator('#satelliteSearchInput');
+  const search = await catalogSearch(page);
   await search.fill(noradId);
-  const option = page.locator(`#satelliteSearchResults [data-norad-id="${noradId}"]`);
+  const option = page.locator(`#trackedResultsRows [data-norad-id="${noradId}"]`);
   await expect(option).toBeVisible();
   await option.click();
   await page.waitForFunction(id => window.openbexiSimulation.snapshot().selectedNoradId === id, noradId);
@@ -1124,8 +1130,9 @@ test('category unions, dependent tags, counts and selection stay coherent', asyn
   await expectCatalogCount(page, 2);
   expect(await visibleNoradIds(page)).toEqual(['110002', '110008']);
   expect(await page.evaluate(() => window.openbexiSimulation.snapshot().orbitTypeFilter)).toEqual(['MEO']);
-  await expect(page.locator('#selectFirstStarlinkButton')).toBeDisabled();
-  await expect(page.locator('#selectIssButton')).toBeDisabled();
+  await expect(page.locator('#selectFirstStarlinkButton')).toBeEnabled();
+  await expect(page.locator('#selectIssButton')).toBeEnabled();
+  await expect(page.locator('#satelliteSearchInput,#satelliteSearchClear,#resetFiltersButton')).toHaveCount(0);
   await expect(page.getByRole('checkbox', { name: 'Geosynchronous group', exact: true })).toBeVisible();
   await expect(page.getByRole('checkbox', { name: 'GEO', exact: true })).toHaveCount(0);
   await setCheckbox(page, '#companyFilter input[value="GEO"]', true);
@@ -1244,15 +1251,15 @@ test('category unions, dependent tags, counts and selection stay coherent', asyn
   await clickCategory(page, 'OTHER');
   expect(await pressedCategories(page)).toEqual(['ALL']);
 
-  const search = page.locator('#satelliteSearchInput');
+  const search = await catalogSearch(page);
   await search.fill('BREEZE');
-  await expect(page.locator('#satelliteSearchResults [data-norad-id="110007"]')).toBeVisible();
+  await expect(page.locator('#trackedResultsRows [data-norad-id="110007"]')).toBeVisible();
   await expect(page.locator('#satelliteCountDisplay')).toHaveText('1 search | 9 / 9');
   await expect(page.locator('#satelliteCountDisplay')).toHaveAttribute(
     'aria-label',
     '1 loaded object matches the search query; 9 loaded objects match active filters out of 9 loaded objects.'
   );
-  await page.locator('#satelliteSearchClear').click();
+  await page.locator('#clearTrackedResultsSearch').click();
   await expectCatalogCount(page, 9);
 
   await clickCategory(page, 'LEO');
@@ -1286,7 +1293,14 @@ test('globe Browse starts in MEO and stays in sync with sidebar tags and object 
   const count = drawer.locator('#trackedResultsCount');
 
   expect(await pressedCategories(page)).toEqual(['MEO']);
-  expect(await browse.evaluate(button => button.closest('#catalogPanel') !== null)).toBe(true);
+  await expect(drawer).toBeVisible();
+  await expect(count).toHaveText('2 results');
+  await expect.poll(() => page.evaluate(() => {
+    const footer=document.querySelector('#dataRefreshStatus');
+    const bottom=footer?.getBoundingClientRect().top || innerHeight;
+    return Math.abs(bottom-document.querySelector('#trackedResultsViewport').getBoundingClientRect().bottom);
+  })).toBeLessThan(28);
+  await close.click();
   await expect(drawer).toBeHidden();
   await browse.click();
   await expect(drawer.getByRole('tab', { name: 'On map' })).toHaveAttribute('aria-selected', 'true');
@@ -1356,9 +1370,8 @@ test('the globe keeps the left menu visible while applying new single-NORAD elem
   await expect(menu).not.toHaveAttribute('inert', '');
   const viewport = page.viewportSize();
   if (viewport.width <= 760) expect((await menu.boundingBox()).height).toBeLessThanOrEqual(viewport.height * .35 + 1);
-  const open = page.locator('#catalogPanel').getByRole('button', { name: 'Browse catalog results' });
-  await open.click();
   const drawer = page.locator('#trackedResultsDrawer');
+  await expect(drawer).toBeVisible();
   await expect.poll(() => menu.evaluate(element => {
     const rect = element.getBoundingClientRect();
     return element.contains(document.elementFromPoint(rect.left + 30, rect.top + 30));
@@ -1408,7 +1421,8 @@ test('Model Viewer combines orbit and tag, includes inactive spacecraft and open
   await open.click();
   await expect(rows).toHaveCount(1);
   await expect(rows).toContainText('110003');
-  await left.getByRole('button',{name:'Reset Filters'}).click();
+  await left.locator('#viewerOrbitFilter [value="ALL"]').click();
+  await left.getByLabel('All tags').check();
   await left.getByLabel('Include history').check();
   await expect(drawer.getByRole('tab', {name:'All matches'})).toHaveAttribute('aria-selected', 'true');
   await drawer.getByRole('searchbox').fill('620003');
@@ -1416,14 +1430,14 @@ test('Model Viewer combines orbit and tag, includes inactive spacecraft and open
   await expect(page.locator('#satelliteFactsGrid')).toContainText('1961-02-01');
   await expect(left.getByRole('button', {name:'LEO', exact:true})).toHaveAttribute('aria-pressed', 'false');
   await expect(left.getByLabel('All tags')).toBeChecked();
-  await left.getByRole('button', {name:'Reset Filters'}).click();
+  await left.getByLabel('Include history').uncheck();
   await expect(left.getByLabel('All tags')).toBeChecked();
   await expect(drawer.locator('#trackedResultsCount')).toHaveText('9 results');
-  await left.getByRole('searchbox').pressSequentially('110003');
-  await expect(left.getByRole('searchbox')).toBeFocused();
+  await drawer.getByRole('searchbox').pressSequentially('110003');
+  await expect(drawer.getByRole('searchbox')).toBeFocused();
   await expect(rows).toHaveCount(1);
   await expect(rows).toContainText('110003');
-  await left.getByRole('button', {name:'Clear', exact:true}).click();
+  await drawer.getByRole('button', {name:'Clear results filter'}).click();
   await left.getByLabel('Include history').check();
   await expect(drawer.getByRole('tab', {name:'All matches'})).toHaveAttribute('aria-selected', 'true');
   await expect(left).toBeInViewport();
@@ -1475,7 +1489,8 @@ test('Model Viewer tag choices follow orbit, object type and history in both pan
   await expect(meo).toHaveAttribute('aria-pressed', 'true');
   await expect(chip('Intelsat')).toHaveCount(0);
 
-  await left.getByRole('button', {name:'Reset Filters'}).click();
+  await left.locator('#viewerOrbitFilter [value="ALL"]').click();
+  await left.locator('#viewerTypeFilter [value="ALL"]').click();
   await expect(chip('Archived Group')).toHaveCount(0);
   await left.getByRole('checkbox', {name:'Include history'}).check();
   await chip('Archived Group').check();
@@ -1493,7 +1508,7 @@ test('Browse catalog results retries an incomplete full catalog on reopen', asyn
   const open = page.getByRole('button', { name: 'Browse catalog results' });
   const drawer = page.locator('#trackedResultsDrawer');
   const count = drawer.locator('#trackedResultsCount');
-  await open.click();
+  await expect(drawer).toBeVisible();
   await expect(count).toHaveText('9 results');
   await page.locator('#includeHistoricalTrackedObjects').check();
   await expect(count).toContainText('Full catalog unavailable');
@@ -1514,7 +1529,6 @@ test('selected object details and filters follow GP revisions', async ({ page },
   const browserErrors = monitorBrowserErrors(page);
   const state = fixtureState();
   await bootFilterFixture(page, state);
-  const search = page.locator('#satelliteSearchInput');
   await clickCategory(page, 'ALL');
   await selectSatellite(page, '110003');
   const detailPanel = page.locator('#selectedSatelliteDetailPanel');
@@ -1567,7 +1581,7 @@ test('selected object details and filters follow GP revisions', async ({ page },
   await expect(page.locator('#selectedSatelliteControls')).toBeHidden();
   await expect(page.locator('#showOnlySelectedSatellite')).not.toBeChecked();
   await expect(page.locator('#showOrbitToggle')).toBeChecked();
-  await expect(search).toHaveValue('');
+  await expect(page.locator('#satelliteSelect')).toHaveValue('None');
   expect(await visibleNoradIds(page)).toEqual(['110001', '110009']);
   await expectCatalogCount(page, 2);
 
@@ -1598,7 +1612,7 @@ test('selected object details and filters follow GP revisions', async ({ page },
   await expect(page.getByRole('checkbox', { name: 'All tags' })).toBeChecked();
   await expect(page.getByRole('checkbox', { name: 'GEO OPS' })).toHaveCount(0);
   await expect(detailPanel).toBeHidden();
-  await expect(search).toHaveValue('');
+  await expect(page.locator('#satelliteSelect')).toHaveValue('None');
   expect(await visibleNoradIds(page)).toEqual(['110009']);
   await expectCatalogCount(page, 1);
 
@@ -1659,10 +1673,11 @@ test('server lineage incoherence drops a stale tracked overlay and coherent reco
   await expect(page.locator('#trackedCountFiltered')).toHaveText('0');
   await expect(page.locator('#trackedCountPropagatable')).toHaveText('0');
   await expect(page.locator('#trackedCountMetadataOnly')).toHaveText('0');
-  await expect(page.locator('#satelliteSearchInput')).toHaveValue('');
-  await page.locator('#satelliteSearchInput').fill('620004');
-  await expect(page.locator('#satelliteSearchResults [data-norad-id="620004"]')).toHaveCount(0);
-  await page.locator('#satelliteSearchClear').click();
+  const lookup=await catalogSearch(page);
+  await expect(lookup).toHaveValue('');
+  await lookup.fill('620004');
+  await expect(page.locator('#trackedResultsRows [data-norad-id="620004"]')).toHaveCount(0);
+  await page.locator('#clearTrackedResultsSearch').click();
   await clickObjectType(page, 'ALL');
   await expectCatalogCount(page, 9, 9);
   expect(await visibleNoradIds(page)).toContain('110003');
@@ -1684,9 +1699,9 @@ test('server lineage incoherence drops a stale tracked overlay and coherent reco
     suppressed: null,
     visible: true
   });
-  await page.locator('#satelliteSearchInput').fill('ISS (ZARYA)');
-  await expect(page.locator('#satelliteSearchResults [data-norad-id="110003"]')).toBeVisible();
-  await page.locator('#satelliteSearchClear').click();
+  await (await catalogSearch(page)).fill('ISS (ZARYA)');
+  await expect(page.locator('#trackedResultsRows [data-norad-id="110003"]')).toBeVisible();
+  await page.locator('#clearTrackedResultsSearch').click();
 
   state.dataUpdateStatus = {
     data_revision: 'fixture:lineage-coherent-3',
@@ -1749,10 +1764,10 @@ test('tracked catalog keeps orbit and object taxonomy independent and metadata-o
   await expect(page.locator('#trackedCatalogStatus')).toContainText('current tracked records available on demand');
   expect(state.trackedChunkRequests).toEqual([]);
   await expectCatalogCount(page, 2, 12, { partial: true });
-  const searchToLoadCatalog = page.locator('#satelliteSearchInput');
+  const searchToLoadCatalog = await catalogSearch(page);
   await searchToLoadCatalog.fill('catalog warmup');
   await page.waitForFunction(() => window.openbexiSimulation.snapshot().trackedCatalogState === 'ready');
-  await page.locator('#satelliteSearchClear').click();
+  await page.locator('#clearTrackedResultsSearch').click();
   await expectCatalogCount(page, 3, 12);
   expect(await visibleNoradIds(page)).toEqual(['110002', '110008']);
   await expect(page.locator('#trackedCountTotal')).toHaveText('12');
@@ -1836,7 +1851,7 @@ test('tracked catalog keeps orbit and object taxonomy independent and metadata-o
     return count;
   });
   expect(redMercatorPixels).toBeGreaterThan(0);
-  await page.locator('#openTrackedResults').click();
+  if (await page.locator('#trackedResultsDrawer').isHidden()) await page.locator('#openTrackedResults').click();
   await expect(page.locator('#trackedResultsDrawer')).toBeVisible();
   await expect(page.locator('#trackedResultsCount')).toHaveText('1 result');
   await page.locator('#includeHistoricalTrackedObjects').check();
@@ -1923,7 +1938,10 @@ test('tracked catalog keeps orbit and object taxonomy independent and metadata-o
   await expect(page.locator('#trackedDebrisFacetSummary')).toHaveText(
     '1 match | 1 positioned | 0 position unavailable'
   );
-  await page.locator('#resetFiltersButton').click();
+  await page.locator('#resetTrackedDebrisFacets').click();
+  await clickObjectType(page,'ALL');
+  await clickCategory(page,'ALL');
+  await clickCategory(page,'MEO');
   expect(await pressedCategories(page)).toEqual(['MEO']);
   expect(await pressedObjectTypes(page)).toEqual(['ALL']);
   await expect(page.locator('#trackedDebrisFacets')).toBeHidden();
@@ -1946,16 +1964,16 @@ test('tracked catalog keeps orbit and object taxonomy independent and metadata-o
     ['serious', 'critical'].includes(violation.impact)
   )).toEqual([]);
 
-  const search = page.locator('#satelliteSearchInput');
+  const search = await catalogSearch(page);
   await search.fill('620004');
-  const tinyDebris = page.locator('#satelliteSearchResults [data-norad-id="620004"]');
+  const tinyDebris = page.locator('#trackedResultsRows [data-norad-id="620004"]');
   await expect(tinyDebris).toBeVisible();
-  await expect(tinyDebris.locator('.satellite-search-badges')).toContainText('Debris');
-  await expect(tinyDebris.locator('.satellite-search-badges')).toContainText('Metadata only');
-  await page.locator('#satelliteSearchClear').click();
+  await expect(tinyDebris).toContainText(/debris/i);
+  await expect(tinyDebris).toContainText('Position unavailable');
+  await page.locator('#clearTrackedResultsSearch').click();
   await search.fill('620001');
-  await expect(page.locator('#satelliteSearchResults [data-norad-id="620001"]')).toBeVisible();
-  await page.locator('#satelliteSearchClear').click();
+  await expect(page.locator('#trackedResultsRows [data-norad-id="620001"]')).toBeVisible();
+  await page.locator('#clearTrackedResultsSearch').click();
 
   await selectSatellite(page, '620004');
   const metadataSnapshot = await page.evaluate(() => window.openbexiSimulation.snapshot());
@@ -1986,11 +2004,11 @@ test('tracked catalog keeps orbit and object taxonomy independent and metadata-o
   await setCheckbox(page, '#includeHistoricalTrackedObjects', true);
   await page.waitForFunction(() => document.querySelector('#satelliteCountDisplay')?.textContent === '4 / 13');
   await expect(page.locator('#trackedCountTotal')).toHaveText('13');
-  await search.fill('620003');
-  const historicalResult = page.locator('#satelliteSearchResults [data-norad-id="620003"]');
+  await (await catalogSearch(page)).fill('620003');
+  const historicalResult = page.locator('#trackedResultsRows [data-norad-id="620003"]');
   await expect(historicalResult).toBeVisible();
-  await expect(historicalResult.locator('.satellite-search-badges')).toContainText('Historical');
-  await expect(historicalResult.locator('.satellite-search-badges')).toContainText('Metadata only');
+  await expect(historicalResult).toContainText('Historical');
+  await expect(historicalResult).toContainText('Position unavailable');
   const categoricalAccounting = await page.evaluate(() => Object.fromEntries(
     ['trackedOwnerFacet', 'trackedLaunchSiteFacet', 'trackedStatusFacet'].map(id => {
       const options = [...document.querySelectorAll(`#${id} .tracked-facet-option`)];
@@ -2034,7 +2052,7 @@ test('tracked coverage and virtualized results remain usable on a narrow viewpor
   await expect(summary.locator('#trackedCountPropagatable')).toHaveText('1');
   await expect(summary.locator('#trackedCountMetadataOnly')).toHaveText('2');
   await summary.locator('summary').click();
-  await page.locator('#openTrackedResults').click();
+  if (await page.locator('#trackedResultsDrawer').isHidden()) await page.locator('#openTrackedResults').click();
   const drawer = page.locator('#trackedResultsDrawer');
   await expect(drawer).toBeVisible();
   const [drawerBox, viewport] = await Promise.all([
@@ -2064,7 +2082,7 @@ test('tracked coverage and virtualized results remain usable on a narrow viewpor
 
   await page.setViewportSize({ width: 768, height: 900 });
   await expectCatalogClockAlignment(page);
-  await page.locator('#openTrackedResults').click();
+  if (await page.locator('#trackedResultsDrawer').isHidden()) await page.locator('#openTrackedResults').click();
   const [tabletDrawerBox, tabletMenuBox] = await Promise.all([
     drawer.boundingBox(), page.locator('#controlsContainer').boundingBox()
   ]);
@@ -2079,7 +2097,7 @@ test('tracked coverage and virtualized results remain usable on a narrow viewpor
   await expect(drawer).toBeHidden();
 
   await page.setViewportSize({ width: 1024, height: 900 });
-  await page.locator('#openTrackedResults').click();
+  if (await page.locator('#trackedResultsDrawer').isHidden()) await page.locator('#openTrackedResults').click();
   await page.locator('#trackedResultsTabs [data-result-mode="POSITIONED"]').click();
   await page.locator('#trackedResultsRows .tracked-results-row').first().click();
   const [menuHeaderBox, timeWarpBox] = await Promise.all([
@@ -3536,4 +3554,24 @@ test('time scrubbing keeps the selected pair, camera and layers through a data g
   await page.locator('#timeWarpNow').click();
   await expect(panel.locator('time')).toContainText('Live');
   await expect(bar.locator('[data-view=side]')).toHaveAttribute('aria-pressed','true');
+});
+
+test('ISS and Starlink shortcuts work outside LEO and through an incompatible type filter', async ({page})=>{
+  await bootFilterFixture(page,fixtureState());
+  const drawer=page.locator('#trackedResultsDrawer');
+  await expect(drawer).toBeVisible();
+  await expect(drawer.locator('[role=option]')).toHaveCount(2);
+  await page.locator('#selectIssButton').click();
+  await expect(drawer).toBeHidden();
+  await expect.poll(()=>page.evaluate(()=>window.openbexiSimulation.snapshot().selectedNoradId)).toBe('110003');
+  expect(await pressedCategories(page)).toEqual(['LEO']);
+  await clickObjectType(page,'DEBRIS');
+  await clickCategory(page,'ALL');
+  await clickCategory(page,'MEO');
+  await page.locator('#selectFirstStarlinkButton').click();
+  await expect.poll(()=>page.evaluate(()=>window.openbexiSimulation.snapshot().selectedNoradId)).toBe('110007');
+  expect(await pressedCategories(page)).toEqual(['LEO']);
+  expect(await pressedObjectTypes(page)).toEqual(['ALL']);
+  await expect(page.locator('#shortcutStatus')).toBeEmpty();
+  await expect(drawer).toBeHidden();
 });

@@ -1,5 +1,4 @@
 ﻿import { ALL_COMPANY_OPTION, createCompanyCheckbox, formatCompanyLabel, isCatalogTagOption } from './catalogTagControls.js';
-import { satelliteSearchText } from './satelliteSearchUtils.js';
 import { SPACE_STATION_FILTER } from './spaceStations.js';
 import { starlinkShortcutState, issShortcutState } from './satelliteShortcutLabels.js';
 import { createTrackedResultsController } from './trackedResultsController.js';
@@ -36,10 +35,11 @@ function buildSegments(group, values, toggle, onChange) {
 
 export function mountModelViewerCatalog({ onSelect, getSelectedNoradId }) {
     const byId = id => document.getElementById(id);
-    const search = byId('viewerSearch'), tags = byId('viewerTagFilter'), history = byId('viewerHistoryFilter');
+    const tags = byId('viewerTagFilter'), history = byId('viewerHistoryFilter');
     const count = byId('viewerMatchCount');
     const loader = createTrackedObjectCatalogLoader();
-    const searchText = new WeakMap();
+    const shortcuts = new Map();
+    let lastRequest;
     const selectedTags = new Set();
     let all = [], eligible = [], candidates = [], matches = [], availableTags = [];
     let scoped = false, pending = null;
@@ -61,12 +61,7 @@ export function mountModelViewerCatalog({ onSelect, getSelectedNoradId }) {
     });
 
     function updateCount() {
-        const terms = search.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
-        const matched = !terms.length ? matches.length : matches.reduce((n, record) => {
-            if (!searchText.has(record)) searchText.set(record, satelliteSearchText(record));
-            return n + Number(terms.every(term => searchText.get(record).includes(term)));
-        }, 0);
-        count.textContent = matched.toLocaleString() + ' / ' + eligible.length.toLocaleString();
+        count.textContent = matches.length.toLocaleString() + ' / ' + eligible.length.toLocaleString();
     }
 
     function updateEligibility() {
@@ -94,7 +89,7 @@ export function mountModelViewerCatalog({ onSelect, getSelectedNoradId }) {
     }
 
     function showMatches(trigger, keepFocus = false, reset = false) {
-        results.setOpen(true, { scoped: true, includeHistory: history.checked, query: search.value, trigger,
+        results.setOpen(true, { scoped: true, includeHistory: history.checked, query: '', trigger,
             keepFocus, reset });
     }
 
@@ -102,7 +97,6 @@ export function mountModelViewerCatalog({ onSelect, getSelectedNoradId }) {
         if (trigger.value === SPACE_STATION_FILTER) {
             type.reset();
             selectedTags.clear();
-            search.value = '';
             history.checked = false;
             updateEligibility();
             showMatches(trigger, false, true);
@@ -118,7 +112,7 @@ export function mountModelViewerCatalog({ onSelect, getSelectedNoradId }) {
         button.textContent = text;
         button.title = title;
         button.setAttribute('aria-label', ariaLabel);
-        button.onclick = record ? () => { if (results.isOpen()) results.setOpen(false); onSelect(record); } : null;
+        shortcuts.set(button, record);
     }
 
     function applyElements(record, elements) {
@@ -171,25 +165,29 @@ export function mountModelViewerCatalog({ onSelect, getSelectedNoradId }) {
         showMatches(input);
     });
     history.addEventListener('change', () => { updateEligibility(); showMatches(history); });
-    search.addEventListener('input', () => { updateCount(); showMatches(search, true); });
-    search.addEventListener('keydown', event => {
-        if (event.key === 'Enter') showMatches(search);
-    });
-    byId('viewerClear').addEventListener('click', () => {
-        search.value = '';
-        search.focus();
-        updateCount();
-        showMatches(search, true);
-    });
-    byId('viewerReset').addEventListener('click', event => {
-        orbit.reset();
-        type.reset();
-        selectedTags.clear();
-        search.value = '';
-        history.checked = false;
-        updateEligibility();
-        showMatches(event.currentTarget);
-    });
+    for (const button of [byId('viewerStarlink'),byId('viewerIss')]) {
+        button.onclick = async () => {
+            const notice = byId('viewerShortcutStatus');
+            const request = lastRequest = Symbol();
+            notice.textContent = 'Finding ' + button.textContent + '…';
+            await load();
+            if (request !== lastRequest) return;
+            const record = shortcuts.get(button);
+            if (!record) {
+                notice.textContent = button.textContent + ' is missing from the loaded orbital catalog.';
+                return;
+            }
+            notice.textContent = '';
+            if (results.isOpen()) results.setOpen(false);
+            if (!matches.includes(record)) {
+                orbit.reset();
+                type.reset();
+                selectedTags.clear();
+                updateScope();
+            }
+            onSelect(record);
+        };
+    }
     updateScope();
     void load();
     return {

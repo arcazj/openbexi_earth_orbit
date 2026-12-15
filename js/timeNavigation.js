@@ -1,4 +1,4 @@
-import {calendarButton, calendarMarkup, mountCalendar} from './utcCalendar.js';
+import {calendarButton, calendarMarkup, mountCalendar, parseUtc} from './utcCalendar.js';
 
 // The rate control and UTC editor share the simulation clock, never the camera.
 export const timeControls = `
@@ -100,8 +100,8 @@ export function mountTimeNavigation(clock, setRate, seek) {
     };
     editor.querySelectorAll('[data-delta]').forEach(button => {
         button.onclick = () => {
-            if (!input.value) return;
-            const ms = input.valueAsNumber + Number(button.dataset.delta)*1000;
+            const ms = parseUtc(input.value) + Number(button.dataset.delta)*1000;
+            if (!Number.isFinite(ms)) return;
             input.value = format(Math.max(Date.parse(input.min+'Z'),Math.min(Date.parse(input.max+'Z'),ms)));
             render();
         };
@@ -110,7 +110,7 @@ export function mountTimeNavigation(clock, setRate, seek) {
     editor.querySelector('form').onsubmit = e => {
         e.preventDefault();
         if (!input.reportValidity()) return;
-        seek(input.valueAsNumber);
+        seek(parseUtc(input.value));
         editor.close();
     };
 }

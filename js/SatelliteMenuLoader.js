@@ -120,21 +120,12 @@ export function satelliteMenuLoader() {
         </h3>
 
         <div id="satelliteSelectionContent" class="collapsible-content" aria-labelledby="satelliteAccordionHeader">
-          <div class="satellite-combobox-block">
-            <div class="satellite-combobox">
-              <input id="satelliteSearchInput" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="satelliteSearchResults" aria-describedby="satelliteSearchHelp" aria-label="Search tracked object by name, full NORAD ID, orbit class, object type, or tag" placeholder="Search tracked object or NORAD ID">
-              <button id="satelliteSearchClear" type="button" class="search-clear-button" aria-label="Clear tracked-object search">Clear</button>
-              <button id="resetFiltersButton" type="button" class="menu-secondary-action reset-filters-inline-button">Reset Filters</button>
-              <div id="satelliteSearchHelp" class="sr-only">Use arrow keys to navigate results, Enter to select, and Escape to close results.</div>
-              <ul id="satelliteSearchResults" class="satellite-search-results" role="listbox" aria-label="Tracked-object search results" hidden></ul>
-            </div>
-            <select id="satelliteSelect" class="legacy-satellite-select" aria-hidden="true" tabindex="-1"><option value="None">None</option></select>
-            <div id="satelliteSearchEmpty" class="empty-state" hidden>No tracked objects match this search.</div>
-          </div>
+          <select id="satelliteSelect" class="legacy-satellite-select" aria-hidden="true" tabindex="-1"><option value="None">None</option></select>
           <div class="satellite-shortcut-row" aria-label="Satellite shortcuts">
-            <button id="selectFirstStarlinkButton" type="button" class="satellite-shortcut-button" aria-label="Starlink shortcut unavailable" disabled>Starlink unavailable</button>
-            <button id="selectIssButton" type="button" class="satellite-shortcut-button" aria-label="ISS shortcut unavailable" disabled>ISS unavailable</button>
+            <button id="selectFirstStarlinkButton" type="button" class="satellite-shortcut-button" aria-label="Select Starlink">Starlink</button>
+            <button id="selectIssButton" type="button" class="satellite-shortcut-button" aria-label="Select ISS">ISS</button>
           </div>
+          <div id="shortcutStatus" role="status"></div>
 
           <div class="satellite-filter-panel filters-panel" aria-label="Tracked-object filters">
             <div id="filterEmptyState" class="empty-state" hidden>

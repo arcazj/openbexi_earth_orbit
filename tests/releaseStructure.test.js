@@ -194,6 +194,16 @@ function run() {
 
   assert.match(readme, /^# OpenBEXI Earth Orbit\s*$/m, 'README has the project title');
   assert(readme.includes(`[click here for a live demo](${LIVE_DEMO_URL})`), 'README links to the live demo');
+  const screenshots = markdownSections(readme).find(s => s.heading === publication.tag + ' screenshots');
+  assert(screenshots, 'README identifies the screenshots for the current release');
+  const demos = [...screenshots.content.matchAll(/\[!\[[^\]]+\]\(([^)]+)\)\]\(([^)]+)\)/g)];
+  assert(demos.length > 0 && demos.length === screenshots.content.split('![').length - 1,
+    'Each screenshot links to a live scene');
+  for (const [, source, target] of demos) {
+    assert(source.startsWith('images/' + publication.tag + '/thumbs/'), source);
+    assert(fs.existsSync(source) && fs.existsSync(source.replace('/thumbs/', '/')), source);
+    assert(target.startsWith(new URL('.', LIVE_DEMO_URL).href) && new URL(target).search, target);
+  }
   const destinations = markdownDestinations(readme);
   for (const target of [
     'docs/USER_GUIDE.md', 'docs/README.md', 'docs/RELEASE_NOTES.md',

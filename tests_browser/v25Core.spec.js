@@ -7,7 +7,7 @@ async function boot(page) {
     await page.waitForFunction(() => !!window.openbexiSimulation);
     // These journeys compare exact historical instants; Live is covered separately.
     await page.evaluate(() => window.openbexiSimulation.setRate(0));
-    await expect(page.locator('#satelliteSearchInput')).toBeEnabled({ timeout: 60000 });
+    await expect(page.locator('#satelliteSelectionContent')).toHaveAttribute('aria-busy','false',{ timeout: 60000 });
 }
 
 test('core journey: lazy playback, search, keyboard health, views, dates and restoration', async ({ page }, testInfo) => {
@@ -19,12 +19,12 @@ test('core journey: lazy playback, search, keyboard health, views, dates and res
     page.on('request', request => { if (request.url().includes('_2020_2035_6h.json')) requests.push(request.url()); });
     await boot(page);
     expect(requests).toHaveLength(0);
-    const search = page.locator('#satelliteSearchInput');
+    const search = page.locator('#trackedResultsSearch');
     await page.getByRole('button', { name: 'ALL', exact: true }).first().click();
     await search.fill('25544');
-    const match = page.locator('#satelliteSearchResults [data-norad-id="25544"]');
+    const match = page.locator('#trackedResultsRows [data-norad-id="25544"]');
     await expect(match).toBeVisible({ timeout: 60000 });
-    await search.press('ArrowDown'); await search.press('Enter');
+    await search.press('ArrowDown'); await page.locator('#trackedResultsViewport').press('Enter');
     await expect.poll(() => page.evaluate(() => window.openbexiSimulation.snapshot().selectedNoradId)).toBe('25544');
     const selectedQuery = await search.inputValue();
     await expect(page.locator('#dataRefreshSummary')).not.toBeEmpty();
@@ -98,8 +98,8 @@ test('accepted revision refresh preserves the view and unchanged polls reuse cat
         if (!window.openbexiServerConnection?.connected) return null;
         return (await window.openbexiServerConnection.checkForDataUpdates()).revision;
     })).toBe(status.data_revision);
-    await page.locator('#satelliteSearchInput').fill('24876');
-    const match = page.locator('#satelliteSearchResults [data-norad-id="24876"]');
+    await page.locator('#trackedResultsSearch').fill('24876');
+    const match = page.locator('#trackedResultsRows [data-norad-id="24876"]');
     const focusStarted = page.waitForEvent('console', { predicate: message => message.text().startsWith('[camera] Selected satellite observer target') });
     await expect(match).toBeVisible(); await match.click();
     await expect.poll(() => page.evaluate(() => window.openbexiSimulation.snapshot().selectedNoradId)).toBe('24876');

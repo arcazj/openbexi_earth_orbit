@@ -122,10 +122,8 @@ function run() {
   assert(html.includes('view-control-row view-control-row-three'), 'View sub-option rows keep three-column CSS');
   assert(!html.includes('view-control-row view-shortcut-row'), 'View menu no longer has a satellite shortcut row');
   assert(html.includes('class="satellite-shortcut-row"'), 'Satellite Selection has a shortcut button row');
-  assert(html.includes('aria-label="Starlink shortcut unavailable"'), 'Starlink shortcut has unavailable accessible text before TLE load');
-  assert(html.includes('aria-label="ISS shortcut unavailable"'), 'ISS shortcut has unavailable accessible text before TLE load');
-  assert(html.includes('Starlink unavailable'), 'Starlink shortcut has required unavailable fallback text');
-  assert(html.includes('ISS unavailable'), 'ISS shortcut has required unavailable fallback text');
+  assert(html.includes('aria-label="Select Starlink"') && html.includes('aria-label="Select ISS"'));
+  assert(!/class="satellite-shortcut-button"[^>]*disabled/.test(html), 'shortcuts accept requests before loading');
 
   assert(indexHtml.includes('DEFAULT_EXPANDED_ACCORDION_SECTIONS = new Set(['), 'required accordion sections are forced open on page load');
   assert(indexHtml.includes('DEFAULT_COLLAPSED_ACCORDION_SECTIONS'), 'other accordion defaults are explicit');
@@ -147,19 +145,13 @@ function run() {
   ['MEO', 'LEO', 'HEO', 'HRO', 'DEBRIS', 'OTHER', 'OTHERS'].forEach(tag => {
     assert.match(formatCompanyLabel(tag), / group$/, `${tag} qualifies a category-colliding catalog tag`);
   });
-  assert(html.includes('id="satelliteSearchInput"'), 'satellite search input is present');
+  assert(!html.includes('id="satelliteSearchInput"'), 'only the results drawer provides catalog search');
   assert(!html.includes('Select Satellite:'), 'old Select Satellite visible label is removed');
   assert(!html.includes('Search by name, NORAD ID, orbit type, or tag.'), 'old satellite selection helper text is removed');
-  assert(html.includes('aria-label="Search tracked object by name, full NORAD ID, orbit class, object type, or tag"'), 'tracked-object search keeps an accessible name after visible label removal');
-  assert(html.includes('role="combobox"'), 'satellite search uses combobox semantics');
-  assert(html.includes('aria-expanded="false"'), 'satellite search exposes collapsed aria-expanded state');
-  assert(html.includes('aria-controls="satelliteSearchResults"'), 'satellite search controls the result list');
-  assert(html.includes('id="satelliteSearchResults"'), 'satellite search results list is present');
-  assert(html.includes('role="listbox"'), 'satellite search results use listbox semantics');
-  assert(html.includes('id="satelliteSearchClear"'), 'satellite search clear action is present');
+  assert(!html.includes('id="satelliteSearchClear"') && !html.includes('satellite-combobox'));
   assert(html.includes('Tracked Objects - Matches'), 'tracked-object heading uses inclusive catalog terminology');
   assert(html.includes('id="satelliteCountDisplay" class="satellite-found-count" aria-live="polite" aria-label="0 tracked objects match active filters out of 0 total tracked objects">0 / 0'), 'found count starts with explicit filtered and total semantics');
-  assert(html.includes('id="resetFiltersButton"'), 'reset filters action is present');
+  assert(!html.includes('id="resetFiltersButton"') && html.includes('id="resetFiltersEmptyButton"'));
   assert(!html.includes('id="debrisFilter"'), 'old standalone debris filter group is removed');
   assert(!html.includes('data-debris-filter'), 'old debris filter buttons are removed');
   assert(!html.includes('Debris only'), 'old Debris only button is removed');
@@ -224,20 +216,15 @@ function run() {
   assert(membershipPredicate && !membershipPredicate.includes('snapshot('),
     'the per-record membership predicate cannot clone a loader snapshot');
   assert(indexHtml.includes('const filteredTLEs = buildFilteredSatellitesBySelection();'), 'updateSatelliteList uses the canonical filtered satellite set');
-  assert(indexHtml.includes("import { buildSatelliteSearchMatches, satelliteSearchBadges } from './js/satelliteSearchUtils.js';"), 'index imports shared satellite search matching and status helpers');
-  assert(indexHtml.includes('renderSatelliteSearchResults(filteredTLEs, false)'), 'visible search results are rendered from the canonical filtered satellite set');
+  assert(indexHtml.includes('getRecords: () => catalogMatches'), 'catalog search uses the active filter matches');
   assert(indexHtml.includes('satelliteSelectDropdown.replaceChildren(noneOption)'), 'hidden legacy select is virtualized to its None option before restoring one active NORAD');
   assert(!indexHtml.includes('dropdownFragment'), 'filter changes do not materialize the catalog as hidden select options');
-  assert(indexHtml.includes('renderSatelliteSearchResults(buildFilteredSatellitesBySelection(), true)'), 'user search interactions reopen results from active filters');
-  assert(indexHtml.includes('setSatelliteCatalogCount(searchState)'), 'search counts retain filtered and total catalog context');
+  assert(indexHtml.includes('onSearchCount: setSatelliteCatalogCount'), 'drawer search updates the count');
   assert(indexHtml.includes('activeFilteredSatelliteCount') && indexHtml.includes('activeTotalSatelliteCount'), 'found count distinguishes filtered and total satellites');
   assert(indexHtml.includes('setSatelliteFoundCountLabel('), 'found count updates use one accessible helper');
 
   const satelliteSelection = indexOfOrFail(html, 'Tracked Objects - Matches', 'tracked-object selection section exists');
   const browse = indexOfOrFail(html, 'id="openTrackedResults"', 'catalog browse button exists');
-  const searchInput = indexOfOrFail(html, 'id="satelliteSearchInput"', 'search input exists');
-  const clearSearch = indexOfOrFail(html, 'id="satelliteSearchClear"', 'clear search exists');
-  const resetFilters = indexOfOrFail(html, 'id="resetFiltersButton"', 'reset filters exists');
   const satelliteShortcutRow = indexOfOrFail(html, 'class="satellite-shortcut-row"', 'satellite shortcut row exists');
   const starlinkShortcut = indexOfOrFail(html, 'id="selectFirstStarlinkButton"', 'Starlink shortcut exists');
   const issShortcut = indexOfOrFail(html, 'id="selectIssButton"', 'ISS shortcut exists');
@@ -246,11 +233,10 @@ function run() {
   const objectFilter = indexOfOrFail(html, 'id="objectTypeFilter"', 'object filter exists');
   const companyFilter = indexOfOrFail(html, 'id="companyFilter"', 'tag filter exists');
   assert(
-    satelliteSelection < searchInput && searchInput < clearSearch && clearSearch < resetFilters &&
-      resetFilters < satelliteShortcutRow && satelliteShortcutRow < starlinkShortcut &&
+    satelliteSelection < satelliteShortcutRow && satelliteShortcutRow < starlinkShortcut &&
       starlinkShortcut < issShortcut && issShortcut < satelliteFilterPanel && satelliteFilterPanel < orbitFilter &&
       orbitFilter < objectFilter && objectFilter < companyFilter && companyFilter < html.indexOf('id="conjunctionAccordionSection"'),
-    'search, Clear, Reset Filters, shortcuts, and filters appear inside Satellite Selection in the required order'
+    'shortcuts appear above the orbit, type and tag filters'
   );
   const catalogPanel = html.slice(indexOfOrFail(html, 'id="catalogPanel"', 'the catalog panel exists'));
   assert(browse > companyFilter && catalogPanel.includes('id="openTrackedResults"'), 'Browse belongs to the right-hand catalog panel');
@@ -382,19 +368,13 @@ function run() {
   assert(catalogPanel.includes('id="trackedResultsDrawer"') && trackedResultsController.includes('role="listbox"'), 'catalog results use a keyboard-navigable virtualized list');
   assert(indexHtml.includes('pickSatellitePoint') && indexHtml.includes('pickMercatorSatellite'), 'Globe and Mercator markers share the canonical selection path');
   assert(indexHtml.includes('function isDebrisFacetContext()'), 'debris facets remain available within any selected orbit scope');
-  assert(css.includes('grid-template-columns: minmax(0, 1fr) auto auto'), 'search row styles search, Clear, and Reset Filters on one row');
-  assert(css.includes('.reset-filters-inline-button'), 'inline Reset Filters button has dedicated CSS');
+  assert(!css.includes('.satellite-combobox') && !css.includes('.reset-filters-inline-button'));
   assert(!css.includes('.filter-status-summary'), 'removed filter summary CSS is gone');
   assert(css.includes('color: #ff2a2a !important;'), 'satellite count is styled red');
   assert(css.includes('font-weight: 900;'), 'satellite count is styled bold');
   assert(css.includes('.menu-accordion-section .collapsible-content:not(.collapsed)'), 'long active accordion panels have scroll constraints');
   assert(css.includes('overflow-y: auto'), 'narrowed menu keeps scrollable overflow');
-  assert(css.includes('.satellite-search-results'), 'satellite search results have dedicated CSS');
-  assert(css.includes('position: fixed'), 'satellite search results can escape accordion clipping');
-  assert(css.includes('z-index: 5000'), 'satellite search results render above menu elements');
-  assert(css.includes('.satellite-search-results[hidden]'), 'hidden satellite results have an explicit CSS state');
-  assert(css.includes('display: none !important;'), 'hidden satellite results are removed from layout');
-  assert(css.includes('pointer-events: none !important;'), 'hidden satellite results cannot block controls');
+  assert(css.includes('#catalogPanel #trackedResultsDrawer'), 'the catalog fills the results column');
   assert(!css.includes('#satelliteInfo'), 'obsolete Satellite Selection metadata/TLE table CSS is removed');
   assert(css.includes('.selected-satellite-detail-panel'), 'selected satellite detail panel has dedicated CSS');
   assert(css.includes('background: linear-gradient(180deg, rgba(6, 15, 28, 0.74), rgba(3, 8, 16, 0.54))'), 'selected satellite detail panel uses a transparent background');
@@ -535,8 +515,7 @@ function run() {
   assert(!/yawSlider\.value\s*=\s*0/.test(indexHtml), 'satellite selection does not reset yaw slider value');
   assert(!/pitchSlider\.value\s*=\s*0/.test(indexHtml), 'satellite selection does not reset pitch slider value');
   assert(!/rollSlider\.value\s*=\s*0/.test(indexHtml), 'satellite selection does not reset roll slider value');
-  assert(indexHtml.includes('const searchState = buildSatelliteSearchMatches('), 'index uses shared satellite search matching');
-  assert(indexHtml.includes('selectedLabelIsNotQuery ? \'\' : satelliteSearchInput.value'), 'a selected label does not masquerade as an active search query in counts');
+  assert(indexHtml.includes('initial:true,keepFocus:true'), 'startup shows current matches without stealing focus');
   assert(indexHtml.includes('resetFiltersToDefaults'), 'index implements filter reset');
   assert(indexHtml.includes('setShowOnlySelectedSatellite(true)'), 'selecting a satellite auto-enables show-only-selected mode');
   assert(indexHtml.includes('setShowOnlySelectedSatellite(false)'), 'clearing a satellite disables show-only-selected mode');
@@ -545,17 +524,14 @@ function run() {
   assert(indexHtml.includes('satelliteSelectDropdown.selectedIndex = Array.from(satelliteSelectDropdown.options).indexOf(option)'), 'satellite selection targets the exact NORAD option');
   assert(indexHtml.includes('enableHighDefForSelectedSatelliteIfNeeded(tleSatData)'), 'non-MEO/GEO selections auto-enable High Def Earth');
   assert(indexHtml.includes("orbitType === 'MEO' || orbitType === 'GEO'"), 'MEO and GEO selections do not force High Def on');
-  assert(indexHtml.includes('clearSatelliteSearchInputForNextSelection'), 'search field clears the prior selected label before a new search');
-  assert(indexHtml.includes('satelliteSearchClearedForNextSelection'), 'search clearing preserves the current selected satellite');
-  assert(indexHtml.includes('closeSatelliteSearchResults();\n                renderSatelliteSearchResults(buildFilteredSatellitesBySelection(), false);'), 'clear search closes the result overlay so filter controls remain clickable');
+  assert(indexHtml.includes('finishShortcutLoad()'), 'early shortcut selections are applied after catalog loading');
   assert(indexHtml.includes('findFirstStarlinkSatellite'), 'Satellite Selection shortcut can locate the first Starlink satellite');
   assert(indexHtml.includes('findIssSatellite'), 'Satellite Selection shortcut can locate ISS/ZARYA');
-  assert(indexHtml.includes('return buildFilteredSatellitesBySelection().find(s => {'), 'Starlink shortcut respects active category and tag filters');
-  assert(indexHtml.includes('const filteredSatellites = buildFilteredSatellitesBySelection();'), 'ISS shortcut respects active category and tag filters');
+  assert(indexHtml.includes('trackedObjectMatchesOrbitSelection(target,') && indexHtml.includes('trackedObjectMatchesTypeSelection(target,'), 'shortcuts reconcile incompatible filters');
   assert(indexHtml.includes('selectSatelliteViaShortcut'), 'Satellite Selection shortcuts use the normal satellite selection path');
   assert(indexHtml.includes('starlinkShortcutState(findFirstStarlinkSatellite())'), 'Starlink shortcut uses dynamic state helper');
   assert(indexHtml.includes('issShortcutState(findIssSatellite())'), 'ISS shortcut uses dynamic state helper');
-  assert(indexHtml.includes("s?.norad_id?.toString() === ISS_NORAD_ID"), 'ISS shortcut prefers NORAD 25544');
+  assert(indexHtml.includes("String(s.norad_id) === ISS_NORAD_ID"), 'ISS shortcut prefers NORAD 25544');
   assert(indexHtml.includes('iss-velocity-pitch-nadir-frame'), 'ISS selected model uses pitch-nadir orbital-frame orientation mode');
   assert(indexHtml.includes("const ISS_MODEL_AXIS_MAPPING = 'x-velocity-y-nadir-z-negative-crosstrack'"), 'ISS model maps pitch axis to nadir');
   assert(indexHtml.includes('ISS_MODEL_EARTH_FACING_AXIS = { x: 0, y: 1, z: 0 }'), 'ISS fallback nadir orientation uses pitch axis as Earth-facing');
@@ -690,14 +666,9 @@ function run() {
   assert(css.includes('.mapBackground[data-map-body="Mars"].fallback-css'), 'CSS provides a Mars-specific Mercator fallback texture state');
   assert(indexHtml.includes('if (currentSelectedSatellite || detailedSatelliteModel?.visible) return;'), 'selected satellite target priority is preserved over Earth/Moon target enforcement');
   assert(indexHtml.includes('camera.far = SAFE_CAMERA_FAR'), 'camera far plane is restored to the safe finite bound');
-  assert(indexHtml.includes('isSatelliteDropdownOpen'), 'satellite search uses explicit dropdown open state');
-  assert(indexHtml.includes('positionSatelliteSearchResults'), 'satellite search results are positioned over menu elements');
-  assert(indexHtml.includes('document.body.appendChild(satelliteSearchResults)'), 'satellite search results are portaled outside accordion clipping');
-  assert(indexHtml.includes('insideResults = satelliteSearchResults?.contains(event.target)'), 'outside-click handling preserves clicks inside portaled results');
-  assert(indexHtml.includes('document.addEventListener(\'pointerdown\''), 'outside clicks close satellite search results');
-  assert(indexHtml.includes("event.key === 'Tab'"), 'Tab closes satellite search results without trapping focus');
-  assert(indexHtml.includes('if (forceOpen) isSatelliteDropdownOpen = true'), 'only explicit user actions open satellite search results');
-  assert(indexHtml.includes('aria-activedescendant'), 'satellite search supports active descendant keyboard state');
+  const drawerSource = fs.readFileSync('js/trackedResultsController.js','utf8');
+  assert(drawerSource.includes('aria-activedescendant') && drawerSource.includes('handleViewportKeydown'));
+  assert(drawerSource.includes('new ResizeObserver('), 'list virtualization follows available height');
   assert(indexHtml.includes('syncExclusiveTimelineSelection'), 'index enforces mutually exclusive timeline checkboxes');
   assert(indexHtml.includes("hideTimelineById('reentryTimelineToggle')"), 'launch selection hides re-entry timeline');
   assert(indexHtml.includes("hideTimelineById('launchTimelineToggle')"), 're-entry selection hides launch timeline');

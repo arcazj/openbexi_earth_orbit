@@ -93,7 +93,8 @@ test('globe preserves the previous camera and clock, offers both L2 scales, and 
     await at(page,'2025-04-15T00:00:00');
     await expect(page.locator('.observatory-marker.sun')).toBeVisible();
     await expect(page.locator('#observatoryFrame')).toContainText('Sun-centred');
-    await page.locator('#resetFiltersButton').click();
+    await page.locator('#orbitTypeFilter [data-orbit-filter="MEO"]').click();
+    await page.locator('#closeTrackedResults').click();
     await expect(page.locator('#trackedResultsDrawer')).toBeHidden();
     await expect(category(page,'Telescope')).toHaveAttribute('aria-pressed','false');
     expect(errors).toEqual([]);

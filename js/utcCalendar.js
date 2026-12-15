@@ -21,6 +21,14 @@ export const calendarMarkup = `<div id="utcCalendar" role="group" aria-label="UT
     <div class="month-days"></div>
 </div>`;
 
+// Some WebKit builds expose datetime-local as text. Check the round trip
+// so that a date such as February 30 cannot silently roll into March.
+export function parseUtc(value) {
+    const iso=value.length===16 ? value+':00' : value;
+    const ms=Date.parse(iso+'Z');
+    return Number.isFinite(ms) && new Date(ms).toISOString().slice(0,19)===iso ? ms : NaN;
+}
+
 export function shiftMonth(ms, delta) {
     const date = new Date(ms), day = date.getUTCDate();
     date.setUTCMonth(date.getUTCMonth()+delta+1,0);
@@ -42,8 +50,11 @@ export function mountCalendar(editor,input) {
         if (focus) days.querySelector('[aria-pressed=true]')?.focus();
     }
     function render() {
-        const ms=input.valueAsNumber;
-        if (!Number.isFinite(ms) || !editor.open) return;
+        const ms=parseUtc(input.value);
+        if (!editor.open) return;
+        const valid=Number.isFinite(ms) && ms===bounded(ms);
+        input.setCustomValidity(valid ? '' : 'Enter an available UTC date and time (YYYY-MM-DDThh:mm:ss).');
+        if (!valid) return;
         const first = new Date(midnight(ms));
         first.setUTCDate(1);
         const next = shiftMonth(+first,1);
@@ -72,12 +83,12 @@ export function mountCalendar(editor,input) {
         }
         days.replaceChildren(fragment);
     }
-    for (const button of nav) button.onclick=()=>choose(shiftMonth(input.valueAsNumber,Number(button.dataset.months)));
+    for (const button of nav) button.onclick=()=>choose(shiftMonth(parseUtc(input.value),Number(button.dataset.months)));
     days.onkeydown=event=>{
         const step={ArrowLeft:-1,ArrowRight:1,ArrowUp:-7,ArrowDown:7}[event.key];
         if (!step) return;
         event.preventDefault();
-        choose(input.valueAsNumber+step*dayMs,true);
+        choose(parseUtc(input.value)+step*dayMs,true);
     };
     input.addEventListener('input',render);
     return render;

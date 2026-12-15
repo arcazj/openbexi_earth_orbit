@@ -890,11 +890,6 @@ body:has(#mercatorContainer.fullscreen) #controlsContainer {
     background: transparent;
 }
 
-.reset-filters-inline-button {
-    min-height: 38px;
-    white-space: nowrap;
-}
-
 #controlsContainer .filter-chip {
     display: inline-flex;
     margin: 0;
@@ -1108,6 +1103,22 @@ body:has(#mercatorContainer.fullscreen) #controlsContainer {
 body:has(#launchTimelineToggle:checked, #reentryTimelineToggle:checked) {
     --timeline-height: 250px;
 }
+
+/* Give the virtualized results list the entire usable catalog column. */
+#catalogPanel:has(#trackedResultsDrawer:not([hidden])) {
+    bottom:calc(var(--data-status-height,0px) + var(--timeline-height,0px) + 8px);
+    max-height:none;
+    display:flex;
+    flex-direction:column;
+    overflow:hidden;
+}
+#catalogPanel #trackedResultsDrawer {
+    flex:1 1 0;
+    min-height:0;
+    max-height:none;
+    height:auto;
+}
+#catalogPanel #trackedResultsDrawer .tracked-results-viewport { min-height:0; }
 
 .catalog-panel label {
     display: flex;
@@ -2223,81 +2234,10 @@ body.gaia-active #selectedOrbitBar.model-toolbar { visibility:visible !important
     box-shadow: 0 0 10px rgba(74, 156, 255, 0.46), inset 0 1px 0 rgba(255,255,255,0.82);
 }
 
-.satellite-combobox-block {
-    margin-bottom: 12px;
-}
-
-.satellite-combobox {
-    position: relative;
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto auto;
-    gap: 6px;
-    margin-top: 6px;
-}
-
-#satelliteSearchInput {
-    width: 100%;
-    box-sizing: border-box;
-    border: 1px solid rgba(122, 173, 230, 0.45);
-    border-radius: 7px;
-    background: rgba(8, 15, 25, 0.95);
-    color: #ffffff;
-    padding: 9px 10px;
-    font-size: 13px;
-}
-
-.satellite-search-results {
-    position: fixed;
-    z-index: 5000;
-    top: 0;
-    left: 0;
-    right: auto;
-    width: min(340px, calc(100vw - 20px));
-    max-height: 260px;
-    overflow-y: auto;
-    margin: 0;
-    padding: 4px;
-    border: 1px solid rgba(126, 186, 255, 0.48);
-    border-radius: 8px;
-    background: rgba(8, 13, 22, 0.98);
-    box-shadow: 0 8px 18px rgba(0, 0, 0, 0.48);
-    list-style: none;
-    pointer-events: auto;
-}
-
-.satellite-search-results[hidden] {
-    display: none !important;
-    pointer-events: none !important;
-}
-
-.satellite-search-option {
-    display: grid;
-    gap: 2px;
-    padding: 8px;
-    border-radius: 6px;
-    color: #e8f5ff;
-    cursor: pointer;
-}
-
-.satellite-search-option small {
-    color: #93afc9;
-    font-size: 11px;
-}
-
-.satellite-search-badges {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 3px;
-}
-
-.satellite-search-badge {
-    padding: 2px 4px;
-    border: 1px solid rgba(147, 175, 201, 0.45);
-    border-radius: 3px;
-    color: #c8deee;
-    font-size: 9px;
-    font-weight: 700;
-    line-height: 1;
+#shortcutStatus:not(:empty) {
+    color:#ffdd9f;
+    padding:6px 0;
+    font-size:12px;
 }
 
 .selected-satellite-availability-note {
@@ -2308,11 +2248,6 @@ body.gaia-active #selectedOrbitBar.model-toolbar { visibility:visible !important
     color: #ffe7a6;
     font-size: 11px;
     line-height: 1.35;
-}
-
-.satellite-search-option.is-active,
-.satellite-search-option:hover {
-    background: linear-gradient(90deg, rgba(56, 135, 228, 0.75), rgba(27, 70, 122, 0.75));
 }
 
 .legacy-satellite-select {
@@ -2922,11 +2857,13 @@ body.gaia-active #selectedOrbitBar.model-toolbar { visibility:visible !important
     body:has(#selectedOrbitBar:not([hidden])) #ob_menu #controlsContainer { max-height:var(--selected-menu-height); }
     body.map-pair-active #ob_menu #controlsContainer { max-height: 18dvh; }
     body:has(#trackedResultsDrawer:not([hidden])) #ob_menu #controlsContainer { max-height: 26dvh; }
-    #trackedResultsDrawer {
-        min-height: 0;
-        max-height: calc(74dvh - var(--catalog-panel-top, 52px) - var(--data-status-height, 0px) - 20px);
+    body #ob_menu #catalogPanel:has(#trackedResultsDrawer:not([hidden])) {
+        flex:1 1 0;
+        min-height:0;
+        max-height:none;
+        bottom:auto;
     }
-
+    body:has(#selectedOrbitBar:not([hidden])) #ob_menu #catalogPanel:has(#trackedResultsDrawer:not([hidden])) { margin-top:50px; }
 
     #catalogPanel {
         position: relative;

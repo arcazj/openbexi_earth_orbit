@@ -1,6 +1,6 @@
 import assert from 'assert';
 import fs from 'fs';
-import { shiftMonth } from '../js/utcCalendar.js';
+import { shiftMonth, parseUtc } from '../js/utcCalendar.js';
 import { sliderValueToTimeWarp, timeControls } from '../js/timeNavigation.js';
 import { createSimulationClock, SIMULATION_CLOCK_DEFAULTS, simulationRateLabel, simulationRateDescription } from '../js/simulationClock.js';
 
@@ -106,6 +106,11 @@ function run() {
   assert(!indexHtml.includes('advanceSolarSystemSimulationMillis'), 'obsolete duplicate Solar System clock code is removed');
 
   const leapDay = Date.parse('2024-02-29T23:58:01Z');
+  assert.equal(parseUtc('2024-02-29T23:58:01'),leapDay);
+  assert.equal(parseUtc('2024-02-29T23:58'),leapDay-1000);
+  for (const bad of ['2023-02-29T23:58','2024-02-30T12:00','2024-02-12T24:01','no date','']) {
+    assert.ok(Number.isNaN(parseUtc(bad)));
+  }
   assert.equal(shiftMonth(Date.parse('2024-01-31T23:58:01Z'),1),leapDay);
   assert.equal(shiftMonth(leapDay,12),Date.parse('2025-02-28T23:58:01Z'));
   assert.equal(shiftMonth(leapDay,-2),Date.parse('2023-12-29T23:58:01Z'));

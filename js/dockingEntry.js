@@ -84,7 +84,9 @@ export function mountDockedFilter(types,orbit,viewer,seconds,results) {
         if(e.target!==button && e.target.closest('button'))close();
     },true);
     history?.addEventListener('change',()=>{stamp='';update();});
-    id(viewer?'viewerReset':'resetFiltersButton').addEventListener('click',close,true);
+    for (const key of viewer ? ['viewerStarlink','viewerIss'] : ['resetFiltersEmptyButton','selectIssButton','selectFirstStarlinkButton']) {
+        id(key)?.addEventListener('click',close,true);
+    }
     return update;
 }
 
@@ -115,12 +117,12 @@ export function mountReplayButton(options,workspace) {
     // The orbit bar can open and close without changing the selected satellite.
     if(orbitBar)orbitBar.addEventListener('orbit-toolbar-change',refresh);
     document.addEventListener('input',event=>{
-        if(event.target.matches('#satelliteSearchInput,#modelSearchInput,#trackedResultsSearch,[data-search],#viewerSearch')){
+        if(event.target.matches('#modelSearchInput,#trackedResultsSearch,[data-search]')){
             query=replayTarget(event.target.value);refresh();
         }
     });
     document.addEventListener('click',event=>{
-        if(event.target.closest('#satelliteSearchClear,#resetFiltersButton,#viewerReset,#trackedResultsClose')){query='';refresh();}
+        if(event.target.closest('#clearTrackedResultsSearch,#resetFiltersEmptyButton,#closeTrackedResults')){query='';refresh();}
     });
     async function open(params) {
         if(running)return;

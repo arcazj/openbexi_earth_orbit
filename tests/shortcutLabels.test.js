@@ -15,8 +15,8 @@ function run() {
   assert(starlink.title.includes('STARLINK-1001'), 'Starlink shortcut title includes resolved satellite name');
 
   const missingStarlink = starlinkShortcutState(null);
-  assert.strictEqual(missingStarlink.disabled, true, 'missing Starlink shortcut is disabled');
-  assert.strictEqual(missingStarlink.text, 'Starlink unavailable', 'missing Starlink shortcut has required fallback label');
+  assert.strictEqual(missingStarlink.disabled, false, 'missing Starlink shortcut accepts requests');
+  assert.strictEqual(missingStarlink.text, 'Starlink', 'missing Starlink shortcut has required fallback label');
 
   const iss = issShortcutState({
     satellite_name: 'ISS (ZARYA)',
@@ -28,8 +28,8 @@ function run() {
   assert(iss.title.includes('ISS (ZARYA)'), 'ISS shortcut title includes resolved ISS name');
 
   const missingIss = issShortcutState(null);
-  assert.strictEqual(missingIss.disabled, true, 'missing ISS shortcut is disabled');
-  assert.strictEqual(missingIss.text, 'ISS unavailable', 'missing ISS shortcut has required fallback label');
+  assert.strictEqual(missingIss.disabled, false, 'missing ISS shortcut accepts requests');
+  assert.strictEqual(missingIss.text, 'ISS', 'missing ISS shortcut has required fallback label');
 
   console.log('shortcutLabels tests passed');
 }

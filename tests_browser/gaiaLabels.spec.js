@@ -10,7 +10,7 @@ async function open(page) {
 test('a half-degree field labels offline Hipparcos stars and Gaia mode preserves the satellite drawer', async ({page})=>{
     await page.route('**/api/gaia/tap?**',r=>r.fulfill({status:503}));
     await open(page);
-    await page.locator('#openTrackedResults').click();
+    await expect(page.locator('#trackedResultsDrawer')).toBeVisible({timeout:60000});
     const drawer=page.locator('#trackedResultsDrawer'), panel=page.locator('#catalogPanel');
     await expect(drawer).toBeVisible();
     await page.locator('#gaiaExplorerToggle').check();

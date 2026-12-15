@@ -29,10 +29,10 @@ test('Time x keeps selected satellite fluid and drives bounded Solar System ephe
   await bootTimeFixture(page, requestCounts);
 
   await page.locator('#orbitTypeFilter [data-orbit-filter="ALL"]').click();
-  const search = page.locator('#satelliteSearchInput');
+  const search = page.locator('#trackedResultsSearch');
   await expect(search).toBeEnabled();
   await search.fill('100011');
-  await page.locator('#satelliteSearchResults [data-norad-id="100011"]').click();
+  await page.locator('#trackedResultsRows [data-norad-id="100011"]').click();
   await page.waitForFunction(() => {
     const state = window.openbexiSimulation.snapshot();
     return state.selectedNoradId === '100011' && state.selectedDetailedModelVisible;
@@ -224,13 +224,16 @@ test('Time x keeps selected satellite fluid and drives bounded Solar System ephe
   const mobileTimeControls = await page.locator('#timeWarpBox').evaluate(box => {
     const bounds = box.getBoundingClientRect();
     const status = box.querySelector('#timeWarpStatus');
-    const controls = Array.from(box.querySelectorAll('label, input, button, span'))
-      .map(element => element.getBoundingClientRect());
+    // The unused unit selector and an empty status have display:none.
+    const controls = Array.from(box.querySelectorAll('label, input, select, button, span'))
+      .filter(element => element.getClientRects().length > 0);
+    const visibleIds = controls.map(element => element.id);
     return {
       viewportWidth: window.innerWidth,
       bounds: { left: bounds.left, right: bounds.right, top: bounds.top, bottom: bounds.bottom },
       statusFits: status.scrollWidth <= status.clientWidth,
-      controlsFit: controls.every(rect => (
+      visibleIds,
+      controlsFit: controls.map(element => element.getBoundingClientRect()).every(rect => (
         rect.left >= bounds.left - 0.5 && rect.right <= bounds.right + 0.5 &&
         rect.top >= bounds.top - 0.5 && rect.bottom <= bounds.bottom + 0.5
       ))
@@ -238,6 +241,10 @@ test('Time x keeps selected satellite fluid and drives bounded Solar System ephe
   });
   expect(mobileTimeControls.bounds.left).toBeGreaterThanOrEqual(0);
   expect(mobileTimeControls.bounds.right).toBeLessThanOrEqual(mobileTimeControls.viewportWidth);
+  expect(mobileTimeControls.visibleIds).toEqual(expect.arrayContaining([
+    'rateDown', 'timeWarpSlider', 'rateUp', 'solarTimeUnit', 'timeWarpVal',
+    'timeWarpPause', 'timeWarpCalendar', 'timeWarpReset', 'timeWarpNow'
+  ]));
   expect(mobileTimeControls.statusFits).toBe(true);
   expect(mobileTimeControls.controlsFit).toBe(true);
   expect(pageErrors).toEqual([]);

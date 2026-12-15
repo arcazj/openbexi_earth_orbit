@@ -547,15 +547,11 @@
     <section id="viewerSelectionPanel" class="panel" aria-labelledby="viewerMatchHeading">
         <h1 id="viewerMatchHeading">Tracked Objects - Matches <output id="viewerMatchCount" aria-label="Matching and total tracked objects">…</output></h1>
         <div id="viewerMatchFilters">
-            <div class="viewer-search-row">
-                <input type="search" id="viewerSearch" aria-label="Search tracked object" placeholder="Search tracked object" autocomplete="off">
-                <button type="button" id="viewerClear">Clear</button>
-                <button type="button" id="viewerReset">Reset Filters</button>
-            </div>
             <div class="viewer-shortcuts" aria-label="Satellite shortcuts">
-                <button type="button" id="viewerStarlink" disabled>Starlink</button>
-                <button type="button" id="viewerIss" disabled>ISS</button>
+                <button type="button" id="viewerStarlink">Starlink</button>
+                <button type="button" id="viewerIss">ISS</button>
             </div>
+            <div id="viewerShortcutStatus" role="status"></div>
             <div class="viewer-filter-groups">
                 <div id="viewerOrbitFilter" class="viewer-segments" role="group" aria-label="Orbit filter"></div>
                 <div id="viewerTypeFilter" class="viewer-segments" role="group" aria-label="Tracked object type filter"></div>

@@ -5,10 +5,9 @@ export function satelliteShortcutLabel(satData) {
 export function starlinkShortcutState(satData) {
     if (!satData) {
         return {
-            disabled: true,
-            text: 'Starlink unavailable',
-            title: 'Starlink shortcut unavailable: no Starlink satellite found in loaded TLE data',
-            ariaLabel: 'Starlink shortcut unavailable'
+            disabled: false, text: 'Starlink',
+            title: 'Find Starlink in the orbital catalog',
+            ariaLabel: 'Select Starlink'
         };
     }
 
@@ -24,10 +23,9 @@ export function starlinkShortcutState(satData) {
 export function issShortcutState(satData) {
     if (!satData) {
         return {
-            disabled: true,
-            text: 'ISS unavailable',
-            title: 'ISS shortcut unavailable: no ISS/ZARYA satellite found in loaded TLE data',
-            ariaLabel: 'ISS shortcut unavailable'
+            disabled: false, text: 'ISS',
+            title: 'Find the International Space Station in the orbital catalog',
+            ariaLabel: 'Select ISS'
         };
     }
 

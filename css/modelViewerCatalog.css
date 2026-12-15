@@ -35,12 +35,10 @@
 }
 #viewerMatchCount { display: block; margin-top: 2px; color: #a21518; font-size: 14px; }
 #viewerMatchFilters { padding: 12px 9px 8px; background: linear-gradient(#2d4c52, #0e292a 40%, #081319); }
-.viewer-search-row, .viewer-shortcuts, .viewer-segments { display: grid; gap: 5px; }
-.viewer-search-row { grid-template-columns: minmax(0, 1fr) auto auto; }
+.viewer-shortcuts, .viewer-segments { display: grid; gap: 5px; }
 .viewer-shortcuts { grid-template-columns: 1fr 1fr; margin: 9px 0; }
-#viewerMatchFilters button, #viewerSearch { min-width: 0; font: inherit; }
-#viewerSearch { padding: 6px 8px; background: #0a1117; }
-.viewer-search-row button { padding: 5px 8px; background: linear-gradient(#315982, #162b46); }
+#viewerMatchFilters button { min-width: 0; font: inherit; }
+#viewerShortcutStatus:not(:empty) { font-size:12px; color:#ffdd9f; margin-bottom:6px; }
 .viewer-shortcuts button { min-height: 26px; padding: 2px 6px; border: 1px solid #247f81; color: #a2eee9; font-size: 12px; }
 .viewer-filter-groups { padding: 10px; border: 1px solid #214d51; border-radius: 8px; background: #05171880; }
 .viewer-segments { gap: 1px; overflow: hidden; border: 1px solid #505657; border-radius: 5px; background: #505657; }
