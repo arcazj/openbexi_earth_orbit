@@ -48,7 +48,6 @@
     min-height: 37px; padding: 3px 1px; border: 0; border-radius: 0;
     background: #282d2f; color: #fff; font-size: 11px;
 }
-#viewerMatchFilters .viewer-segments button[aria-pressed=true] { background: #4b5051; }
 .viewer-history, #viewerTagFilter label { display: inline-flex; align-items: center; cursor: pointer; }
 .viewer-history { gap: 5px; margin: 8px 0 25px; }
 #viewerMatchFilters input[type=checkbox] { width: 14px; min-height: 0; height: 14px; margin: 0; }

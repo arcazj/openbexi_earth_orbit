@@ -68,7 +68,7 @@
     <button id="mercatorExitFullscreenButton" class="mercator-fullscreen-exit" type="button"
             aria-label="Exit full-screen Mercator map" title="Exit full-screen Mercator map">&times;</button>
 </div>
-<button type="button" id="utcClockDisplay" aria-haspopup="dialog" title="Go to UTC"></button>
+<button type="button" id="utcClockDisplay" aria-haspopup="dialog" title="Go to UTC"><span id="utcClockTime"></span>  <span id="utcClockDate"></span></button>
 <aside id="solarSystemPlanetHud" class="selected-satellite-detail-panel solar-system-planet-hud" aria-live="polite" hidden></aside>
 <div id="marsTextureLoading" class="planet-texture-loading" role="status" aria-live="polite" hidden>
     <div class="planet-texture-loading-header">
@@ -3417,7 +3417,7 @@
         satelliteMotionController.invalidate();
         solarSystemTimeControls?.sync();
         updateTimeWarpControls();
-        document.getElementById('utcClockDisplay').textContent = formatUTCString(SIM_DATE);
+        updateUtcClock(SIM_DATE);
         mapComparison?.tick();
     }
 
@@ -6364,17 +6364,18 @@
         }
     });
 
-    function formatUTCString(date) {
-        const options = {
-            weekday: 'short',
-            year: 'numeric',
-            month: window.innerWidth < 440 ? 'short' : 'long',
-            day: '2-digit',
-            timeZone: 'UTC',
-        };
-        const datePart = date.toLocaleDateString('en-US', options);
-        const timePart = date.toUTCString().split(' ')[4]; // "HH:MM:SS"
-        return `${timePart} UTC  ${datePart}`;
+    const clockTime = document.getElementById('utcClockTime');
+    const clockDate = document.getElementById('utcClockDate');
+    const utcDateFormat = month => new Intl.DateTimeFormat('en-US', {
+        weekday: 'short', year: 'numeric', month, day: '2-digit', timeZone: 'UTC'
+    });
+    const longDate = utcDateFormat('long');
+    const compactDate = utcDateFormat('short');
+    function updateUtcClock(date) {
+        const time = date.toISOString().slice(11, 19) + ' UTC';
+        const day = (window.innerWidth < 440 ? compactDate : longDate).format(date);
+        if (clockTime.textContent !== time) clockTime.textContent = time;
+        if (clockDate.textContent !== day) clockDate.textContent = day;
     }
 
     function animate(frameTimeMs) {
@@ -6387,7 +6388,7 @@
             observatories.tick(state.timeMs/1000);
             if (performance.now()-lastClockUpdate>250) {
                 lastClockUpdate=performance.now();
-                document.getElementById('utcClockDisplay').textContent=formatUTCString(SIM_DATE);
+                updateUtcClock(SIM_DATE);
                 updateTimeWarpControls();
                 syncSelectedSatelliteDetailPanelWidth();
             }
@@ -6421,9 +6422,7 @@
         SIM_DATE.setTime(clockState.timeMs);
         if (mapComparison?.active) {
             mapComparison.tick();
-            const clock = document.getElementById('utcClockDisplay');
-            const label = formatUTCString(SIM_DATE);
-            if (clock.textContent !== label) clock.textContent = label;
+            updateUtcClock(SIM_DATE);
         }
         detailedSatelliteModel?.updateServicingTime?.(clockState.timeMs);
         simParams.simDate = SIM_DATE; // keep external readers happy
@@ -6443,8 +6442,7 @@
         const clockUpdateIntervalMs = simParams.solarSystemOverview ? 100 : 500;
         if (nowPerf - lastClockUpdate > clockUpdateIntervalMs) {
             lastClockUpdate = nowPerf;
-            const clockEl = document.getElementById("utcClockDisplay");
-            if (clockEl) clockEl.textContent = formatUTCString(SIM_DATE);
+            updateUtcClock(SIM_DATE);
             if (simParams.solarSystemOverview) updateSolarSystemSelectionUi();
             syncSelectedSatelliteDetailPanelWidth();
         }

@@ -17,8 +17,14 @@ const DRAWER_MARKUP = `
         <button id="closeTrackedResults" type="button" class="tracked-results-close" aria-label="Close catalog results" title="Close catalog results">&times;</button>
     </header>
     <div class="tracked-results-search">
-        <label for="trackedResultsSearch">Search</label>
-        <input id="trackedResultsSearch" type="search" placeholder="Name, NORAD ID, owner…" aria-controls="trackedResultsViewport" autocomplete="off">
+        <label for="trackedResultsSearch">
+            <span>Search</span>
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <circle cx="10" cy="10" r="7"/><path d="m15 15 6 6" stroke-linecap="round"/>
+            </svg>
+        </label>
+        <input id="trackedResultsSearch" type="search" placeholder="Name or NORAD ID"
+               title="Search by name, NORAD ID or owner" aria-controls="trackedResultsViewport" autocomplete="off">
         <button id="clearTrackedResultsSearch" type="button" class="search-clear-button" aria-label="Clear results filter" disabled>Clear</button>
     </div>
     <div id="trackedResultsTabs" class="tracked-results-tabs" role="tablist" aria-label="Result availability">
