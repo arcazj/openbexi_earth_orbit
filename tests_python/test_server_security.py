@@ -102,6 +102,7 @@ class StaticPathPolicyTests(unittest.TestCase):
             "/json/gp/GP.meta.json",
             "/json/launches/launches.json",
             "/json/launches/launches.meta.json",
+            "/json/launches/upcoming.json",
             "/json/decayed/decayed.json",
             "/json/satellites/oneweb.json",
             "/obj/ISS.glb",

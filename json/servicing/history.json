@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "revision": "140c2244e6c6cf6385cbe41ccd8e8a0456a20c10682cf81765c43582251e86ee",
+  "revision": "fffe09a93b18bd188d27ec024778536637ba3d20434eede1e324038659325cde",
   "records": [
     {
       "id": "44625",
@@ -1121,6 +1121,102 @@
       "retrieved": "2026-12-15T09:37:35.342Z",
       "source": "TLE derived from CelesTrak GP",
       "sha256": "d4254037757f0e7c766d58411d9ab0df13cbb875072a6749cdf3b4c0663eca55"
+    },
+    {
+      "id": "44625",
+      "kind": "TLE",
+      "data": [
+        "1 44625U 19067B   26352.91565277  .00000163  00000+0  00000+0 0  9992",
+        "2 44625   1.9423  81.1137 0001479 202.1616 157.2382  1.00268914  1293"
+      ],
+      "epoch": "2026-12-18T21:58:32.399Z",
+      "frame": "TEME",
+      "scale": "UTC",
+      "retrieved": "2026-12-19T09:27:19.982Z",
+      "source": "TLE derived from CelesTrak GP",
+      "sha256": "48e24bf673547d7bed737965715eba3fc327270174772e82b69a3f4cccb0dfc8"
+    },
+    {
+      "id": "44625",
+      "kind": "OMM",
+      "data": {
+        "OBJECT_NAME": "MEV-1",
+        "OBJECT_ID": "2019-067B",
+        "EPOCH": "2026-12-18T21:58:32.399Z",
+        "MEAN_MOTION": 1.00268914,
+        "ECCENTRICITY": 0.0001479,
+        "INCLINATION": 1.9423,
+        "RA_OF_ASC_NODE": 81.1137,
+        "ARG_OF_PERICENTER": 202.1616,
+        "MEAN_ANOMALY": 157.2382,
+        "EPHEMERIS_TYPE": 0,
+        "CLASSIFICATION_TYPE": "U",
+        "NORAD_CAT_ID": "44625",
+        "ELEMENT_SET_NO": 999,
+        "REV_AT_EPOCH": 129,
+        "BSTAR": 0.0,
+        "MEAN_MOTION_DOT": 1.63e-06,
+        "MEAN_MOTION_DDOT": 0.0,
+        "CCSDS_OMM_VERS": "2.0",
+        "CENTER_NAME": "EARTH",
+        "REF_FRAME": "TEME",
+        "TIME_SYSTEM": "UTC",
+        "MEAN_ELEMENT_THEORY": "SGP4"
+      },
+      "epoch": "2026-12-18T21:58:32.399Z",
+      "frame": "TEME",
+      "scale": "UTC",
+      "retrieved": "2026-12-19T09:27:19.982Z",
+      "source": "CelesTrak GP",
+      "sha256": "5948699d8428dff1cead1bbfb26f04989fc5d2be09a77b828d7e82d9229a4e0c"
+    },
+    {
+      "id": "36581",
+      "kind": "OMM",
+      "data": {
+        "OBJECT_NAME": "ASTRA 3B",
+        "OBJECT_ID": "2010-021A",
+        "EPOCH": "2026-12-19T03:55:37.752Z",
+        "MEAN_MOTION": 1.00273423,
+        "ECCENTRICITY": 0.0001106,
+        "INCLINATION": 1.9422,
+        "RA_OF_ASC_NODE": 81.0877,
+        "ARG_OF_PERICENTER": 212.111,
+        "MEAN_ANOMALY": 236.9058,
+        "EPHEMERIS_TYPE": 0,
+        "CLASSIFICATION_TYPE": "U",
+        "NORAD_CAT_ID": "36581",
+        "ELEMENT_SET_NO": 999,
+        "REV_AT_EPOCH": 6072,
+        "BSTAR": 0.0,
+        "MEAN_MOTION_DOT": 1.63e-06,
+        "MEAN_MOTION_DDOT": 0.0,
+        "CCSDS_OMM_VERS": "2.0",
+        "CENTER_NAME": "EARTH",
+        "REF_FRAME": "TEME",
+        "TIME_SYSTEM": "UTC",
+        "MEAN_ELEMENT_THEORY": "SGP4"
+      },
+      "epoch": "2026-12-19T03:55:37.752Z",
+      "frame": "TEME",
+      "scale": "UTC",
+      "retrieved": "2026-12-19T09:27:19.982Z",
+      "source": "CelesTrak GP",
+      "sha256": "55e22246cdf9e232e577d1424fb05125e5cbf454f69e29cd77fa5df773729379"
+    },
+    {
+      "id": "36581",
+      "kind": "TLE",
+      "data": [
+        "1 36581U 10021A   26353.16363139  .00000163  00000+0  00000+0 0  9996",
+        "2 36581   1.9422  81.0877 0001106 212.1110 236.9058  1.00273423 60720"
+      ],
+      "epoch": "2026-12-19T03:55:37.752Z",
+      "frame": "TEME",
+      "scale": "UTC",
+      "retrieved": "2026-12-19T09:27:19.982Z",
+      "source": "TLE derived from CelesTrak GP",
+      "sha256": "6b516fe959f44926141ee53fafe135cf7626c2a411c9d767a7dded6aa0e1cbaf"
     }
   ]
 }

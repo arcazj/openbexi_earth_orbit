@@ -216,6 +216,17 @@ assert(manifestPaths.has('json/gp/GP.json'), 'artifact packages the primary GP c
 assert(manifestPaths.has('json/gp/GP.meta.json'), 'artifact packages GP provenance beside the catalog');
 assert(manifestPaths.has('json/launches/launches.json'), 'artifact packages the SATCAT-backed launch timeline');
 assert(manifestPaths.has('json/launches/launches.meta.json'), 'artifact packages launch provenance beside the timeline');
+const schedulePath = 'json/launches/upcoming.json';
+assert(manifestPaths.has(schedulePath), 'upcoming flights are separate from confirmed payload launches');
+const schedule = JSON.parse(fs.readFileSync(path.join(outputRoot, schedulePath), 'utf8'));
+assert.equal(schedule.flights.length, schedule.count);
+assert.equal(new Set(schedule.flights.map(flight => flight.id)).size, schedule.count);
+for (const flight of schedule.flights) {
+  assert(flight.id && flight.name && !flight.norad_id);
+  assert(Date.parse(flight.net) > Date.parse(schedule.retrieved_at));
+  assert(Date.parse(flight.window_start) <= Date.parse(flight.net));
+  assert(Date.parse(flight.net) <= Date.parse(flight.window_end));
+}
 assert(manifestPaths.has('json/decayed/decayed.meta.json'), 'artifact packages decay provenance beside the timeline');
 assert(manifestPaths.has('json/tracked/TRACKED.manifest.json'), 'artifact packages the tracked-object publication pointer');
 assert(manifestPaths.has('json/tracked/TRACKED.meta.json'), 'artifact packages tracked-object provenance');

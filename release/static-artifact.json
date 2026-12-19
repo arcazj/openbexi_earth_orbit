@@ -196,6 +196,7 @@
     "json/gp/GP.meta.json",
     "json/launches/launches.json",
     "json/launches/launches.meta.json",
+    "json/launches/upcoming.json",
     "json/tracked/TRACKED.manifest.json",
     "json/tracked/TRACKED.meta.json",
     "json/tle/TLE.json",

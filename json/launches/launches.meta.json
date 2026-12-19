@@ -1,22 +1,22 @@
 {
   "schema_version": "2.2.0",
-  "built_at": "2026-12-13T20:09:17.219471Z",
-  "last_success_at": "2026-12-13T20:09:17.219471Z",
-  "last_attempt_at": "2026-12-13T20:09:17.219471Z",
+  "built_at": "2026-12-19T09:27:19.982686Z",
+  "last_success_at": "2026-12-19T09:27:19.982686Z",
+  "last_attempt_at": "2026-12-19T09:27:19.982686Z",
   "last_status": "ok",
-  "mode": "incremental",
+  "mode": "reconcile",
   "source": "json/satcat.csv",
-  "catalog_revision": "sha256:6c7a588c1baf9d27656caf635d2f29031d233e1ad74ed81b7463728443c61a9b",
-  "dataset_hash": "sha256:6c7a588c1baf9d27656caf635d2f29031d233e1ad74ed81b7463728443c61a9b",
-  "newest_launch_date": "2026-12-11",
-  "source_satcat_revision": "sha256:16211713d003bf1435a292451f8722c931924b3da51127b9aebb2630aea68492",
+  "catalog_revision": "sha256:ffa1785a1a56749a04ceb5f45c5b9e87e5dcdfe854080e36f083e1c9a56aa516",
+  "dataset_hash": "sha256:ffa1785a1a56749a04ceb5f45c5b9e87e5dcdfe854080e36f083e1c9a56aa516",
+  "newest_launch_date": "2026-12-16",
+  "source_satcat_revision": "sha256:d908165662e036084ed13ef48abaeacb7016401f030bf076e226395c69eb4be9",
   "counts": {
-    "satcat_records": 71648,
-    "source_records": 28628,
+    "satcat_records": 71673,
+    "source_records": 28641,
     "retained_history": 3,
-    "records": 28631,
-    "six_digit_ids": 1448
+    "records": 28644,
+    "six_digit_ids": 1461
   },
-  "last_reconciled_at": "2026-11-07T23:24:44.872107Z",
-  "last_reconciled_catalog_revision": "sha256:0b4ed41bf353f5389f5daeb6bc1cd6c14ce1e1d153244acfedcd2047658fa186"
+  "last_reconciled_at": "2026-12-19T09:27:19.982686Z",
+  "last_reconciled_catalog_revision": "sha256:ffa1785a1a56749a04ceb5f45c5b9e87e5dcdfe854080e36f083e1c9a56aa516"
 }

@@ -26,7 +26,7 @@ import sqlite3
 import sys
 import threading
 import time
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import ThreadPoolExecutor, TimeoutError as FutureTimeoutError
 from contextlib import ExitStack
 from http import HTTPStatus
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer as _ThreadingHTTPServer
@@ -195,6 +195,7 @@ STATIC_JSON_FILE_ALLOWLIST = frozenset(
         ("json", "gp", "gp.meta.json"),
         ("json", "launches", "launches.json"),
         ("json", "launches", "launches.meta.json"),
+        ("json", "launches", "upcoming.json"),
         ("json", "tle", "tle.json"),
         ("json", "tle", "tle.meta.json"),
     }
@@ -2123,7 +2124,7 @@ class StatusReader:
         if future is not None:
             try:
                 return future.result(timeout=0.15)
-            except TimeoutError:
+            except FutureTimeoutError:
                 if future.done():
                     return future.result()
         with DATA_UPDATE_STATUS_LOCK:
@@ -3901,7 +3902,7 @@ class OpenBexiHandler(SimpleHTTPRequestHandler):
             startup = getattr(self.server, "v21_startup", None)
             try:
                 ready = startup is None or startup.result(timeout=10)
-            except TimeoutError:
+            except FutureTimeoutError:
                 ready = False
             if ready and self.v21_router is not None:
                 self._data_root()

@@ -2,6 +2,7 @@ import copy
 import json
 import sqlite3
 from contextlib import closing
+from datetime import datetime, timedelta
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest import TestCase
@@ -72,7 +73,8 @@ class DockingArchiveTest(TestCase):
             self.assertEqual(len(matches), 1)
             self.assertLessEqual(matches[0]["retrieved"], row["retrieved"])
         older = self.current["44625"]
-        newer = dict(older, retrieved="2026-12-16T10:10:10.000Z")
+        later = datetime.fromisoformat(older["retrieved"].rstrip("Z")) + timedelta(seconds=1)
+        newer = dict(older, retrieved=later.isoformat(timespec="milliseconds") + "Z")
         self.assertEqual(snapshot([newer, older])["records"], [older])
         self.assertEqual(snapshot([older, newer])["records"], [older])
 
