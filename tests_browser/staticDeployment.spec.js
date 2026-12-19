@@ -206,7 +206,9 @@ test('static runtime fails closed when its packaged catalog is unavailable', asy
 
   await page.goto(`${origin}/index.html`, { waitUntil: 'domcontentloaded' });
   await page.waitForFunction(() => window.openbexiDependencySources?.policy === 'packaged-only');
-  await expect(page.getByText(/packaged satellite catalog is missing or invalid/i)).toBeVisible();
+  const notice = page.getByRole('status').filter({ hasText: 'Missing or invalid packaged catalog.' });
+  await expect(notice).toBeVisible();
+  await expect(notice).toContainText('This static deployment prohibits remote fallback.');
 
   expect(network.externalRequests).toEqual([]);
   expect(network.requests.some(url => url.includes('raw.githubusercontent.com'))).toBe(false);

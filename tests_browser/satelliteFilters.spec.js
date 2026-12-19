@@ -2739,7 +2739,7 @@ test('the globe filters life-extension missions and keeps the documented client 
   await expect.poll(() => page.evaluate(() => window.openbexiSimulation.snapshot().visibleNoradIds)).toEqual(['46113']);
   await page.locator('#trackedResultsRows [data-norad-id="46113"]').click();
   await expect(page.locator('#selectedModelViewerLink')).toHaveAttribute('href', /catalog=life-extension&norad=46113/);
-  const detail = page.locator('.selected-satellite-source-detail');
+  const detail = page.locator('.selected-satellite-source-section .selected-satellite-source-detail');
   await expect(detail).toContainText('MEV-2 + Intelsat 10-02', { timeout: 45000 });
   await expect(page.locator('#showFootprintCheckbox')).not.toBeChecked();
   await setCheckbox(page, '#showFootprintCheckbox', true);
