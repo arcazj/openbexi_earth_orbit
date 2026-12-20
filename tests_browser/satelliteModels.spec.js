@@ -798,10 +798,14 @@ test('LEO and GEO scopes include live catalog membership and retain the selected
   await page.getByRole('searchbox', {name:'Search catalog', exact:true}).fill('20580');
   await page.locator('#modelList button').filter({ hasText: 'NORAD 20580' }).click();
   await expect(page.locator('#statusMessage')).toContainText('Loaded obj/leo/hubble.glb');
-  await expect(references).toHaveCount(0);
+  await expect(references).toHaveCount(1);
+  await expect(references.getByRole('link', { name: 'ospo.noaa.gov' })).toHaveCount(0);
+  await expect(references.locator('a[href="https://science.nasa.gov/mission/hubble/observatory/design/"]')).toHaveCount(1);
+  await expect(references.locator('a[href="https://science.nasa.gov/mission/hubble/observatory/design/electrical-power/"]')).toHaveCount(1);
   await page.locator('#catalogScope').selectOption('leo-history');
   await page.getByRole('searchbox', {name:'Search catalog', exact:true}).fill('12399');
   await page.locator('#modelList button').filter({ hasText: 'NORAD 12399' }).click();
   await expect(page.locator('#statusMessage')).toContainText('Loaded obj/leo/space-shuttle.glb');
+  await expect(references).toHaveCount(0);
   await expect(page).toHaveURL(/catalog=leo-history&norad=12399/);
 });
