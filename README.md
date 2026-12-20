@@ -25,6 +25,12 @@ Select a satellite and expand **Catalog data** to see its mission, launch, manuf
 
 If the page stalls, check [server health](http://127.0.0.1:8000/api/health) and [data status](http://127.0.0.1:8000/api/data-update-status). One server can listen on a given address and port. Use `python server.py --port 8001 --no-data-update --no-selection-refresh` for a separate offline launch. A missing docking archive leaves the globe available. See [startup and recovery](docs/engineering/DATA_MAINTENANCE.md#startup-and-recovery).
 
+## v2.7.4 screenshots
+
+| Hubble | James Webb | Gaofen-7 02 | Qianfan 17 |
+| :---: | :---: | :---: | :---: |
+| [![Hubble spacecraft model](images/v2.7.4/thumbs/hubble.jpg)](https://arcazj.github.io/openbexi_earth_orbit/display_satellite.html?norad=20580&earth=1&at=2026-12-20T02:38:33.772Z) | [![James Webb spacecraft model](images/v2.7.4/thumbs/webb.jpg)](https://arcazj.github.io/openbexi_earth_orbit/display_satellite.html?model=telescopes%2Fwebb.glb) | [![Gaofen-7 02 spacecraft model](images/v2.7.4/thumbs/gaofen-7.jpg)](https://arcazj.github.io/openbexi_earth_orbit/display_satellite.html?norad=101644&earth=1&at=2026-12-19T19:09:50.650Z) | [![Qianfan 17 spacecraft model](images/v2.7.4/thumbs/qianfan-17.jpg)](https://arcazj.github.io/openbexi_earth_orbit/display_satellite.html?norad=101281&earth=1&at=2026-12-19T21:40:41.558Z) |
+
 ## v2.7.3 screenshots
 
 | Cosmos | Space telescopes | Stations and flight history | Satellites |
