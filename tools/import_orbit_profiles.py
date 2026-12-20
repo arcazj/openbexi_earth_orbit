@@ -12,9 +12,10 @@ from collections import defaultdict
 from pathlib import Path
 from statistics import median
 if __package__:
-    from . import argos, gravitas, kuiper, ses_models, telesat_leo, tiangong
+    from . import argos, china_leo, gravitas, kuiper, ses_models, telesat_leo, tiangong
 else:
     import argos
+    import china_leo
     import gravitas
     import kuiper
     import ses_models
@@ -383,6 +384,7 @@ def import_profiles(orbit, sources):
                 del result[previous]
             result[telesat_leo.ASSET] = telesat_leo.PROFILE
         argos.assign(result)
+        china_leo.assign(result)
     ids = [number for p in result.values() for number in p["norad"]]
     assert len(ids)==len(set(ids)) and set(ids) == records.keys() | other_regimes
     body = "{\n"+",\n".join("  "+json.dumps(k)+": "+json.dumps(v,ensure_ascii=False) for k,v in result.items())+"\n}\n"

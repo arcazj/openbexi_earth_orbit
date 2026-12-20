@@ -1,5 +1,15 @@
 # Release notes
 
+## v2.7.4 — December 20, 2026
+
+- Inspect Hubble, Webb and 13 other space telescopes with detailed surfaces and lighting that responds to the Sun. The model viewer includes downloadable Wavefront models.
+- Explore 12 Chinese low Earth orbit spacecraft designs. The guide distinguishes illustrated designs from representative platforms. The model viewer shows changes in sunlight, shadow and reflected light from Earth.
+- Review orbital data from December 20. The snapshot includes 19,637 GP/OMM records, 18,770 compatibility TLEs and 71,692 tracked identities. A spacecraft can have catalog information without a position. Use GP for six-digit catalog numbers.
+- Inspect satellite mission facts on selection and follow synchronized docking comparisons using archived elements. Launch forecasts are dated separately from confirmed events.
+- The static packages include the browser viewer and offline data. Local server features require the source distribution. The simulator remains experimental and non-operational. Check the license and third-party notices before reuse.
+
+[Downloads and checksums](https://github.com/arcazj/openbexi_earth_orbit/releases/tag/v2.7.4) · [Data notes](https://github.com/arcazj/openbexi_earth_orbit/blob/v2.7.4/docs/spacecraft/ORBITAL_DATA_UPDATE.md) · [User guide](USER_GUIDE.md)
+
 ## v2.7.3 — December 14, 2026
 
 - Adjust playback on the wider rate slider. Use Shift while dragging or pressing an arrow key for finer control. Open the calendar beside the slider or select the UTC clock to pause at an exact date and time. **↺ Now** returns to the current UTC and pauses. **Live** follows the clock.

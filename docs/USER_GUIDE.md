@@ -13,6 +13,39 @@ The left menu opens with **Views & Time** and **Tracked Objects - Matches** expa
 - Choose **Space station** on the globe or in the model viewer to open the ISS or Tiangong. Tiangong’s model shows Tianhe, Wentian and Mengtian in their deployed T configuration. [View Tiangong](../display_satellite.html?norad=48274) · [Download its OBJ](../obj/exports/tiangong.zip)
 - Choose **Telescope** or **Comets** under **Tracked Objects** to see the selected object's orbit. Choose **Back to model** above the scene to follow the telescope or comet with Earth behind it. The camera toolbar offers the full orbit, a side view and the Earth-facing or Sun-facing side at the same UTC. All 15 telescopes have an OBJ download, and retired missions offer a dated historical view. The four comet shortcuts use bundled trajectories. The data server can look up another comet by exact designation, such as **12P**. [Explore Webb at Sun–Earth L2](../index.html?observatory=webb&at=2026-12-02T00:00:00Z) · [Models and orbit data](THIRD_PARTY_NOTICES.md#telescopes-and-comets)
 
+### Recent Chinese LEO spacecraft
+
+The catalogue includes 12 illustrated exteriors covering 86 named Chinese low Earth orbit payloads launched between 1 October and 11 December 2026. Related launches can share a model. The 18 payloads identified only by generic object letters in this group retain the reference marker.
+
+| Spacecraft | Example NORAD ID | What the model shows |
+| --- | --- | --- |
+| [Gaofen-7 02](../display_satellite.html?norad=101644&earth=1&at=2026-12-15T00:30:00Z) | 101644 | Stereo camera openings and thermal blankets |
+| [Qianfan 17 / SpaceSail](../display_satellite.html?norad=101281&earth=1&at=2026-12-15T00:55:00Z) | 101281 | Flat antenna deck and one folding solar wing |
+| [Shenzhou-24](../display_satellite.html?norad=101512&earth=1&at=2026-12-15T00:30:00Z) | 101512 | Docking collar, return capsule and service module |
+| [Haidian-1](../display_satellite.html?norad=101557) | 101557 | DEAR family return section |
+| [Tiangang-01](../display_satellite.html?norad=101553) | 101553 | Navigation platform and dish antennas |
+| [Tanluozhe-1 A](../display_satellite.html?norad=101330) and [B/C/D](../display_satellite.html?norad=101333) | 101330, 101333 | Main spacecraft and smaller companions |
+| [Hulianwang / Guowang](../display_satellite.html?norad=101424) and [Xiguang-4 01](../display_satellite.html?norad=101142) | 101424, 101142 | Representative communications and imaging platforms |
+| [Yaogan-50](../display_satellite.html?norad=101520), [compact Yaogan](../display_satellite.html?norad=101642) and [Shijian-24](../display_satellite.html?norad=101415) | 101520, 101642, 101415 | Representative closed spacecraft bodies with illustrative wings |
+
+Choose **Show Earth** or **Show Orbit** with a valid orbital position to display **Lighting**. Use **Roll** to turn the model about its Earth-facing axis. Articulated wings rotate about the spar toward the Sun. **Sun-facing view** appears under **More views** on smaller screens. The angle and wing motion are simulated.
+
+The dated examples use the December 2026 element snapshot. If the available elements no longer cover that UTC, select a time near their epoch or turn off both orbit layers to inspect the studio model. For an eclipse example with the December snapshot, compare [Gaofen in shadow](../display_satellite.html?norad=101644&earth=1&at=2026-12-15T00:00:00Z) with [Gaofen in partial sunlight](../display_satellite.html?norad=101644&earth=1&at=2026-12-15T00:05:32Z). The **Photorealistic**, **Scientific** and **Inspection** modes use the lighting described below.
+
+Download the GLB or extract the complete OBJ archive with its MTL, textures and source notes. The files show a static deployed configuration. See [model sources and limitations](THIRD_PARTY_NOTICES.md#chinese-leo-spacecraft).
+
+### Telescope lighting and pointing
+
+All 15 telescopes have a **Lighting** menu in close-up. Open [Hubble above Earth](../index.html?observatory=hubble&observatoryView=object&at=2026-12-02T00:56:00Z), [Webb’s mirror view](../index.html?observatory=webb&observatoryView=object&at=2026-12-02T00:00:00Z), [Chandra’s instrument view](../index.html?observatory=chandra&observatoryView=object&at=2026-12-02T00:00:00Z) or [Gaia during its mission](../index.html?observatory=gaia&observatoryView=object&at=2020-06-01T00:00:00Z). Drag to orbit the camera. Switch to **Sun-facing view** to see the side facing the Sun at the same UTC.
+
+Adjust **Optical axis to Sun** to change the telescope’s pointing. Gaia, Hipparcos and Planck instead offer **Spin axis to Sun**. On Hubble, Chandra, XMM-Newton and Fermi the solar wings turn to follow the Sun as you change the angle. Fixed panels move with the spacecraft. The pointing, slider limits and wing motion are illustrative. The orbit data supplies positions and velocities only.
+
+- **Photorealistic** adds fill light and filmic exposure to show details on the shaded side. Surfaces near Earth can reflect the sunlit globe. Deep-space telescopes use a simulated reflection environment.
+- **Scientific** uses the calculated sunlight, Earth shadow and an estimate of Earthshine. Webb’s cold side and Hubble in eclipse can look almost black. Use **Sun-facing view** to see the illuminated side.
+- **Inspection** uses fixed studio lighting. The separate **Inspect model** viewer also uses studio lighting and offers GLB and OBJ downloads.
+
+To watch Hubble emerge from Earth’s shadow, [start at 00:23:50 UTC on 2 December 2026](../index.html?observatory=hubble&observatoryView=object&at=2026-12-02T00:23:50Z) and play at one second per second. The lighting indicator reports partial sunlight during the transition. Turning off **Show Earth** hides the globe while preserving its shadow and reflections.
+
 ## Satellite facts
 
 Search by name or NORAD ID and open **Catalog data** on the globe or **Satellite Facts** in the model viewer. Mission type, manufacturer, bus, owner, operator, launch date, launch vehicle, mass, planned lifetime and power appear when sources provide them. Missing values stay blank or are omitted. A catalog owner can differ from the operator. Estimated masses and uncertain mission types are marked.

@@ -27230,6 +27230,17 @@
       "DECAY_DATE": "2023-12-10"
     }
   ],
+  "FLOCK 4G-13": [
+    {
+      "OBJECT_NAME": "FLOCK 4G-13",
+      "OBJECT_ID": "2025-009N",
+      "NORAD_CAT_ID": "62621",
+      "OBJECT_TYPE": "PAY",
+      "LAUNCH_DATE": "2025-01-14",
+      "LAUNCH_SITE": "AFWTR",
+      "DECAY_DATE": "2026-12-19"
+    }
+  ],
   "FLOCK 4G-16": [
     {
       "OBJECT_NAME": "FLOCK 4G-16",
@@ -60667,6 +60678,17 @@
       "DECAY_DATE": "2024-08-09"
     }
   ],
+  "STARLINK-1166": [
+    {
+      "OBJECT_NAME": "STARLINK-1166",
+      "OBJECT_ID": "2020-006S",
+      "NORAD_CAT_ID": "45060",
+      "OBJECT_TYPE": "PAY",
+      "LAUNCH_DATE": "2020-01-29",
+      "LAUNCH_SITE": "AFETR",
+      "DECAY_DATE": "2026-12-19"
+    }
+  ],
   "STARLINK-11664 [DTC]": [
     {
       "OBJECT_NAME": "STARLINK-11664 [DTC]",
@@ -72657,6 +72679,17 @@
       "DECAY_DATE": "2025-12-11"
     }
   ],
+  "STARLINK-30191": [
+    {
+      "OBJECT_NAME": "STARLINK-30191",
+      "OBJECT_ID": "2023-102K",
+      "NORAD_CAT_ID": "57413",
+      "OBJECT_TYPE": "PAY",
+      "LAUNCH_DATE": "2023-07-20",
+      "LAUNCH_SITE": "AFWTR",
+      "DECAY_DATE": "2026-12-20"
+    }
+  ],
   "STARLINK-30192": [
     {
       "OBJECT_NAME": "STARLINK-30192",
@@ -76980,6 +77013,17 @@
       "DECAY_DATE": "2026-10-04"
     }
   ],
+  "STARLINK-4394": [
+    {
+      "OBJECT_NAME": "STARLINK-4394",
+      "OBJECT_ID": "2022-099C",
+      "NORAD_CAT_ID": "53467",
+      "OBJECT_TYPE": "PAY",
+      "LAUNCH_DATE": "2022-08-12",
+      "LAUNCH_SITE": "AFWTR",
+      "DECAY_DATE": "2026-12-20"
+    }
+  ],
   "STARLINK-44": [
     {
       "OBJECT_NAME": "STARLINK-44",
@@ -78078,6 +78122,17 @@
       "LAUNCH_DATE": "2022-09-24",
       "LAUNCH_SITE": "AFETR",
       "DECAY_DATE": "2026-07-01"
+    }
+  ],
+  "STARLINK-5040": [
+    {
+      "OBJECT_NAME": "STARLINK-5040",
+      "OBJECT_ID": "2022-119AE",
+      "NORAD_CAT_ID": "53914",
+      "OBJECT_TYPE": "PAY",
+      "LAUNCH_DATE": "2022-09-24",
+      "LAUNCH_SITE": "AFETR",
+      "DECAY_DATE": "2026-12-18"
     }
   ],
   "STARLINK-5041": [
@@ -81719,6 +81774,17 @@
       "LAUNCH_DATE": "2021-08-17",
       "LAUNCH_SITE": "FRGUI",
       "DECAY_DATE": "2024-09-05"
+    }
+  ],
+  "SUOMI NPP": [
+    {
+      "OBJECT_NAME": "SUOMI NPP",
+      "OBJECT_ID": "2011-061A",
+      "NORAD_CAT_ID": "37849",
+      "OBJECT_TYPE": "PAY",
+      "LAUNCH_DATE": "2011-10-28",
+      "LAUNCH_SITE": "AFWTR",
+      "DECAY_DATE": "2026-12-12"
     }
   ],
   "SUPERVIEW-1 01": [

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { lightLeoModel } from './leoLighting.js';
 import { createComparisonOrbitLayer } from './comparisonOrbitLayer.js';
 import { fullOrbitCameraFrame } from './orbit/selectedOrbitCurve.js';
 import { eciToGeodetic, gstime, json2satrec, propagate, twoline2satrec } from '../vendor/satellite.js/7.1.0/satellite.es.js';
@@ -118,7 +119,7 @@ export function poseFromState(state, date, id, orbit, orientation = {}) {
     return {position, velocity, attitude, rotation, geodetic:eciToGeodetic(state.position,rotation)};
 }
 
-export function createModelEarthView({scene, camera, controls, axes, grid, viewportWidth, redraw}) {
+export function createModelEarthView({scene, camera, controls, axes, grid, viewportWidth, redraw, studioLights}) {
     const earthBox = document.getElementById('modelEarth');
     const footprint = document.getElementById('modelFootprint');
     const notice = document.getElementById('modelBeamNotice');
@@ -185,6 +186,7 @@ export function createModelEarthView({scene, camera, controls, axes, grid, viewp
         clearInterval(timer);
         if (active) {
             const {root, saved} = active;
+            active.lighting?.dispose();
             active = null;
             scene.remove(earth, marker);
             root.position.copy(saved.position);
@@ -238,9 +240,10 @@ export function createModelEarthView({scene, camera, controls, axes, grid, viewp
     controls.addEventListener('change', reportCameraDistance);
     function preset(mode = cameraMode) {
         if (!active) return false;
+        if (mode === 'sunward' && !active.lighting) mode = 'inspect';
         cameraMode = mode === 'orbit' && !active.segments?.length ? 'inspect' : mode;
         for (const button of document.querySelectorAll('#modelInspectionViews [aria-pressed=true]')) button.setAttribute('aria-pressed','false');
-        followBehind = cameraMode === 'inspect';
+        followBehind = cameraMode === 'inspect' || cameraMode === 'sunward';
         cameraButtons.forEach(button => {
             button.setAttribute('aria-pressed', String(button.dataset.earthCamera === cameraMode));
         });
@@ -253,7 +256,8 @@ export function createModelEarthView({scene, camera, controls, axes, grid, viewp
         camera.fov = active.saved.fov;
         const radial = earth.position.clone().normalize().negate();
         const tan = Math.tan(THREE.MathUtils.degToRad(camera.fov/2));
-        marker.visible = cameraMode !== 'inspect' && !active.root.isPoints;
+        marker.visible = !followBehind && !active.root.isPoints;
+        if (cameraMode === 'sunward') radial.copy(active.lightState.sun);
         if (cameraMode === 'orbit') {
             const {pose, segments} = active;
             const normal = pose.position.clone().cross(pose.velocity).normalize();
@@ -341,6 +345,7 @@ export function createModelEarthView({scene, camera, controls, axes, grid, viewp
         active.root.updateMatrixWorld(true);
         earth.position.copy(pose.position).negate();
         earth.rotation.set(0,pose.rotation,0);
+        active.lighting?.update(date);
         locationText.hidden = false;
         locationText.textContent = date.toISOString().slice(0,19).replace('T',' ')+' UTC · '+formatTlePosition(pose.geodetic);
     }
@@ -394,6 +399,7 @@ export function createModelEarthView({scene, camera, controls, axes, grid, viewp
             activate(root, scaleInfo, selected || id, view);
             active.elements = elements;
             root.position.set(0,0,0);
+            if (root.userData.leoExterior) active.lighting = lightLeoModel(scene,earth,active,studioLights);
             earth.name = 'Earth at propagated UTC';
             applyPose(pose,date);
             setLayers();
@@ -404,7 +410,8 @@ export function createModelEarthView({scene, camera, controls, axes, grid, viewp
             const timeLabel = fixedUtc ? 'Orbit snapshot '+date.toISOString().slice(0,19).replace('T',' ')+' UTC' : 'Live SGP4 orbit';
             const reference = attachment && (id===attachment.host.key ? attachment.host.name : attachment.vehicle.name);
             status.textContent = 'NORAD '+id+' · '+timeLabel+(reference ? ' · Assembly orbit from '+reference : '')+' · True-scale WGS84 Earth · '+elements.source+(elements.line1 ? ' · TLE epoch ' : ' · OMM epoch ')+elements.epoch+
-                (root.isPoints ? ' · Position marker.' : Object.keys(orientation).length
+                (root.userData.leoExterior ? ' · '+root.userData.referenceStatus+'. Simulated pointing.' :
+                root.isPoints ? ' · Position marker.' : Object.keys(orientation).length
                     ? ' · Modeled attitude with app rotation offsets.' : ' · Modeled Earth-pointing attitude.');
             if (!fixedUtc) timer = setInterval(() => {
                 if (token !== serial) return;
@@ -420,7 +427,8 @@ export function createModelEarthView({scene, camera, controls, axes, grid, viewp
                     }
                     if (orbitBox.checked) setLayers();
                     if (followBehind) {
-                        camera.position.copy(next.position.clone().setLength(camera.position.distanceTo(controls.target)));
+                        const direction = cameraMode==='sunward' ? active.lightState.sun : next.position;
+                        camera.position.copy(direction.clone().setLength(camera.position.distanceTo(controls.target)));
                         controls.update();
                     }
                     redraw();
@@ -446,6 +454,7 @@ export function createModelEarthView({scene, camera, controls, axes, grid, viewp
     });
     return {
         refresh, reset, preset, setLayers,
+        get lighting() { return active?.lighting; },
         inspectDetail() { manualView(); cameraMode = 'inspect'; },
         get active() { return Boolean(active); }
     };

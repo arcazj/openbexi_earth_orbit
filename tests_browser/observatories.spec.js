@@ -233,6 +233,53 @@ test('satellite camera presets follow Hubble in the main scene and retain manual
     expect(errors).toEqual([]);
 });
 
+test('telescope lighting follows UTC and preserves time for optical and spin axes', async({page})=>{
+    test.setTimeout(240000);
+    const errors=[];
+    page.on('pageerror',e=>errors.push(e.message));
+    page.on('console',m=>{if (/Shader Error|VALIDATE_STATUS|GL_INVALID/.test(m.text())) errors.push(m.text());});
+    const light=page.locator('#observatoryLightMode');
+    const label=page.locator('#observatorySunlight');
+    const canvas=page.locator('#observatorySky canvas');
+    const clock=page.locator('#observatoryAt');
+    const camera=name=>page.locator('#observatoryOrbitBar [data-camera="'+name+'"]');
+    for (const id of ['hubble','webb','chandra','gaia']) {
+        const day=id==='gaia'?'2020-06-01':'2026-12-02';
+        await start(page,'index.html?observatory='+id+'&at='+day+'T00:00:00Z&observatoryView=object');
+        await expect(page.locator('#observatorySky .model-caption')).toBeVisible({timeout:45000});
+        await expect(light).toHaveValue('photo');
+        await expect(page.locator('#observatoryAxis')).toHaveText(id==='gaia'?'Spin axis to Sun':'Optical axis to Sun');
+        if (id==='hubble') {
+            await expect(label).toContainText('Umbra');
+            await at(page,'2026-12-02T00:23:58');
+            await expect(label).toContainText('Penumbra');
+            await at(page,'2026-12-02T00:40:00');
+        } else {
+            await expect(camera('object')).toHaveAttribute('aria-pressed','true');
+            if (id==='webb') await expect(page.locator('#observatoryAngle')).toHaveAttribute('max','135');
+            else await expect(camera('object')).toHaveText('Instrument view');
+        }
+        await expect(label).toHaveText('Full sunlight');
+        const utc=await clock.inputValue();
+        const original=await canvas.screenshot();
+        await light.selectOption('scientific');
+        expect(original.equals(await canvas.screenshot())).toBe(false);
+        await light.selectOption('inspection');
+        await expect(label).toHaveText('Fixed studio lighting');
+        const angle=id==='gaia'?'122':'100';
+        await page.locator('#observatoryAngle').fill(angle);
+        await expect(page.locator('#observatoryDegrees')).toHaveText(angle+'°');
+        await light.selectOption('photo');
+        await camera('sunward').evaluate(button=>button.click());
+        await expect(camera('sunward')).toHaveAttribute('aria-pressed','true');
+        expect(original.equals(await canvas.screenshot())).toBe(false);
+        await expect(clock).toHaveValue(utc);
+        await page.locator('#observatoryFollow').click();
+        await expect(light).toBeHidden();
+    }
+    expect(errors).toEqual([]);
+});
+
 test('Back restores the selected space station, its model link and its paused camera',async({page})=>{
     test.setTimeout(150000);
     await start(page);

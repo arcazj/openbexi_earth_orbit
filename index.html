@@ -5699,6 +5699,7 @@
 
         const earthToSatellite = V_TMP2.copy(satPos).normalize();
         const sunDirection = V_TMP3.copy(sunSceneVectorFromJD(jDay, 1)).normalize();
+        detailedSatelliteModel.userData.updateSun?.(sunDirection, satPos.clone().multiplyScalar(6378.137 / EARTH_SCENE_RADIUS));
         const sunlitEarthFactor = Math.max(
             SELECTED_MODEL_EARTH_ALBEDO_MIN_FACTOR,
             Math.max(0, earthToSatellite.dot(sunDirection))

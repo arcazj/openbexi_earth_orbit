@@ -1,0 +1,30 @@
+{
+  "schemaVersion": 1,
+  "version": "2.7.4",
+  "tag": "v2.7.4",
+  "previousTag": "v2.7.3",
+  "previousPublicCommit": "97193dfdb68cdf877c2cec54224e8d7bc91dd169",
+  "kind": "source-and-static",
+  "releasedAt": "2026-12-20",
+  "repository": "arcazj/openbexi_earth_orbit",
+  "visibility": "public",
+  "downloads": [
+    "https://github.com/arcazj/openbexi_earth_orbit/releases/download/v2.7.4/openbexi-earth-orbit-2.7.4.zip",
+    "https://github.com/arcazj/openbexi_earth_orbit/releases/download/v2.7.4/openbexi-earth-orbit-2.7.4.tar.gz",
+    "https://github.com/arcazj/openbexi_earth_orbit/releases/download/v2.7.4/openbexi-node-sbom-2.7.4.cdx.json",
+    "https://github.com/arcazj/openbexi_earth_orbit/releases/download/v2.7.4/release-verification.json",
+    "https://github.com/arcazj/openbexi_earth_orbit/releases/download/v2.7.4/SHA256SUMS.txt"
+  ],
+  "limitations": [
+    "experimental and non-operational",
+    "software-rendered performance targets remain open",
+    "independent scientific and security review pending",
+    "physical GPU, Safari, iOS and full accessibility qualification pending",
+    "legacy asset provenance review incomplete"
+  ],
+  "runtimeInventory": "release/evidence/openbexi-node-sbom-2.7.4.cdx.json",
+  "sourceArchives": [
+    "https://github.com/arcazj/openbexi_earth_orbit/archive/refs/tags/v2.7.4.zip",
+    "https://github.com/arcazj/openbexi_earth_orbit/archive/refs/tags/v2.7.4.tar.gz"
+  ]
+}

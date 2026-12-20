@@ -6,7 +6,7 @@ This simulator is designed for learning and training at every level, from beginn
 
 **[click here for a live demo](https://arcazj.github.io/openbexi_earth_orbit/index.html)**
 
-**[v2.7.3](https://github.com/arcazj/openbexi_earth_orbit/releases/tag/v2.7.3)** · [Release notes](docs/RELEASE_NOTES.md) · [Source ZIP](https://github.com/arcazj/openbexi_earth_orbit/archive/refs/tags/v2.7.3.zip) · [Source TAR.GZ](https://github.com/arcazj/openbexi_earth_orbit/archive/refs/tags/v2.7.3.tar.gz) · [Packaged v2.7.1 downloads and checksums](https://github.com/arcazj/openbexi_earth_orbit/releases/tag/v2.7.1)
+**[v2.7.4](https://github.com/arcazj/openbexi_earth_orbit/releases/tag/v2.7.4)** · [Release notes](docs/RELEASE_NOTES.md) · [Download ZIP](https://github.com/arcazj/openbexi_earth_orbit/releases/download/v2.7.4/openbexi-earth-orbit-2.7.4.zip) · [Download TAR.GZ](https://github.com/arcazj/openbexi_earth_orbit/releases/download/v2.7.4/openbexi-earth-orbit-2.7.4.tar.gz) · [SHA-256 checksums](https://github.com/arcazj/openbexi_earth_orbit/releases/download/v2.7.4/SHA256SUMS.txt) · [Source ZIP](https://github.com/arcazj/openbexi_earth_orbit/archive/refs/tags/v2.7.4.zip) · [Source TAR.GZ](https://github.com/arcazj/openbexi_earth_orbit/archive/refs/tags/v2.7.4.tar.gz)
 
 ## Quick Start
 
@@ -18,6 +18,8 @@ npm run serve
 ```
 
 Open [the local app](http://127.0.0.1:8000/index.html) in a WebGL 2 browser.
+
+Explore recent Chinese LEO spacecraft in the local model viewer. Open [Gaofen-7 02](http://127.0.0.1:8000/display_satellite.html?norad=101644&earth=1&at=2026-12-15T00:30:00Z), [Qianfan 17](http://127.0.0.1:8000/display_satellite.html?norad=101281&earth=1&at=2026-12-15T00:55:00Z) or [Shenzhou-24](http://127.0.0.1:8000/display_satellite.html?norad=101512&earth=1&at=2026-12-15T00:30:00Z). The [model guide](docs/USER_GUIDE.md#recent-chinese-leo-spacecraft) lists coverage, lighting controls and download options.
 
 Select a satellite and expand **Catalog data** to see its mission, launch, manufacturer, mass and other published specifications. The extra reference files load on selection. See the [user guide](docs/USER_GUIDE.md#satellite-facts) for coverage and sources.
 

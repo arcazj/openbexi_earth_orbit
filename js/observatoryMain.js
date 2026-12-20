@@ -21,6 +21,8 @@ export function mountObservatoryMain(clock, results, holdCamera, globeVisuals) {
         <button type="button" data-camera="orbit" id="observatoryFollow">View full orbit</button>
         <button type="button" data-camera="reference"></button>
         <button type="button" data-camera="nadir"></button>
+        <button type="button" data-camera="object" hidden>Mirror view</button>
+        <button type="button" data-camera="sunward" hidden>Sun-facing view</button>
         <button id="observatoryInspect" type="button">Inspect model</button>
         <button id="observatoryContext" type="button" hidden>Show Sun and Earth</button></div>
         <div class="pair-main-actions">
@@ -37,6 +39,18 @@ export function mountObservatoryMain(clock, results, holdCamera, globeVisuals) {
         <div class="observatory-heading"><h2 id="observatoryName"></h2><button id="observatoryBack" type="button">Back</button></div>
         <p id="observatoryFrame"></p>
         <p id="observatoryModelStatus" role="status" hidden></p>
+        <div id="observatoryLighting" hidden>
+            <label for="observatoryLightMode">Lighting</label>
+            <select id="observatoryLightMode">
+                <option value="photo">Photorealistic</option>
+                <option value="scientific">Scientific</option>
+                <option value="inspection">Inspection</option>
+            </select>
+            <span id="observatorySunlight"></span>
+            <label id="observatoryAxis" for="observatoryAngle">Optical axis to Sun</label>
+            <output id="observatoryDegrees" for="observatoryAngle"></output>
+            <input type="range" id="observatoryAngle" min="60" max="150" value="110" step="1">
+        </div>
         <label for="observatoryAt">Simulation date (UTC)</label><input id="observatoryAt" type="datetime-local" step="1">
         <button id="observatoryGo" type="button">Go</button>
         <button id="observatoryHistory" type="button" hidden></button>
@@ -53,6 +67,19 @@ export function mountObservatoryMain(clock, results, holdCamera, globeVisuals) {
     const preset=mode=>presets.find(b=>b.dataset.camera===mode);
     const home=viewport.querySelector('.model-home');
     const showEarth=el('observatoryShowEarth');
+    const lightMode=el('observatoryLightMode'),angle=el('observatoryAngle');
+    function onLight({fraction}) {
+        const text=lightMode.value==='inspection'?'Fixed studio lighting':
+            fraction===1?'Full sunlight':fraction===0?'Earth’s shadow · Umbra':
+            'Penumbra · '+Math.round(fraction*100)+'% sunlight';
+        const status=el('observatorySunlight');
+        if (status.textContent!==text) status.textContent=text;
+    }
+    lightMode.onchange=angle.oninput=()=>{
+        el('observatoryDegrees').value=angle.value+'°';
+        scene.setLighting(lightMode.value,Number(angle.value));
+        onLight(scene.closeup.lightState);
+    };
     const download=document.createElement('a');
     download.id='observatoryDownload';download.textContent='Download OBJ with materials';download.download='';
     el('selectedModelViewerLink').after(download);
@@ -98,6 +125,7 @@ export function mountObservatoryMain(clock, results, holdCamera, globeVisuals) {
         presets.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.camera===mode)));
         showEarth.disabled=scene.local && !scene.isClose;
         showEarth.checked=!showEarth.disabled && scene.showEarth;
+        el('observatoryLighting').hidden=!scene.isClose || !scene.closeup.solarModel;
         el('observatoryModelStatus').hidden=!scene.isClose || !el('observatoryModelStatus').textContent;
     }
     function onModel(message) {
@@ -119,6 +147,7 @@ export function mountObservatoryMain(clock, results, holdCamera, globeVisuals) {
             el('observatoryRange').textContent='Unavailable';
             el('observatorySpeed').textContent='Unavailable';
             el('observatoryModelStatus').hidden=true;
+            el('observatoryLighting').hidden=true;
             poseSecond=undefined;
         }
     }
@@ -149,6 +178,9 @@ export function mountObservatoryMain(clock, results, holdCamera, globeVisuals) {
         el('selectedModelPreview').replaceChildren();
         previewAddress();
         el('observatoryName').textContent=item.name;el('observatoryInspect').hidden=item.kind!=='telescope';
+        preset('object').hidden=item.kind!=='telescope' || item.id==='hubble';
+        preset('object').textContent=item.id==='webb'?'Mirror view':'Instrument view';
+        preset('sunward').hidden=item.kind!=='telescope';
         el('observatoryInspect').setAttribute('aria-expanded','false');
         labelCamera(preset('behind'),'Behind',item.name);
         labelCamera(preset('home'),'Earth behind',item.name);
@@ -165,9 +197,15 @@ export function mountObservatoryMain(clock, results, holdCamera, globeVisuals) {
             const {ObservatoryOrbitScene}=await import('./observatoryOrbitScene.js');
             if (item!==next) return;
             if (!scene) {
-                scene=new ObservatoryOrbitScene(el('observatorySky'),{onView,onModel,onPose,onLocate,globeVisuals});
+                scene=new ObservatoryOrbitScene(el('observatorySky'),{onView,onModel,onPose,onLocate,onLight,globeVisuals});
                 scene.select(next,view);
             }
+            lightMode.value=scene.closeup.lightMode;
+            el('observatoryAxis').textContent=scene.closeup.spinAxis?'Spin axis to Sun':'Optical axis to Sun';
+            angle.min=scene.closeup.minAngle;
+            angle.max=scene.closeup.maxAngle;
+            angle.value=scene.closeup.sunAngle;
+            el('observatoryDegrees').value=angle.value+'°';
             const {index}=await catalog();
             if (item!==next) return;
             const entries=index[item.id] || [];

@@ -1,6 +1,6 @@
 # Release checklist
 
-Version 2.7.3 uses the stable distribution channel. The tag identifies the source commit. The packaged v2.7.1 downloads and checksums remain available on the v2.7.1 release page. [v2.7.3 source](https://github.com/arcazj/openbexi_earth_orbit/tree/v2.7.3) · [Runtime SBOM](../../release/evidence/openbexi-node-sbom-2.7.3.cdx.json) · [Previous tag](https://github.com/arcazj/openbexi_earth_orbit/tree/v2.7.2)
+Version 2.7.4 uses the stable distribution channel. The [release](https://github.com/arcazj/openbexi_earth_orbit/releases/tag/v2.7.4) pairs the tagged source with static ZIP and TAR.GZ downloads, checksums and a [runtime inventory](../../release/evidence/openbexi-node-sbom-2.7.4.cdx.json). [Previous source](https://github.com/arcazj/openbexi_earth_orbit/tree/97193dfdb68cdf877c2cec54224e8d7bc91dd169)
 
 1. Verify version/feature metadata, final license/contact, retained upstream notices and concise current docs. Keep frozen corpus bytes unchanged.
 2. Review the changes since the previous public release for credentials, private agreements, internal prompts and unintended runtime data.

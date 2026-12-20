@@ -6,16 +6,18 @@ import {createEarthDayNightMaterial, sunECI} from './drawDayNight.js';
 import {isScenePointOccludedByEarth} from './satelliteTLELoader.js';
 import {position, rotatingPosition} from './observatoryData.js';
 import {ObservatoryCloseView} from './observatoryCloseView.js';
+import {spacecraftLight} from './spacecraftLighting.js';
 
 const AU=149597870.7, EARTH=6378.137, SUN=695700;
 const origin=[0,0,0];
 const vector=(p,scale=1)=>new THREE.Vector3(p[0]/scale,p[2]/scale,-p[1]/scale);
 
 export class ObservatoryOrbitScene {
-    constructor(host, {onView,onModel,onPose,onLocate,globeVisuals}) {
+    constructor(host, {onView,onModel,onPose,onLocate,onLight,globeVisuals}) {
         this.host=host;
         this.onView=onView;
         this.onPose=onPose;
+        this.onLight=onLight;
         this.onLocate=onLocate;
         this.globeVisuals=globeVisuals;
         this.mode='orbit';
@@ -23,6 +25,7 @@ export class ObservatoryOrbitScene {
         this.renderer=new THREE.WebGLRenderer({alpha:true,antialias:true,powerPreference:'low-power'});
         this.renderer.setPixelRatio(Math.min(devicePixelRatio,2));
         this.renderer.autoClear=false;
+        this.renderer.shadowMap.type=THREE.PCFShadowMap;
         host.prepend(this.renderer.domElement);
         this.renderer.domElement.setAttribute('aria-label','3D orbit. Drag to rotate, right-drag to pan, scroll or pinch to zoom.');
         this.world=new THREE.Scene();
@@ -60,13 +63,14 @@ export class ObservatoryOrbitScene {
         this.resize.observe(host);
     }
 
-    get isClose() {return ['object','side','nadir','home','behind'].includes(this.mode);}
+    get isClose() {return ['object','side','nadir','home','behind','sunward'].includes(this.mode);}
 
     syncVisuals() {
         const {earth,stars,sky,radius,showSky,dayNight}=this.globeVisuals();
         let changed=false;
         if (this.earth && earth && earth!==this.earth.material.map) {
             this.earth.material.map=earth;this.earth.material.needsUpdate=true;changed=true;
+            this.closeup.applyLight();
         }
         if (this.earth) {
             const enabled=this.earth.material.userData.dayNightUniforms.earthDayNightEnabled;
@@ -193,6 +197,14 @@ export class ObservatoryOrbitScene {
         this.render();
     }
 
+    setLighting(mode,angle) {
+        this.closeup.lightMode=mode;
+        this.closeup.sunAngle=angle;
+        this.closeup.applyLight();
+        if (this.isClose) this.closeup.follow(this.axes,this.camera,this.controls);
+        this.render();
+    }
+
     fitOverview(mode) {
         const halfAngle=Math.atan(Math.tan(THREE.MathUtils.degToRad(this.camera.fov/2))*Math.min(1,this.camera.aspect));
         let frame;
@@ -266,6 +278,16 @@ export class ObservatoryOrbitScene {
         const sunlight=this.earth.material.userData.dayNightUniforms.earthSunDirection.value;
         if (this.sun) sunlight.copy(this.sun.position).sub(this.earth.position).normalize();
         else sunlight.copy(vector(sunECI(jd).toArray()));
+        if (this.closeup.solarModel) {
+            const earth=this.earth.position.clone().sub(p).multiplyScalar(this.scale);
+            const sun=this.sun ? this.sun.position.clone().sub(p).multiplyScalar(this.scale)
+                : sunlight.clone().multiplyScalar(AU).add(earth);
+            this.closeup.lightState=spacecraftLight(sun,earth);
+            this.closeup.globe=this.earth;
+            this.closeup.north=new THREE.Vector3(0,1,0).applyQuaternion(this.skyGroup.quaternion);
+            this.closeup.applyLight();
+            this.onLight?.(this.closeup.lightState);
+        }
         this.onPose(seconds,this.local?p.length()*this.scale:Math.hypot(...object.slice(0,3)),Math.hypot(...object.slice(3)));
         if (this.isClose && draw) this.closeup.follow(this.axes,this.camera,this.controls);
         if (draw) this.render();
@@ -290,20 +312,28 @@ export class ObservatoryOrbitScene {
         this.renderer.render(this.world,perspective);
         const w=this.host.clientWidth,h=this.host.clientHeight;
         const distance=this.camera.position.length();
-        const visibleModel=close && this.closeup.radius>0 && this.closeup.radius*h/Math.max(.001,distance*Math.tan(THREE.MathUtils.degToRad(this.camera.fov/2)))>=8;
+        const diameter=this.closeup.radius*h/Math.max(.001,distance*Math.tan(THREE.MathUtils.degToRad(this.camera.fov/2)));
+        const visibleModel=close && this.closeup.radius>0 && diameter>=8;
         if (visibleModel) {
             this.renderer.clearDepth();
-            this.renderer.render(this.closeup.scene,this.camera);
+            if (this.closeup.lighting) this.closeup.lighting.render(this.renderer,this.camera,diameter);
+            else this.renderer.render(this.closeup.scene,this.camera);
         }
         const earth=this.earth.position;
         const blocked=this.earth.visible && isScenePointOccludedByEarth(target.clone().sub(earth),perspective.position.clone().sub(earth),EARTH/this.scale,0);
         const positions=[];
+        const occlusion=visibleModel && this.closeup.solarModel ? new THREE.Raycaster() : null;
         for (const [id,{point,node}] of this.labels) {
             const v=close && id==='object' ? new THREE.Vector3().project(this.camera) : point.clone().project(perspective);
             const outside=Math.abs(v.x)>1 || Math.abs(v.y)>1 || Math.abs(v.z)>1;
             node.hidden=outside || (id==='object' && blocked) ||
                 (id==='earth' && (!this.earth.visible || (visibleModel && this.mode==='home'))) ||
                 (id==='sun' && !this.sun.visible);
+            // A background marker must not be painted onto the foreground optics.
+            if (!node.hidden && id!=='object' && occlusion) {
+                occlusion.setFromCamera(v,this.camera);
+                node.hidden=occlusion.intersectObject(this.closeup.body).some(hit=>hit.object.visible);
+            }
             if (id==='object') this.onLocate(blocked?'Behind Earth · Locate':outside?'Outside view · Locate':'');
             if (node.hidden) continue;
             const x=(v.x+1)*w/2, y=(1-v.y)*h/2;

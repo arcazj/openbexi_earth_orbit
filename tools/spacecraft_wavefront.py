@@ -7,12 +7,14 @@ import struct
 import zipfile
 
 if __package__:
+    from .telescope_finishes import BLANKETS, foil_maps
     from . import mep
-    from .spacecraft_textures import blanket_maps, geo_laminate, observatory_foil
+    from .spacecraft_textures import blanket_maps, geo_laminate
     from .build_orbit_models import DATA, ROOT, WAVEFRONT_EXPORTS, Glb, rotate, model, write_if_changed
 else:
+    from telescope_finishes import BLANKETS, foil_maps
     import mep
-    from spacecraft_textures import blanket_maps, geo_laminate, observatory_foil
+    from spacecraft_textures import blanket_maps, geo_laminate
     from build_orbit_models import DATA, ROOT, WAVEFRONT_EXPORTS, Glb, rotate, model, write_if_changed
 
 
@@ -45,8 +47,11 @@ def wavefront(name, glb):
     for mat in doc["materials"]:
         pbr = mat["pbrMetallicRoughness"]
         rough, metal = pbr["roughnessFactor"], pbr["metallicFactor"]
+        specular = [.04+.36*metal]*3
+        if telescope or doc["extras"].get("leoExterior"):
+            specular = [.04*(1-metal)+metal*c for c in pbr["baseColorFactor"][:3]]
         materials.extend(["newmtl "+mat["name"].replace(" ", "_"), "Kd "+numbers(pbr["baseColorFactor"][:3]),
-                          "Ks "+numbers([.04+.36*metal]*3), "Ns "+format(2/rough**2-2, ".4g"),
+                          "Ks "+numbers(specular), "Ns "+format(2/rough**2-2, ".4g"),
                           "Pr "+str(rough), "Pm "+str(metal), "illum 2"])
         for field, reference in (("map_Kd", pbr.get("baseColorTexture")), ("norm", mat.get("normalTexture")),
                                  ("map_Pr", pbr.get("metallicRoughnessTexture"))):
@@ -56,7 +61,9 @@ def wavefront(name, glb):
             data = bytes(view(doc["images"][image]["bufferView"]))
             # The author's blanket normals change bitangent sign with the OBJ V flip.
             # Wavefront roughness is a scalar image, glTF packs it in the green channel.
-            if field in ("norm", "map_Pr"):
+            if field in ("norm", "map_Pr") and mat["name"] in BLANKETS:
+                data = foil_maps(name == "webb")[2 if field == "norm" else 3]
+            elif field in ("norm", "map_Pr"):
                 size = struct.unpack_from(">I", data, 16)[0]
                 data = blanket_maps(wavefront=True, size=size)[0 if field == "norm" else 1]
             digest = hashlib.sha256(data).digest()
@@ -66,10 +73,9 @@ def wavefront(name, glb):
                 texture_paths[digest] = path
                 files[path] = data
             materials.append(field+" "+texture_paths[digest])
-        if mat["name"] in ("Observatory silver blanket", "Sunshield silicon coating"):
-            path = "textures/blanket-specular.png"
-            files[path] = observatory_foil(specular=True)
-            materials.append("map_Ks "+path)
+            if field == "map_Kd" and mat["name"] in BLANKETS:
+                # The neutral seam tape darkens both diffuse and specular reflectance.
+                materials.append("map_Ks "+texture_paths[digest])
         materials.append("")
     vertex_base = uv_base = 1
     for node_id in doc["scenes"][doc["scene"]]["nodes"]:
@@ -102,12 +108,8 @@ def wavefront(name, glb):
     files[name+".obj"] = out.getvalue().encode()
     files[name+".mtl"] = "\n".join(materials).encode()
     extras = doc["extras"]
-    if telescope and name == "hubble":
-        extras = {"dimensionNote":"Existing OpenBEXI deployed exterior. Proportions and hardware details are approximate.",
-                  "visualReferences":["https://science.nasa.gov/mission/hubble/",doc["extras"]["source"]],
-                  "catalogCredit":doc["extras"]["catalogCredit"]}
     files["model-notes.txt"] = ("OpenBEXI original model and textures. Coordinates in metres.\n"
-        +extras["dimensionNote"]+"\n"+(extras["catalogCredit"]+"\n" if telescope and extras.get("catalogCredit") else "")
+        +extras["dimensionNote"]+"\n"+(extras["catalogCredit"]+"\n" if (telescope or extras.get("leoExterior")) and extras.get("catalogCredit") else "")
         +"Visual references\n"+"\n".join(extras["visualReferences"])+"\n").encode()
     if name in ("astra-3b", "mev-1", "mev-2", "intelsat-10-02", "intelsat-10-02-mev-2"):
         joined = name == "intelsat-10-02-mev-2"
@@ -161,9 +163,14 @@ def build(orbits=("geo","leo","meo")):
         for name, glb in assets.items():
             write_if_changed(ROOT/"obj"/"geo"/(name+".glb"), glb)
             write_if_changed(directory/(name+".zip"), wavefront(name, glb))
+    # Several LEO profiles can intentionally share one deployed exterior.
+    meshes = json.loads((DATA/"orbit-model-index.json").read_bytes())["meshFiles"]
+    exported = set()
     for asset, name in WAVEFRONT_EXPORTS.items():
-        if asset.split("/")[0] in orbits:
-            write_if_changed(directory/(name+".zip"), wavefront(name, (ROOT/"obj"/asset).read_bytes()))
+        if asset.split("/")[0] in orbits and name not in exported:
+            path = ROOT/"obj"/meshes.get(asset,asset)
+            write_if_changed(directory/(name+".zip"), wavefront(name, path.read_bytes()))
+            exported.add(name)
 
 
 if __name__ == "__main__":

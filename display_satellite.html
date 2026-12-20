@@ -507,6 +507,10 @@
         .service-panel { margin-bottom: 1rem; }
         .earth-options { min-inline-size: 0; margin: .3rem 0 0; border: 0; padding: .35rem 0 .65rem; }
         .earth-options p { margin: .45rem 0 0; font-size: .78rem; line-height: 1.4; }
+        #leoLighting:not([hidden]) { display:grid; grid-template-columns:auto minmax(0,1fr); align-items:center; gap:.4rem .7rem; margin-top:.65rem; font-size:.83rem; }
+        #leoLighting select { width:100%; padding:.35rem; background:#102033; color:inherit; border:1px solid #475d73; border-radius:.35rem; }
+        #leoLighting input { width:100%; min-width:0; }
+        #leoSunlight { grid-column:1/-1; color:#fed690; }
         #modelPositionTle { margin-top: .4rem; font-size: .78rem; }
         #modelPositionTle pre { overflow-x: auto; font-size: .7rem; }
         .earth-options a, .model-download { color: #9bd6ff; }
@@ -577,6 +581,17 @@
                 <section id="viewerComparison" aria-label="Spacecraft comparison" hidden></section>
                 <fieldset class="earth-options" aria-label="Orbital view">
                     <p id="modelEarthStatus" role="status" hidden></p>
+                    <div id="leoLighting" hidden>
+                        <label for="leoLightMode">Lighting</label>
+                        <select id="leoLightMode">
+                            <option value="photo">Photorealistic</option>
+                            <option value="scientific">Scientific</option>
+                            <option value="inspection">Inspection</option>
+                        </select>
+                        <span id="leoSunlight"></span>
+                        <label for="leoRoll">Roll <output id="leoDegrees" for="leoRoll">0°</output></label>
+                        <input type="range" id="leoRoll" min="-180" max="180" value="0" step="1" title="Simulated rotation around the Earth-facing axis">
+                    </div>
                     <p id="modelOrbitPosition" aria-live="off" hidden></p>
                     <p id="modelCameraDistance" aria-live="off" hidden></p>
                     <details id="modelPositionTle" hidden><summary>Position TLE</summary><pre></pre></details>
@@ -663,6 +678,7 @@
         <button type="button" id="modelBehindEarth" data-earth-camera="inspect">Earth behind spacecraft</button>
         <button type="button" id="modelFullOrbit" data-earth-camera="orbit">View full orbit</button>
         <div id="earthCameraControls" hidden>
+            <button type="button" id="leoSunward" data-earth-camera="sunward" aria-pressed="false" hidden>Sun-facing view</button>
             <button type="button" data-earth-camera="overview" aria-pressed="false">Fit Earth and spacecraft</button>
         </div>
     </div>
@@ -989,8 +1005,8 @@
         try {
             earthModule ??= import('./js/modelViewerEarth.js');
             const {createModelEarthView} = await earthModule;
-            earthView ??= createModelEarthView({scene, camera, controls, axes: axesHelper, grid: gridHelper, viewportWidth,
-                redraw: () => { if (embedded) renderer.render(scene, camera); }});
+            earthView ??= createModelEarthView({scene, camera, controls, axes: axesHelper, grid: gridHelper, viewportWidth, studioLights,
+                redraw: () => { if (embedded) drawModel(); }});
             await syncEarth();
         } catch {
             earthModule = null;
@@ -2298,7 +2314,9 @@
         setStatus('loading','NORAD','Finding spacecraft '+id+'…');
         try {
             const {resolveSatelliteModel} = await import('./js/satelliteModelResolver.js');
-            if (!knownRecord && viewerCatalog && !state.profilesById.has(resolveSatelliteModel({norad_id:id}).assetId)) {
+            // Six-digit catalogue IDs may have only OMM elements. A known mesh
+            // does not provide an orbit, especially with server refresh disabled.
+            if (!knownRecord && viewerCatalog && (id.length>5 || !state.profilesById.has(resolveSatelliteModel({norad_id:id}).assetId))) {
                 knownRecord = await viewerCatalog.find(id);
                 if (token !== state.loadingManager) return;
             }
@@ -2451,12 +2469,17 @@
         }
     });
 
+    function drawModel() {
+        if (earthView?.lighting) earthView.lighting.render(renderer, camera);
+        else renderer.render(scene, camera);
+    }
+
     function animate() {
         requestAnimationFrame(animate);
         if (document.body.classList.contains('docking-active')) return;
         if (comparison?.active) return;
         controls.update();
-        renderer.render(scene, camera);
+        drawModel();
     }
 
     const initialized = init().catch(error => {
@@ -2469,7 +2492,7 @@
         renderer.domElement.tabIndex = 0;
         renderer.domElement.setAttribute('aria-label', 'Spacecraft model. Drag or use Shift and the arrow keys to rotate.');
         controls.listenToKeyEvents(renderer.domElement);
-        const draw = () => renderer.render(scene, camera);
+        const draw = drawModel;
         controls.addEventListener('change', draw);
         initialized.then(draw);
         window.addEventListener('pagehide', () => {

@@ -1,8 +1,8 @@
 # Documentation
 
-Current guides for **2.7.3 stable / experimental / non-operational**. Historical architecture decisions and frozen validation records retain the context of their original releases.
+Current guides for **2.7.4 stable / experimental / non-operational**. Historical architecture decisions and frozen validation records retain the context of their original releases.
 
-The user guide covers catalog search, spacecraft controls and model comparisons. The v2.7.3 source includes the viewer, local server and [runtime dependency inventory](../release/evidence/openbexi-node-sbom-2.7.3.cdx.json). [User guide](USER_GUIDE.md) · [v2.7.3 source](https://github.com/arcazj/openbexi_earth_orbit/tree/v2.7.3) · [Roadmap](../ROADMAP.md)
+The user guide covers catalog search, spacecraft controls and model comparisons. The v2.7.4 source includes the viewer, local server and [runtime dependency inventory](../release/evidence/openbexi-node-sbom-2.7.4.cdx.json). [User guide](USER_GUIDE.md) · [v2.7.4 source](https://github.com/arcazj/openbexi_earth_orbit/tree/v2.7.4) · [Roadmap](../ROADMAP.md)
 
 - [Contributing](CONTRIBUTING.md)
 - [Satellite facts and coverage](USER_GUIDE.md#satellite-facts)

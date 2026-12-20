@@ -13,7 +13,13 @@ import zlib
 from functools import lru_cache
 from pathlib import Path
 
+# Builders imported lazily below also construct Surface objects. Keep the
+# class identity the same when this file is the command-line entry point.
+if __name__ == "__main__":
+    sys.modules[(__package__ + "." if __package__ else "") + "build_orbit_models"] = sys.modules[__name__]
+
 if __package__:
+    from . import china_leo, telescope_finishes
     from .spacecraft_textures import geo_laminate, honeycomb_backplane, stitched_foil
     from . import argos, argos_geometry, beidou, communications_exteriors, galileo, gravitas, kuiper as amazon_leo, ses_exteriors, ses_models, telesat_leo, tiangong
     from .spacecraft_textures import gravitas_laminate, spacebus_cells, sstl_backplane, sstl_cells, station_insulation, station_solar_blanket
@@ -22,8 +28,9 @@ if __package__:
     from .horizons_3e import engine_bell, gantry_plate, petal_frame
     from .intelsat_40e import spectrometer_enclosure
     from .intelsat_10_02 import aperture as intelsat_aperture
-    from .spacecraft_textures import blanket_maps, blue_solar_cells, four_string_laminate, horizons_solar_cells, observatory_foil, pod_solar_cells, radiator_mosaic, reflector_composite
+    from .spacecraft_textures import blanket_maps, blue_solar_cells, four_string_laminate, horizons_solar_cells, pod_solar_cells, radiator_mosaic, reflector_composite
 else:
+    import china_leo, telescope_finishes
     from spacecraft_textures import geo_laminate, honeycomb_backplane, stitched_foil
     import beidou
     import communications_exteriors
@@ -42,7 +49,7 @@ else:
     from horizons_3e import engine_bell, gantry_plate, petal_frame
     from intelsat_40e import spectrometer_enclosure
     from intelsat_10_02 import aperture as intelsat_aperture
-    from spacecraft_textures import blanket_maps, blue_solar_cells, four_string_laminate, horizons_solar_cells, observatory_foil, pod_solar_cells, radiator_mosaic, reflector_composite
+    from spacecraft_textures import blanket_maps, blue_solar_cells, four_string_laminate, horizons_solar_cells, pod_solar_cells, radiator_mosaic, reflector_composite
 
 ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / "json/satellites"
@@ -55,6 +62,7 @@ WAVEFRONT_EXPORTS = {
     "meo/ref-hipparcos-20169.glb": "telescope-hipparcos",
     "leo/ref-spherex-63182.glb": "telescope-spherex",
     **beidou.EXPORTS,
+    **china_leo.EXPORTS,
     **galileo.EXPORTS,
     **argos.EXPORTS,
     **amazon_leo.EXPORTS,
@@ -81,10 +89,19 @@ SURFACES = {
     "Ceramic coating": ([.82,.84,.87], .07, .45),
     "Reflector edge": ([.48,.53,.56], .57, .36),
     "Panel edge tape": ([.72,.35,.052], .59, .42),
-    "Observatory silver blanket": ([.86,.88,.90], .89, .38),
-    "Sunshield silicon coating": ([.70,.48,.58], .75, .44),
+    **telescope_finishes.BLANKETS,
+    telescope_finishes.SOLAR: ([1,1,1], .14, .49),
+    "Telescope mirror": ([.81,.87,.96], .97, .105),
+    "Recessed optical lining": ([.007,.009,.016], .10, .69),
+    "HST radiator": ([.76,.81,.88], .72, .31),
+    "HST thermal tiles": ([.89,.93,.98], .82, .22),
+    "HST flocking": ([.018,.022,.028], .08, .86),
+    "HST array glass": ([1,1,1], .24, .31),
+    "HST reverse cells": ([1,1,1], .21, .38),
     "Polished instrument alloy": ([.80,.82,.84], .84, .21),
-    "Webb gold mirror": ([1,.73,.31], .98, .095),
+    "Webb gold mirror": ([1,.66,.18], .99, .075),
+    "Webb solar glass": ([1,1,1], .19, .32),
+    "Webb graphite": ([.018,.021,.029], .33, .46),
     "Gold mirror": ([.94, .62, .18], .70, .16),
     "Optical glass": ([.035, .12, .18], .55, .12),
     "Gravitas photovoltaic laminate": ([1,1,1], .15, .44),
@@ -277,10 +294,11 @@ def primitive(kind, sides=24):
                          .025+.017*((row+2*col)%3))
                 for index, corner in enumerate(corners):
                     s.face([corner,corners[(index+1)%4],crest])
-    elif kind == "station hull":
+    elif kind in ("station hull", "foil sleeve"):
         low, high = ring(sides,.5,-.5), ring(sides,.5,.5)
-        for cap in (low[::-1],high):
-            s.face(cap, uvs=[(x+.5,y+.5) for x,y,_ in cap])
+        if kind == "station hull":
+            for cap in (low[::-1],high):
+                s.face(cap, uvs=[(x+.5,y+.5) for x,y,_ in cap])
         for i in range(sides):
             j = (i+1) % sides
             face = [low[i],low[j],high[j],high[i]]
@@ -300,16 +318,6 @@ def primitive(kind, sides=24):
             axis = ((3*i//sides)+.5)*TAU/3
             normal = unit((.36*math.cos(axis),.36*math.sin(axis),1))
             s.face([(0,0,-.35),a,b],[normal]*3)
-    elif kind in ("sunshield upper face", "sunshield lower face"):
-        outline = [(0,-.5),(.44,-.29),(.5,.17),(0,.5),(-.5,.17),(-.44,-.29)]
-        edge = [(x,y,.28 if i in (0,3) else .08) for i,(x,y) in enumerate(outline)]
-        for i, start in enumerate(edge):
-            end = edge[(i+1) % len(edge)]
-            ridge = ((start[0]+end[0])*.48, (start[1]+end[1])*.48, -.12)
-            for triangle in [[start,ridge,(0,0,-.45)], [ridge,end,(0,0,-.45)]]:
-                if kind == "sunshield lower face":
-                    triangle = [(x,y,z-.015) for x,y,z in reversed(triangle)]
-                s.face(triangle, uvs=[(x+.5,y+.5) for x,y,z in triangle])
     elif kind == "open telescope cone":
         bottom, top = ring(sides,.26,-.5), ring(sides,.5,.5)
         for i in range(sides):
@@ -574,9 +582,13 @@ class Glb:
                     "Dark deck composite":reflector_composite}
             if name in maps:
                 pbr["baseColorTexture"] = self.texture(maps[name](),panel=True)
-            if name in ("Observatory silver blanket", "Sunshield silicon coating"):
-                pbr["baseColorTexture"] = self.texture(observatory_foil(), panel=True)
-            if name in ("Gold multilayer insulation", "Silver multilayer insulation", "Black multilayer insulation", "Charcoal thermal blanket", "Pewter thermal foil", "Reflector thermal foil", "Observatory silver blanket", "Sunshield silicon coating"):
+            if name in ("HST thermal tiles", "HST flocking"):
+                pbr["baseColorTexture"] = self.texture(telescope_finishes.radiator(name=="HST flocking"), panel=True)
+            if name in ("HST array glass", "HST reverse cells", "Webb solar glass", telescope_finishes.SOLAR):
+                telescope_finishes.photovoltaic(self, material, name=="HST reverse cells")
+            if name in telescope_finishes.BLANKETS:
+                telescope_finishes.insulation(self, material, self.profile.get("sunshieldFilm",False))
+            if name in ("Gold multilayer insulation", "Silver multilayer insulation", "Black multilayer insulation", "Charcoal thermal blanket", "Pewter thermal foil", "Reflector thermal foil"):
                 normals, roughness = blanket_maps()
                 strength = {"Charcoal thermal blanket": .30, "Pewter thermal foil": .40}.get(name, .60)
                 material["normalTexture"] = {**self.texture(normals, panel=True), "scale":strength}
@@ -607,7 +619,11 @@ class Glb:
         if mesh_key not in self.meshes:
             entry = {**self.geometries[key],"material":self.material(material)}
             if "normalTexture" in self.g["materials"][entry["material"]]:
-                tangents = primitive(kind, sides).planar_tangents()
+                if kind == "foil sleeve":
+                    tangents = [(-y,x,0,1) for x,y,_ in primitive(kind, sides).normals]
+                else:
+                    surface = kind if isinstance(kind, Surface) else primitive(kind, sides)
+                    tangents = surface.planar_tangents()
                 entry["attributes"] = {**entry["attributes"], "TANGENT":self.accessor(tangents, 4)}
             self.meshes[mesh_key] = len(self.g["meshes"])
             self.g["meshes"].append({"name":name,"primitives":[entry]})
@@ -955,22 +971,11 @@ def mission_model(g, p, length, width, span):
                    (x*width,-length*.42,z*width),aim_z((0,1,0)))
         return
     if design=="telescope":
-        for start,end,diameter in [(-.50,-.29,1),(-.29,-.09,.96),(-.09,.16,.80),(.16,.34,.80),(.34,.5,.80)]:
-            g.part("Silver thermal blanket","station hull","Observatory silver blanket",
-                   (width*diameter,width*diameter,length*(end-start)),(0,0,length*(start+end)/2),sides=64)
-            g.part("Blanket retaining band","cylinder","Polished instrument alloy",
-                   (width*(diameter+.012),width*(diameter+.012),length*.009),(0,0,length*start),sides=64)
-        g.part("Entrance aperture","cylinder","Anodized baffle",(width*.78,width*.78,.04),(0,0,length*.503),sides=64)
-        g.part("Open aperture door","cylinder","Polished instrument alloy",(width*.81,width*.81,.08),
-               (0,width*.54,length*.59),aim_z((0,-.91,.42)),sides=64)
-        wing=(span-width)*.47
-        turn=aim_z((0,-1,0))
-        for sign in (-1,1):
-            x=sign*(span/2-wing/2)
-            g.rod("Array drive",(sign*width*.44,0,0),(x,0,0),width*.06)
-            g.part("Solar wing frame","box","Structural alloy",(wing,length*.48,.08),(x,0,0),turn)
-            g.part("Blue solar cells","panel","Blue photovoltaic cells",(wing*.98,length*.47,.01),(x,-.046,0),turn)
-            g.part("Solar panel backing","panel","Indigo photovoltaic cells",(wing*.98,length*.47,.01),(x,.046,0),aim_z((0,1,0)))
+        if __package__:
+            from .observatory_models import hubble
+        else:
+            from observatory_models import hubble
+        hubble(g, length, width, span)
         return
     if design=="capsule":
         g.part("Trunk","cylinder","Equipment panels",(width,width,length*.48),(0,0,-length*.23))
@@ -1032,6 +1037,14 @@ def group_geo_hardware(g, profile):
 
 
 def model(profile):
+    if profile.get("design") == "china-leo":
+        if __package__:
+            from .china_leo_geometry import spacecraft
+        else:
+            from china_leo_geometry import spacecraft
+        g = Glb(china_leo.render_profile(profile))
+        spacecraft(g)
+        return g.bytes()
     if profile["name"] in ("HIPPARCOS", "SPHEREX (MIDEX 9)"):
         if __package__:
             from .observatory_models import mission_glb

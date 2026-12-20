@@ -32,6 +32,12 @@ body.observatory-active > canvas, body.observatory-active :is(#gaiaViewport,#mer
 .observatory-heading h2 { margin: 0; font: 600 17px/1.25 system-ui,sans-serif; }
 .observatory-actions { margin: 8px 0; }
 .observatory-tools p { margin: 6px 0; color: #bed9e7; }
+#observatoryLighting { display: grid; grid-template-columns: auto minmax(0,1fr); align-items: center; gap: 3px 8px; border-block: 1px solid #34495a; padding: 7px 0; margin: 8px 0; }
+#observatorySelection #observatoryLighting label { margin: 0; }
+#observatoryLightMode { min-width: 0; padding: 4px; background: #1e3445; color: #e8f5ff; border: 1px solid #4c6675; border-radius: 4px; }
+#observatorySunlight, #observatoryAngle { grid-column: 1 / -1; color: #ffd99f; }
+#observatoryDegrees { text-align: right; font-variant-numeric: tabular-nums; }
+#observatoryAngle { width: 100%; margin: 2px 0; accent-color: #84cfff; }
 #observatorySelection label { margin: 7px 0 3px; color: #c9d7dd; }
 #observatorySelection input[type="datetime-local"] { display: inline-block; max-width: calc(100% - 44px); width: 195px; }
 #observatoryHistory { display: block; margin-top: 5px; }

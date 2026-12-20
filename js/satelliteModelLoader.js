@@ -475,7 +475,36 @@ async function readGlbScene(filePathOrBase) {
     loader.setPath(dir);
 
     const gltf = await loader.loadAsync(fileName);
-    return gltf.scene || gltf.scenes?.[0] || new THREE.Group();
+    const root = gltf.scene || gltf.scenes?.[0] || new THREE.Group();
+    if (gltf.userData?.leoExterior) {
+        const {mountSolarWings, trackSolarWings, spacecraftLight} = await import('./spacecraftLighting.js');
+        const wings = mountSolarWings(root);
+        const fraction = {value:1};
+        const materials = new Set();
+        root.traverse(mesh => { if (mesh.material?.isMeshStandardMaterial) materials.add(mesh.material); });
+        for (const mat of materials) {
+            // Only attenuate direct light on this spacecraft. The globe and
+            // every other object in the main scene still see their own Sun.
+            mat.customProgramCacheKey = () => 'leo-eclipse-v1';
+            mat.onBeforeCompile = shader => {
+                shader.uniforms.solarFraction = fraction;
+                shader.fragmentShader = 'uniform float solarFraction;\n' + shader.fragmentShader.replace(
+                    '#include <lights_fragment_begin>', `#include <lights_fragment_begin>
+                    reflectedLight.directDiffuse *= solarFraction;
+                    reflectedLight.directSpecular *= solarFraction;
+                    #ifdef USE_CLEARCOAT
+                        clearcoatSpecularDirect *= solarFraction;
+                    #endif`);
+            };
+        }
+        root.userData.updateSun = (sun, positionKm) => {
+            const toEarth = positionKm.negate();
+            const state = spacecraftLight(sun.clone().multiplyScalar(149597870.7).add(toEarth), toEarth);
+            fraction.value = state.fraction;
+            trackSolarWings(wings,state.sun);
+        };
+    }
+    return root;
 }
 
 async function loadGLB(filePathOrBase, meta, { usePlaceholderOnFailure = true } = {}) {
@@ -494,6 +523,7 @@ async function loadGLB(filePathOrBase, meta, { usePlaceholderOnFailure = true } 
 
     const root = new THREE.Group();
     root.add(sceneRoot);
+    if (sceneRoot.userData.updateSun) root.userData.updateSun = sceneRoot.userData.updateSun;
 
     const scale = modelScaleToSceneUnits(meta?.geometry?.glb_units ?? meta?.geometry?.obj_units);
     root.scale.setScalar(scale);
@@ -639,6 +669,7 @@ export async function showSatellite(noradId, scene, updatedNoradId, options = {}
         updatedNoradId: resolvedId,
         metadataId: metadataBaseName,
         geometryCentering: loaderUserData.geometryCentering || null,
+        updateSun: loaderUserData.updateSun,
         meta: sat?.meta || {},
         orbit: sat?.orbit || {},
         attitude: sat?.attitude || sat?.meta?.attitude || {},
