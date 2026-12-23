@@ -94,6 +94,9 @@ test('the primary is framed against Earth and documented assemblies stay togethe
     expect((await renderedFrame(page)).tracks).toHaveLength(0);
     await expect(main.locator('.pair-line-value')).toBeVisible();
     await expect(page.getByRole('checkbox',{name:'Show footprint',exact:true})).toHaveCount(1);
+    // The footprint control moves into the overflow menu on a narrow screen.
+    const more=main.getByRole('button',{name:'More views',exact:true});
+    if(await more.isVisible())await more.click();
     await main.getByLabel('Show footprint',{exact:true}).check();
     await expect(panel.locator('[data-beam] a')).toHaveAttribute('href',/beam=5491/);
     await expect(panel.locator('time')).toHaveText(utc);

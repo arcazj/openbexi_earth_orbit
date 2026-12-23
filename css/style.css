@@ -2879,6 +2879,10 @@ body.gaia-active #selectedOrbitBar.model-toolbar { visibility:visible !important
         bottom:auto;
     }
     body:has(#selectedOrbitBar:not([hidden])) #ob_menu #catalogPanel:has(#trackedResultsDrawer:not([hidden])) { margin-top:50px; }
+    /* Fit the connection badge, catalog heading and list above the mobile status strip. */
+    body #ob_menu #catalogPanel:has(> #rightPanels[data-active=catalog]):has(#trackedResultsDrawer:not([hidden])) {
+        max-height: min(50dvh, 356px);
+    }
 
     #catalogPanel {
         position: relative;
