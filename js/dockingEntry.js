@@ -2,8 +2,8 @@ import {serviceAttachments, missionActiveAt, missionEnd} from './lifeExtensionCa
 
 export function replayTarget(text) {
     const id=String(text??'').toUpperCase().replace(/^\s*NORAD\s*/,'').replace(/[\s‐‑–-]/g,'');
-    if (['ASTRA3B','36581'].includes(id)) return '36581';
-    if (['MEV1','44625'].includes(id)) return '44625';
+    if (['INTELSAT1002','IS1002','28358'].includes(id)) return '28358';
+    if (['MEV2','46113'].includes(id)) return '46113';
     return '';
 }
 
@@ -25,7 +25,7 @@ export function mountDockedFilter(types,orbit,viewer,seconds,results) {
     list.id='dockDirectory';list.hidden=true;list.setAttribute('aria-label','Docked spacecraft pairs');
     const simulation=document.createElement('section');
     simulation.id='dockSimulation';
-    simulation.innerHTML='<div><strong>ASTRA 3B / MEV-1</strong><small>Estimated pass · Simulation</small></div>';
+    simulation.innerHTML='<div><strong>IS-1002 / MEV-2</strong><small>Historic docking · 12 Apr 2021</small></div>';
     types.append(button);types.after(simulation,list);
     const notifyDirectory=()=>document.dispatchEvent(new Event('dock-directory-change'));
     let active=[],stamp='';
@@ -90,9 +90,7 @@ export function mountDockedFilter(types,orbit,viewer,seconds,results) {
         if(e.target!==button && e.target.closest('button'))close();
     },true);
     history?.addEventListener('change',()=>{stamp='';update();});
-    for (const key of viewer ? ['viewerStarlink','viewerIss'] : ['resetFiltersEmptyButton','selectIssButton','selectFirstStarlinkButton']) {
-        id(key)?.addEventListener('click',close,true);
-    }
+    if(!viewer)id('resetFiltersEmptyButton')?.addEventListener('click',close,true);
     return update;
 }
 
@@ -101,7 +99,7 @@ export function mountReplayButton(options,workspace) {
     button.id='dockingReplay';button.type='button';button.hidden=true;
     button.textContent='Docking replay';
     button.setAttribute('aria-label','Docking replay');
-    button.title='Simulate the ASTRA 3B and MEV-1 approach in four synchronized views';
+    button.title='Replay the Intelsat 10-02 and MEV-2 docking in four synchronized views';
     button.setAttribute('aria-haspopup','dialog');
     document.body.append(button);
     if (options.getClock) {
@@ -110,7 +108,7 @@ export function mountReplayButton(options,workspace) {
         const place=()=>button.style.setProperty('--dock-action-y',Math.max(8,time.getBoundingClientRect().bottom+7)+'px');
         if(time){new ResizeObserver(place).observe(time);window.addEventListener('resize',place);place();}
     }
-    const orbitBar=document.getElementById(options.getClock?'selectedOrbitBar':'modelViewBar');
+    const orbitBar=document.getElementById('selectedOrbitBar')||document.getElementById('modelViewBar');
     let selected='',other='',query='',running=false;
     const refresh=()=>{
         const bar=workspace.isConnected ? workspace.querySelector('.model-toolbar') :
@@ -147,7 +145,7 @@ export function mountReplayButton(options,workspace) {
                 if((selected || other) && bar && !bar.hidden) bar.querySelector('.model-home').click();
                 else {
                     const url=new URL('display_satellite.html',document.baseURI);
-                    url.searchParams.set('norad',query || selected || other || '36581');
+                    url.searchParams.set('norad',query || selected || other || '28358');
                     url.searchParams.set('earth','1');
                     url.searchParams.set('camera','home');
                     location.href=url.href;

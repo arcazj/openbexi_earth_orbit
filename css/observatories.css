@@ -8,11 +8,11 @@
 #observatoryFollowLink[hidden] { display: none; }
 body.observatory-active {
     --observatory-left: clamp(194px, 26vw, 380px);
-    --observatory-right: min(var(--catalog-panel-width, 300px), 25vw);
+    --observatory-right: var(--observatory-left);
 }
 body.observatory-active #controlsContainer { width: var(--observatory-left); box-sizing: border-box; }
 body.observatory-active #catalogPanel { width: var(--observatory-right); }
-body.observatory-active #catalogPanel > :not(#observatorySelection):not(#selectedModelViewer) { display: none !important; }
+body.observatory-active #catalogPanel > :not(#rightPanels):not(#observatorySelection):not(#selectedModelViewer) { display: none !important; }
 body.observatory-comet #selectedModelViewer, #observatorySelection, #observatoryDownload { display: none; }
 body.observatory-active #observatorySelection { display: block; }
 body.observatory-inspecting #observatoryDownload { display: inline-block; margin-left: .8em; }

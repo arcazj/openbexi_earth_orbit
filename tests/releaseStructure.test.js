@@ -137,14 +137,18 @@ function run() {
 
   assert(promptHistory.startsWith('# Prompt History'), 'PROMPT_History.md starts with Prompt History');
 
-  assert.strictEqual(release.version, '2.7.4');
+  assert.strictEqual(release.version, '2.7.5');
   assert.strictEqual(release.channel, 'stable');
   assert.strictEqual(release.publicationState, 'released');
-  assert.match(release.releasedAt, /^\d{4}-\d{2}-\d{2}$/);
+  assert.equal(release.releasedAt, '2026-12-23');
+  assert.match(release.candidateAt, /^\d{4}-\d{2}-\d{2}$/);
   const publication = JSON.parse(read(`release/publication-v${release.version}.json`));
   assert.equal(publication.tag, `v${release.version}`);
   assert.equal(publication.releasedAt, release.releasedAt);
-  assert.equal(publication.previousTag, 'v2.7.3');
+  assert.equal(publication.previousTag, 'v2.7.4');
+  for (const extension of ['zip', 'tar.gz']) {
+    assert(publication.downloads.includes(`https://github.com/${publication.repository}/releases/download/${publication.tag}/openbexi-earth-orbit-${release.version}.${extension}`));
+  }
   assert.strictEqual(release.maturity, 'experimental', 'scientific maturity remains experimental');
   assert.strictEqual(release.safetyClass, 'non-operational', 'release remains non-operational');
   assert.strictEqual(packageJson.version, release.version, 'package version matches release metadata');
@@ -193,9 +197,13 @@ function run() {
   assert(fs.existsSync('js/dependencyBootstrap.js'), 'dependency bootstrap file exists');
 
   assert.match(readme, /^# OpenBEXI Earth Orbit\s*$/m, 'README has the project title');
-  assert(readme.includes(`[click here for a live demo](${LIVE_DEMO_URL})`), 'README links to the live demo');
-  const screenshots = markdownSections(readme).find(s => s.heading === publication.tag + ' screenshots');
-  assert(screenshots, 'README identifies the screenshots for the current release');
+  const sections = markdownSections(readme);
+  const screenshots = sections.find(s => s.heading === 'Explore OpenBEXI Earth Orbit');
+  assert(screenshots, 'README has a version-independent gallery');
+  assert(!sections.some(s => /unreleased|release notes|changelog/i.test(s.heading)));
+  assert.equal(sections.at(-1).heading, 'Licenses');
+  const quickStart = sections.find(s => s.heading === 'Quick Start');
+  for (const step of ['npm ci', 'npm run serve', 'Ctrl+C']) assert(quickStart.content.includes(step), step);
   const demos = [...screenshots.content.matchAll(/\[!\[[^\]]+\]\(([^)]+)\)\]\(([^)]+)\)/g)];
   assert(demos.length > 0 && demos.length === screenshots.content.split('![').length - 1,
     'Each screenshot links to a live scene');
@@ -206,10 +214,13 @@ function run() {
   }
   const destinations = markdownDestinations(readme);
   for (const target of [
-    'docs/USER_GUIDE.md', 'docs/README.md', 'docs/RELEASE_NOTES.md',
-    `https://github.com/arcazj/openbexi_earth_orbit/releases/tag/${publication.tag}`
+    LIVE_DEMO_URL, 'docs/USER_GUIDE.md', 'docs/README.md', 'docs/RELEASE_NOTES.md'
   ]) {
     assert(destinations.includes(target), `README links to ${target}`);
+  }
+  const licenseLinks = markdownDestinations(sections.at(-1).content);
+  for (const target of ['LICENSE.md', 'licenses/LEGACY_MIT.txt', 'docs/THIRD_PARTY_NOTICES.md', 'docs/governance/DATA_SOURCES.md']) {
+    assert(licenseLinks.includes(target), `Licenses links to ${target}`);
   }
   const guideSections = new Map(markdownSections(read('docs/USER_GUIDE.md')).map(({ heading, content }) => [heading, content]));
 

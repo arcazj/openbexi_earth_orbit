@@ -1130,8 +1130,7 @@ test('category unions, dependent tags, counts and selection stay coherent', asyn
   await expectCatalogCount(page, 2);
   expect(await visibleNoradIds(page)).toEqual(['110002', '110008']);
   expect(await page.evaluate(() => window.openbexiSimulation.snapshot().orbitTypeFilter)).toEqual(['MEO']);
-  await expect(page.locator('#selectFirstStarlinkButton')).toBeEnabled();
-  await expect(page.locator('#selectIssButton')).toBeEnabled();
+  await expect(page.locator('#selectFirstStarlinkButton,#selectIssButton')).toHaveCount(0);
   await expect(page.locator('#satelliteSearchInput,#satelliteSearchClear,#resetFiltersButton')).toHaveCount(0);
   await expect(page.getByRole('checkbox', { name: 'Geosynchronous group', exact: true })).toBeVisible();
   await expect(page.getByRole('checkbox', { name: 'GEO', exact: true })).toHaveCount(0);
@@ -1190,12 +1189,11 @@ test('category unions, dependent tags, counts and selection stay coherent', asyn
   expect(await pressedCategories(page)).toEqual(['LEO']);
   await expectCatalogCount(page, 3);
   expect(await visibleNoradIds(page)).toEqual(['110003', '110005', '110007']);
-  await expect(page.locator('#selectFirstStarlinkButton')).toBeEnabled();
-  await expect(page.locator('#selectIssButton')).toBeEnabled();
-  await page.locator('#selectFirstStarlinkButton').click();
+  await expect(page.locator('#selectFirstStarlinkButton,#selectIssButton')).toHaveCount(0);
+  await selectSatellite(page,'110007');
   await page.waitForFunction(() => window.openbexiSimulation.snapshot().selectedNoradId === '110007');
   expect(await pressedCategories(page)).toEqual(['LEO']);
-  await page.locator('#selectIssButton').click();
+  await selectSatellite(page,'110003');
   await page.waitForFunction(() => window.openbexiSimulation.snapshot().selectedNoradId === '110003');
   expect(await pressedCategories(page)).toEqual(['LEO']);
   await page.waitForFunction(
@@ -3176,9 +3174,7 @@ test('ASTRA 3B full orbit shows its position, camera presets and an actionable E
   await bootOrbitCamera(page, '36581');
   const bar = page.getByRole('group', {name:'Orbit camera views'});
   const replay = page.getByRole('button', {name:'Docking replay', exact:true});
-  await expect(bar.getByRole('button', {name:'Docking replay'})).toBeVisible();
-  await expect(replay).toHaveCount(1);
-  await replay.click({trial:true});
+  await expect(replay).toHaveCount(0);
   const more = bar.getByRole('button',{name:'More views'});
   if (await more.isVisible()) await more.click();
   await expect.poll(() => bar.evaluate(toolbar => [...toolbar.querySelectorAll('button:not([hidden])')].every(button => {
@@ -3223,7 +3219,7 @@ test('ASTRA 3B full orbit shows its position, camera presets and an actionable E
   await expect(bar.getByLabel('Show footprint')).toBeDisabled();
   await bar.getByRole('button',{name:'Back to model'}).click();
   await expect(bar.getByLabel('Show Earth')).toBeChecked();
-  await expect(replay).toBeVisible();
+  await expect(replay).toHaveCount(0);
   await expect(marker).toBeHidden();
   expect((await orbitCameraState(page)).model).toBe(true);
 });
@@ -3364,7 +3360,7 @@ test('known MEO and GEO markers have finite orbital radii and invalid selection 
   expect(unexpectedConsoleErrors(browserErrors.consoleErrors)).toEqual([]);
 });
 
-test('Mercator overlay and fullscreen stay above operational panels with accessible exits', async ({ page }, testInfo) => {
+test('Mercator overlay stays on top and fullscreen keeps both sidebars accessible', async ({ page }, testInfo) => {
   test.setTimeout(120_000);
   const browserErrors = monitorBrowserErrors(page);
   const state = fixtureState();
@@ -3457,13 +3453,14 @@ test('Mercator overlay and fullscreen stay above operational panels with accessi
     }, expectedClass);
     expect(layer.hasClass).toBe(true);
     expect(layer.mapZ).toBeGreaterThan(layer.timelineZ);
-    expect(layer.mapZ).toBeGreaterThan(layer.detailsZ);
     expect(layer.detailsVisible).toBe(true);
-    if (layer.overlapsDetails) expect(layer.detailTopIsMercator).toBe(true);
+    if (layer.overlapsDetails) expect(layer.detailTopIsMercator).toBe(expectedClass === 'globe-overlay');
     if (expectedClass === 'globe-overlay') {
+      expect(layer.mapZ).toBeGreaterThan(layer.detailsZ);
       expect(layer.mapZ).toBeGreaterThan(layer.controlsZ);
       expect(layer.mapZ).toBeGreaterThan(layer.timeControlsZ);
     } else {
+      expect(layer.detailsZ).toBeGreaterThan(layer.mapZ);
       expect(layer.controlsZ).toBeGreaterThan(layer.mapZ);
       expect(layer.timeControlsZ).toBeGreaterThan(layer.mapZ);
     }
@@ -3513,8 +3510,7 @@ test('time scrubbing keeps the selected pair, camera and layers through a data g
   await expect(bar.locator('input:disabled')).toHaveCount(0);
   const replay=bar.getByRole('button',{name:'Docking replay',exact:true});
   await expect(page.locator('#dockingReplay')).toHaveCount(1);
-  await expect(replay).toHaveCSS('opacity','1');
-  await replay.click({trial:true});
+  await expect(replay).toHaveCount(0);
   expect(await bar.evaluate(element=>element.getBoundingClientRect().height)).toBeLessThan(60);
   const track=await slider.boundingBox();
   expect(track.width).toBeGreaterThan(210);
@@ -3566,22 +3562,29 @@ test('time scrubbing keeps the selected pair, camera and layers through a data g
   await expect(bar.locator('[data-view=side]')).toHaveAttribute('aria-pressed','true');
 });
 
-test('ISS and Starlink shortcuts work outside LEO and through an incompatible type filter', async ({page})=>{
+test('orbit filters reveal the catalog and preserve AI support state', async ({page})=>{
   await bootFilterFixture(page,fixtureState());
-  const drawer=page.locator('#trackedResultsDrawer');
-  await expect(drawer).toBeVisible();
-  await expect(drawer.locator('[role=option]')).toHaveCount(2);
-  await page.locator('#selectIssButton').click();
-  await expect(drawer).toBeHidden();
-  await expect.poll(()=>page.evaluate(()=>window.openbexiSimulation.snapshot().selectedNoradId)).toBe('110003');
-  expect(await pressedCategories(page)).toEqual(['LEO']);
-  await clickObjectType(page,'DEBRIS');
-  await clickCategory(page,'ALL');
-  await clickCategory(page,'MEO');
-  await page.locator('#selectFirstStarlinkButton').click();
-  await expect.poll(()=>page.evaluate(()=>window.openbexiSimulation.snapshot().selectedNoradId)).toBe('110007');
-  expect(await pressedCategories(page)).toEqual(['LEO']);
-  expect(await pressedObjectTypes(page)).toEqual(['ALL']);
-  await expect(page.locator('#shortcutStatus')).toBeEmpty();
-  await expect(drawer).toBeHidden();
+  const menu=page.locator('#rightPanels');
+  const catalog=menu.locator('#catalogToggle');
+  await expect(catalog).toHaveAttribute('aria-expanded','true');
+  await menu.locator('#learn').click();
+  await menu.locator('#level').selectOption('Expert');
+  await menu.locator('#question').fill('What is a payload?');
+  await menu.locator('[data-pane=interactiveDemos]').click();
+  await expect(menu.locator('#interactiveDemos [data-demo]')).toHaveCount(24);
+  await expect(page.locator('#satelliteAccordionHeader')).toHaveAttribute('aria-expanded','true');
+  for(const orbit of ['LEO','GEO','ALL','MEO']){
+    await clickCategory(page,orbit);
+    await expect(catalog).toHaveAttribute('aria-expanded','true');
+    await expect(page.locator('#trackedResultsDrawer')).toBeVisible();
+    await expect(menu.locator('#interactiveDemos')).toBeHidden();
+    await menu.locator('#learn').click();
+    await expect(menu.locator('#question')).toHaveValue('What is a payload?');
+    await expect(menu.locator('#level')).toHaveValue('Expert');
+  }
+  await page.locator('#conjunctionAccordionHeader').click();
+  await page.locator('#satelliteAccordionHeader').click();
+  await expect(catalog).toHaveAttribute('aria-expanded','true');
+  expect(await pressedCategories(page)).toEqual(['MEO']);
+  await expect(page.locator('#trackedResultsDrawer [role=option]')).toHaveCount(2);
 });

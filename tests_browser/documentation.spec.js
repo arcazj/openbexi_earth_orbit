@@ -1,6 +1,23 @@
 import { expect, test } from '@playwright/test';
 import { APP_VERSION } from '../js/releaseVersion.js';
 
+test('README navigation, gallery captions and license links work in Help', async ({page}) => {
+    await page.goto('/markdown_viewer.html?source=README.md#quick-start');
+    const content = page.locator('#markdownContent');
+    await expect(content.locator('#quick-start')).toBeInViewport();
+    await content.getByRole('link', {name:'Explore the gallery'}).click();
+    await expect(content.locator('#explore-openbexi-earth-orbit')).toBeInViewport();
+    const thumbnails = content.locator('tbody img');
+    await expect(thumbnails).toHaveCount(36);
+    const captions = await content.locator('tbody tr:nth-child(2) td').allTextContents();
+    expect(captions).toHaveLength(36);
+    expect(captions.every(caption => caption.trim())).toBe(true);
+    await content.getByRole('link', {name:'Licenses', exact:true}).click();
+    await expect(content.locator('#licenses')).toBeInViewport();
+    await expect(content.getByRole('link', {name:'project license'})).toHaveAttribute('href', /source=LICENSE.md$/);
+    await expect(content.getByRole('link', {name:'MIT license'})).toHaveAttribute('href', /licenses\/LEGACY_MIT.txt$/);
+});
+
 test('Kuiper flight inventory opens from packaged Help with its tables, image and model links', async ({page}) => {
     await page.goto('/markdown_viewer.html?source=README.md');
     const guide = page.getByRole('link', {name: 'User guide', exact: true});
@@ -27,7 +44,18 @@ test('moved Help pages resolve links and retain accuracy and upstream notices', 
     page.on('pageerror', error => failures.push(error.message));
     await page.goto('/markdown_viewer.html?source=docs/RELEASE_NOTES.md');
     const content = page.locator('#markdownContent');
-    await expect(content.getByRole('heading', { level: 2 }).first()).toContainText(`v${APP_VERSION}`);
+    const headings = content.getByRole('heading', { level: 2 });
+    await expect(headings.first()).toContainText(`v${APP_VERSION}`);
+    await expect(headings.nth(1)).toContainText('v2.7.4');
+    for (const format of ['ZIP', 'TAR.GZ']) {
+        await expect(content.getByRole('link', {name:format, exact:true})).toHaveAttribute('href',
+            `https://github.com/arcazj/openbexi_earth_orbit/releases/download/v${APP_VERSION}/openbexi-earth-orbit-${APP_VERSION}.${format.toLowerCase()}`);
+    }
+    const replayGuide = await content.getByRole('link', { name: 'IS-1002 / MEV-2 docking', exact: true }).getAttribute('href');
+    expect(new URL(replayGuide).searchParams.get('source')).toBe('docs/spacecraft/DOCKING_REPLAY.md');
+    await page.goto(replayGuide);
+    await expect(content.getByRole('heading', {level: 1})).toContainText('Historic Docking Replay');
+    await page.goBack();
     const modelViewer = await content.getByRole('link', { name: 'Satellite Model Viewer', exact: true }).getAttribute('href');
     expect(new URL(modelViewer).pathname).toBe('/display_satellite.html');
     expect((await request.head(modelViewer)).status()).toBe(200);

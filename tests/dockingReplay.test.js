@@ -4,103 +4,78 @@ import {Box3, Vector3} from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {archiveView,autoRate,duration,phases,profile,reference,sliderAt,timeAt} from '../js/dockingMission.js';
 import {replayTarget,confirmedPairs} from '../js/dockingEntry.js';
-import {approachWindow, closestPass, minimumLabel} from '../js/dockingApproach.js';
 import {contactFrame} from '../js/dockingRenderer.js';
 import {missionActiveAt} from '../js/lifeExtensionCatalog.js';
+import {APP_VERSION} from '../js/releaseVersion.js';
 
-for(const alias of ['ASTRA3B','aStra-3B','ASTRA 3B','NORAD 36581'])assert.equal(replayTarget(alias),'36581');
-for(const alias of ['mev1','MEV 1','MEV-1','44625'])assert.equal(replayTarget(alias),'44625');
-for(const alias of ['MEV-2','ASTRA 3','ASTRA 3B TEST','144625'])assert.equal(replayTarget(alias),'');
-assert(confirmedPairs(reference,true).length>confirmedPairs(reference,false).length);
-assert(confirmedPairs(reference,false).every(r=>missionActiveAt(r,reference)));
-assert(!confirmedPairs(reference,true).some(r=>r.host.key==='36581'));
-assert(confirmedPairs(Date.parse('2021-01-01'),false).some(r=>r.host.key==='26824'));
+for(const alias of ['Intelsat 10-02','IS 1002','IS-10-02','NORAD 28358'])assert.equal(replayTarget(alias),'28358');
+for(const alias of ['mev2','MEV 2','MEV-2','46113'])assert.equal(replayTarget(alias),'46113');
+for(const alias of ['MEV-1','36581','IS-1002 TEST','146113'])assert.equal(replayTarget(alias),'');
+const at=Date.parse('2021-04-12T17:34:00Z');
+assert.equal(reference,at);
+const pair=confirmedPairs(at,false).find(r=>r.host.key==='28358');
+assert.equal(pair.vehicle.key,'46113');
+assert(!missionActiveAt(pair,at-1));
+assert(confirmedPairs(at,false).every(r=>missionActiveAt(r,at)));
+assert(confirmedPairs(Date.parse('2026-12-20'),true).length>confirmedPairs(Date.parse('2026-12-20'),false).length);
 
 const history=JSON.parse(fs.readFileSync('json/servicing/history.json'));
 const book=archiveView(history);
-assert(book.dates.length>=5);
-const pass=approachWindow(book.rows);
-assert.equal(pass.start,Date.parse('2026-12-12T17:20:00Z'));
-assert.equal(pass.end,Date.parse('2026-12-12T23:20:00Z'));
-assert.equal(pass.duration,6*3600);
-assert.deepEqual(pass.pair.map(r=>r.epoch),['2026-12-12T18:46:23.046Z','2026-12-12T22:22:29.919Z']);
-assert.equal(minimumLabel(-pass.closest),'02:58:12 before minimum');
-assert.equal(minimumLabel(0),'Estimated minimum');
-assert.equal(minimumLabel(pass.duration-pass.closest),'03:01:48 after minimum');
-assert(book.state('approach',pass.start,pass.pair).closing>0);
-assert(book.state('approach',pass.end,pass.pair).closing<0);
-const days=approachWindow(book.rows,'days');
-assert.equal(days.start,Date.parse('2026-12-11T00:00:00Z'));
-assert.equal(days.end,Date.parse('2026-12-13T00:00:00Z'));
-assert.deepEqual(days.minimum,pass.minimum);
-for (const day of [11,12]){
-    const times=book.dates.filter(t=>new Date(t).getUTCDate()===day && t>=days.start && t<days.end);
-    assert(times.length>=2);
-    for(const ms of times){
-        const snap=book.state('history',ms);
-        assert(Number.isFinite(snap.range));
-        assert(snap.a.row.published<=ms && snap.b.row.published<=ms);
-        assert.equal(snap.b.row.epoch,'2026-12-08T22:39:28.321Z');
-    }
-}
-assert.equal(book.state('history',Date.parse('2026-12-12T08:53:37Z')).a.row.kind,'TLE');
-assert.equal(book.state('history',Date.parse('2026-12-12T10:48:00Z')).a.row.kind,'OMM');
-const ny=approachWindow(book.rows,'ny');
-assert.equal(ny.minimum.edge,'start');
-assert.equal(ny.minimum.utc,Date.parse('2026-12-13T05:00:00Z'));
-assert(Math.abs(ny.minimum.km-15.3255)<.01);
-assert.deepEqual(ny.pair.map(row=>row.kind),['OMM','OMM']);
-assert(ny.end> Date.parse('2026-12-15T01:00:00Z') && ny.end<=Date.parse('2026-12-15T05:00:00Z'));
-const utc=approachWindow(book.rows,'utc');
-assert.equal(utc.minimum.utc,Date.parse('2026-12-13T00:00:00Z'));
-assert(Math.abs(utc.minimum.km-8.148)<.01);
-assert.equal(utc.duration,172800);
-assert.equal(approachWindow(book.rows.filter(r=>r.id==='36581')),null);
-assert.equal(approachWindow(book.rows.filter(r=>r.at<reference-10*86400000)),null);
-for(const rows of [book.rows,book.rows.filter(r=>r.kind==='TLE')]) {
-    const arc=approachWindow(rows,'earlier');
-    const minimum=arc.minimum;
-    assert.equal(arc.start+arc.initial*1000,pass.start);
-    assert.equal(minimum.edge,null);
-    assert(Math.abs(minimum.utc-Date.parse('2026-12-12T20:18:12Z'))<1000);
-    assert(Math.abs(minimum.km-.438)<.005);
-    const distanceAt=ms=>book.state('approach',ms,arc.pair).range;
-    assert.equal(distanceAt(minimum.utc),minimum.km);
-    assert(distanceAt(minimum.utc-60000)>minimum.km && distanceAt(minimum.utc+60000)>minimum.km);
-}
-assert.equal(closestPass(0,120000,t=>t===60000?NaN:2),null);
-assert.equal(closestPass(0,120000,t=>120000-t).edge,'end');
-assert(Math.abs(closestPass(0,240000,t=>Math.min(Math.abs(t-45030)+12,Math.abs(t-175230))).utc-175230)<200);
-for(const t of book.dates){
-    const state=book.state('history',t);
-    if(state.a && state.b)assert(Number.isFinite(state.range+state.closing));
-    assert.equal(state.gap,undefined);
-    assert.equal(state.rotation,undefined);
-}
-const snapshot=book.state('history',reference);
-assert(Math.abs(snapshot.range-102.21)<.1);
+assert.deepEqual([...new Set(history.records.map(r=>r.id))].sort(),['28358','46113']);
+assert(book.dates.length>=2);
+const empty=archiveView({records:[]});
+assert.deepEqual(empty.state('sim',duration),book.state('sim',duration));
+assert.equal(book.state('history',at).a,null);
 assert.equal(book.state('live',Date.parse('2040-01-01')).a,null);
-const oem=[0,60].map((delta,i)=>({kind:'OEM',id:'44625',epoch:new Date(reference+delta*1000).toISOString(),
+const latest=book.state('history',book.dates.at(-1));
+assert(latest.attached && latest.a && latest.b);
+assert.equal(latest.a.row.kind,'OMM');
+assert.equal(latest.offset.length(),0);
+for(const ms of book.dates){
+    const {a,b}=book.state('history',ms);
+    for(const item of [a,b])if(item)assert(item.row.at<=ms && item.row.published<=ms);
+}
+const oem=[0,60].map((delta,i)=>({kind:'OEM',id:'46113',epoch:new Date(reference+delta*1000).toISOString(),
     retrieved:new Date(reference).toISOString(),frame:'TEME',scale:'UTC',segment:'a',
     data:['',42000,180*i,0,0,3,0]}));
-assert.equal(archiveView({records:history.records.concat(oem)}).state('history',reference+30000).b.p.y,90);
+assert.equal(archiveView({records:oem}).state('history',reference+30000).b.p.y,90);
 oem[1].segment='b';
-assert.notEqual(archiveView({records:history.records.concat(oem)}).state('history',reference+30000).b.row.kind,'OEM');
-assert.deepEqual([110000,35000,3000,500,21,8,0].map(autoRate),[10000,1000,100,20,5,1,.5]);
+assert.equal(archiveView({records:oem}).state('history',reference+30000).b,null);
+
+assert.deepEqual([35000,800,100,6,1,.48].map(autoRate),[1000,200,60,20,5,1]);
 for(const [,t] of phases) {
-    assert.equal(timeAt(sliderAt(t)),t);
+    assert(Math.abs(timeAt(sliderAt(t))-t)<1e-7);
     assert.equal(profile(t).velocity.length(),0);
     assert.deepEqual(profile(t),profile(timeAt(sliderAt(t))));
+    const state=book.state('sim',t);
+    assert.equal(state.utc,reference+(t-duration)*1000);
+    assert(Math.abs(state.longitude+1)<1e-6 && Math.abs(state.altitude-35786)<1);
+    assert(Math.abs(state.sun.length()-1)<1e-10);
+    assert(state.a.p.clone().normalize().dot(new Vector3(0,0,1).applyQuaternion(state.axes))<-.999999);
 }
-const last=profile(duration);
+const end=book.state('sim',duration);
+// April 12 solar declination is about 9 deg north. At the nominal slot
+// shortly before 18 UTC the Sun is low above the western horizon.
+const degrees=x=>Math.asin(x)*180/Math.PI;
+assert(Math.abs(degrees(end.sun.z)-9)<.5);
+assert(Math.abs(degrees(end.sun.dot(end.a.p.clone().normalize()))-7.6)<1);
+assert(end.sun.clone().applyQuaternion(end.axes.clone().invert()).y<-.9);
 let gap=Infinity;
 for(let t=0;t<=duration;t+=2){
     const p=profile(t);
     assert(p.gap<=gap+1e-7 && p.gap>=-1e-7 && Math.abs(p.rotation.length()-1)<1e-7);
+    assert(Math.abs(p.offset.length()-p.gap)<1e-7);
+    assert(p.offset.clone().applyQuaternion(p.rotation.clone().invert()).distanceTo(new Vector3(0,0,-p.gap))<1e-7);
+    if(t>0&&t<duration){
+        const diff=profile(t+.05).offset.sub(profile(t-.05).offset).multiplyScalar(10);
+        assert(diff.distanceTo(p.velocity)<1e-5);
+    }
     gap=p.gap;
 }
-assert(last.offset.length()===0 && last.error===0);
-assert.equal(book.state('sim',duration).utc,reference);
+assert(end.offset.length()===0 && end.error===0);
+assert.equal(profile(10760).deployment,0);
+assert.equal(profile(10775).deployment,1);
+assert.equal(profile(10775).gap,profile(10760).gap);
 
 async function geometryOnly(name) {
     // Retain the released vertex buffers and complete transform hierarchy.
@@ -116,11 +91,13 @@ async function geometryOnly(name) {
     result.writeUInt32LE(padded.length,12);
     return (await new GLTFLoader().parseAsync(result.buffer.slice(result.byteOffset,result.byteOffset+result.length),'')).scene;
 }
-const a=await geometryOnly('astra-3b'), b=await geometryOnly('mev');
+const a=await geometryOnly('intelsat-10-02'), b=await geometryOnly('mev-2');
 const contact=contactFrame(a,b);
 const ring=new Box3().setFromObject(a.getObjectByName('Launch_adapter_ring'));
-const exit=new Box3().setFromObject(a.getObjectByName('Nozzle_exit'));
-for(const time of [45990,46020,46060,46078,46080,duration,45990]){
+const exit=new Box3().setFromObject(a.getObjectByName('Nozzle_exit_lip'));
+const throat=new Box3().setFromObject(a.getObjectByName('Throat_shadow'));
+let capturedTip;
+for(const time of [10680,10740,10760,10767,10775,10786,10795,duration,10680]){
     const p=profile(time);
     contact.set({...p,simulation:true});
     b.updateMatrixWorld(true);
@@ -134,14 +111,32 @@ for(const time of [45990,46020,46060,46078,46080,duration,45990]){
         pads++;
     });
     assert.equal(pads,3);
-    assert(new Box3().setFromObject(b.getObjectByName('Capture_probe_head')).max.z<=exit.min.z+.001);
+    const head=new Box3().setFromObject(b.getObjectByName('Capture_probe_head'));
+    if(time<=10760)assert(head.max.z<exit.min.z);
+    if(time>=10775){
+        assert(head.max.z>exit.max.z && head.max.z<throat.min.z);
+        capturedTip??=head.max.z;
+        assert(Math.abs(capturedTip-head.max.z)<1e-6,'latched probe stays fixed during draw-in');
+    }
 }
 
 const readme=fs.readFileSync('README.md','utf8');
 const shots=[...readme.matchAll(/\[!\[.*?\]\((images\/[^)]+)\)\]\(([^)]+)\)/g)];
-assert(shots.length>=16);
+const gallery=`images/v${APP_VERSION}/thumbs/`;
+const manifest=JSON.parse(fs.readFileSync('release/static-artifact.json','utf8'));
+const thumbnails=manifest.files.filter(path=>path.startsWith(gallery));
+const previousScenes=fs.readdirSync('images/v2.7.4/thumbs').filter(file=>file.endsWith('.jpg'));
+assert.equal(previousScenes.length,24);
+for(const file of previousScenes) {
+    assert(thumbnails.includes(gallery+file), 'Missing v2.7.4 scene in the current gallery: '+file);
+}
+assert.deepEqual(shots.map(shot=>shot[1]).sort(),thumbnails.sort(),
+    'The README shows each packaged screenshot for the current release exactly once');
 for(const [,image,url] of shots) {
     assert(fs.existsSync(image));
+    const fullSize=image.replace('/thumbs/','/');
+    assert(manifest.files.includes(fullSize), 'Missing packaged screenshot: '+fullSize);
+    assert(readme.includes(']('+fullSize+')'), 'Missing full-size link: '+fullSize);
     assert.match(url,/^https:\/\/arcazj\.github\.io\/openbexi_earth_orbit\/(index|display_satellite)\.html\?/);
 }
 assert.equal(new Set(shots.map(s=>s[2])).size,shots.length);

@@ -21,7 +21,7 @@ export function createSelectedOrbitView({
 }) {
     setupModelToolbar(toolbar);
     const presets = toolbar.querySelector('.pair-main-presets');
-    const buttons = [...presets.querySelectorAll('button')];
+    const buttons = [...presets.querySelectorAll('[data-orbit-view]')];
     const behind = presets.querySelector('[data-orbit-view="behind"]');
     const partner = presets.querySelector('[data-orbit-view="partner"]');
     const radial = presets.querySelector('[data-orbit-view="radial"]');

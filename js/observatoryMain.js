@@ -1,3 +1,4 @@
+import {earthBearing} from './learning/earth.js';
 import {labelCamera,setupModelToolbar} from './modelToolbar.js';
 import {assetFor, catalog, cometSource, covers, day, findComet, frameAt, loadOrbit, timeUrl} from './observatoryData.js';
 import {mountObservatoryMenu} from './observatoryMenu.js';
@@ -334,5 +335,6 @@ export function mountObservatoryMain(clock, results, holdCamera, globeVisuals) {
             el('trackedResultsEmpty').textContent=error.message;
         });
     }
-    return {get active(){return Boolean(item);},tick,close,checkTime:menu.checkTime};
+    return {get active(){return Boolean(item);},
+        get bearing(){return scene?.track && earthBearing(scene.isClose?scene.closeup.backdrop:scene.camera,scene.earth,scene.scale,6378.137/scene.scale);},tick,close,leaveCatalog:menu.close,checkTime:menu.checkTime};
 }

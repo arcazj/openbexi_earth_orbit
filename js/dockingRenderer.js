@@ -1,7 +1,7 @@
 import * as T from 'three';
-import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {disposeObject, loadGlb, telescopeReflection} from './spacecraftMesh.js';
-import {mountAttachment} from './spacecraftAttachmentMesh.js';
+import {contactFrame,solarDrive,addBlankets} from './dockingHardware.js';
+export {contactFrame} from './dockingHardware.js';
 import {clamp, orbitalState} from './dockingMission.js';
 
 const vec = (x=0,y=0,z=0) => new T.Vector3(x,y,z);
@@ -10,54 +10,6 @@ const colors = [0x63dfef,0xffb760];
 const origin = vec();
 const orbitalNorth = vec(0,0,1);
 const earthTilt = new T.Quaternion().setFromAxisAngle(vec(1,0,0), Math.PI/2);
-
-// Both local views share one gear train. Compute the bearing surfaces from
-// the GLBs before separating the roots for the six-degree-of-freedom pose.
-export function contactFrame(client, craft) {
-    const record = {host:{key:'36581'},hostInterface:'Launch_adapter_ring',
-        vehicleInterface:'MEV_docking_plane',roll:-Math.PI/2};
-    if (!mountAttachment(client,craft,record,'36581')) throw Error('Attachment frame missing');
-    craft.removeFromParent();
-    const distance=-craft.position.z, base=craft.quaternion.clone();
-    const plane=craft.getObjectByName('MEV_docking_plane').position.z;
-    const nozzle=client.getObjectByName('Nozzle_exit');
-    const limit=distance+nozzle.position.z-nozzle.scale.z/2;
-    const probe=['head','shaft','ferrule'].map(name=>craft.getObjectByName('Capture_probe_'+name));
-    const extended=probe.map(part=>part.position.z);
-    const travel=extended[0]+probe[0].scale.z/2-limit;
-    return {distance,plane, set(state) {
-        craft.position.copy(state.offset).addScaledVector(orbitalNorth,-(state.simulation?distance:0));
-        craft.quaternion.copy(base);
-        if(state.rotation) craft.quaternion.premultiply(state.rotation);
-        // The released model has a closed nozzle. Stow the visible probe in
-        // its sleeve instead of claiming knowledge of the internal mechanism.
-        const retract=state.simulation?Math.max(0,travel-state.gap):0;
-        probe.forEach((part,i)=>{part.position.z=extended[i]-retract;});
-    }};
-}
-
-// Bake rigid fittings into material groups once. Preserve dedicated port
-// nodes, negative scales and the sliding probe as separate meshes.
-function batchRigidParts(root) {
-    root.updateMatrixWorld(true);
-    const inverse=root.matrixWorld.clone().invert(), groups=new Map();
-    root.traverse(part=>{
-        if(!part.isMesh || part.children.length || part.isInstancedMesh ||
-            part.matrixWorld.determinant()<0 || Array.isArray(part.material) ||
-            /^(Capture_probe|Launch_adapter|Nozzle_exit|Docking_contact)/.test(part.name))return;
-        const key=[part.material.uuid,!!part.geometry.index,...Object.keys(part.geometry.attributes).sort()].join();
-        if(!groups.has(key))groups.set(key,[]);
-        groups.get(key).push(part);
-    });
-    for(const group of groups.values()){
-        if(group.length<2)continue;
-        const geometry=mergeGeometries(group.map(part=>part.geometry.clone()
-            .applyMatrix4(new T.Matrix4().multiplyMatrices(inverse,part.matrixWorld))));
-        if(!geometry)continue;
-        for(const part of group)part.removeFromParent();
-        root.add(new T.Mesh(geometry,group[0].material));
-    }
-}
 
 function starDome() {
     const points=[];
@@ -159,7 +111,7 @@ function cameraControl(tile,invalidate,signal) {
 
 export async function createDockingRenderer(grid,invalidate,signal) {
     const assets=await Promise.allSettled([
-        ...['astra-3b','mev'].map(asset=>loadGlb({files:{glb:'geo/'+asset+'.glb'}})),
+        ...['intelsat-10-02','mev-2'].map(asset=>loadGlb({files:{glb:'geo/'+asset+'.glb'}})),
         new T.TextureLoader().loadAsync('textures/earthmap1k.jpg')
     ]);
     const [client,craft,texture]=assets.map(r=>r.value);
@@ -170,39 +122,45 @@ export async function createDockingRenderer(grid,invalidate,signal) {
     let frame,renderer;
     try {
         frame=contactFrame(client,craft);
+        addBlankets(client);
         renderer=new T.WebGLRenderer({canvas:grid.querySelector('canvas'),antialias:true,alpha:false});
     } catch(e) {release();throw e;}
     texture.colorSpace=T.SRGBColorSpace;
     const world=new T.Scene(), background=new T.Scene(), close=new T.Scene();
+    const drives=[];
     for (const object of [client,craft]) {
         object.getObjectByName('OpenBEXIPreview')?.removeFromParent();
-        batchRigidParts(object);
-        object.traverse(o=>{if(o.isMesh)o.castShadow=o.receiveShadow=true;});
+        drives.push(solarDrive(object));
+        object.traverse(o=>{
+            if(!o.isMesh)return;
+            o.castShadow=o.receiveShadow=true;
+            if(o.material.map)o.material.map.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());
+        });
         close.add(object);
     }
     close.environment=telescopeReflection(true);
-    close.environmentIntensity=.55;
+    close.environmentIntensity=.46;
     const globe=makeGlobe(texture), localEarth=globe.clone();
     const lights=[world,background,close].map((scene,i)=>{
         const sun=new T.DirectionalLight(0xfff8ec,i===2?3.4:3.1);
-        scene.add(sun,sun.target,new T.AmbientLight(0xd4e6ff,i===2?.66:.46));
+        scene.add(sun,sun.target,new T.AmbientLight(0xd4e6ff,i===2?.36:.26));
         return sun;
     });
     const bounce=new T.DirectionalLight(0xaccfff,.52);
     bounce.position.set(0,0,1);close.add(bounce);
     const sunlight=lights[2];
     sunlight.castShadow=true;
-    sunlight.shadow.mapSize.set(1024,1024);
-    Object.assign(sunlight.shadow.camera,{left:-14,right:14,top:14,bottom:-14,near:.25,far:100});
+    sunlight.shadow.mapSize.set(2048,2048);
+    Object.assign(sunlight.shadow.camera,{left:-20,right:20,top:20,bottom:-20,near:.25,far:100});
     sunlight.shadow.camera.updateProjectionMatrix();
-    sunlight.shadow.normalBias=.009;
+    sunlight.shadow.normalBias=.005;
     sunlight.shadow.bias=-.00015;
     renderer.shadowMap.enabled=true;
     renderer.shadowMap.type=T.PCFShadowMap;
     renderer.shadowMap.autoUpdate=false;
     renderer.autoClear=false;
     renderer.toneMapping=T.ACESFilmicToneMapping;
-    renderer.setClearColor(0x030912);
+    renderer.setClearColor(0x010307);
     const tracks=colors.map(orbit);
     for (const t of tracks)world.add(t.marker,t.line);
     world.add(globe,starDome());
@@ -213,13 +171,13 @@ export async function createDockingRenderer(grid,invalidate,signal) {
     const observer=new ResizeObserver(invalidate);observer.observe(grid);
     const locators=document.createElement('div');
     locators.className='dock-locators';
-    locators.innerHTML='<span>ASTRA 3B</span><span>MEV-1</span>';
+    locators.innerHTML='<span>IS-1002</span><span>MEV-2</span>';
     tiles[3].append(locators);
     const size=new T.Vector2();
     let dirty=true, shadowStamp='',disposed=false;
     const moveCamera=(idx,pivot,eye,fov,aspect,near,far,width,height)=>{
         const c=controls[idx];
-        const up=idx===0?orbitalNorth:vec(0,1,0);
+        const up=idx===0||idx===3?orbitalNorth:vec(1,0,0);
         const right=vec().crossVectors(eye,up).normalize();
         eye.applyAxisAngle(right,c.pitch).applyAxisAngle(up,c.yaw);
         camera.position.copy(pivot).add(eye);
@@ -251,7 +209,7 @@ export async function createDockingRenderer(grid,invalidate,signal) {
         renderer.info.reset();
         renderer.toneMappingExposure=exposure;
         renderer.setScissorTest(false);renderer.clear();renderer.setScissorTest(true);
-        const {a,b,offset,sun,axes,gmst,simulation}=state;
+        const {a,b,offset,sun,axes,gmst}=state;
         globe.quaternion.setFromAxisAngle(orbitalNorth,gmst).multiply(earthTilt);
         lights[0].position.copy(sun);
         const complete=!!(a && offset);
@@ -261,6 +219,7 @@ export async function createDockingRenderer(grid,invalidate,signal) {
             localEarth.quaternion.copy(inv).multiply(globe.quaternion);
             stars.quaternion.copy(inv);
             const dir=sun.clone().applyQuaternion(inv);
+            drives.forEach(point=>point(dir));
             const limb=Math.asin(6378.137/a.p.length()), angle=dir.angleTo(orbitalNorth);
             const daylight=clamp(.5+(angle-limb)/.0093,0,1);
             const lightCenter=craft.position.clone().multiplyScalar(.5);
@@ -268,7 +227,8 @@ export async function createDockingRenderer(grid,invalidate,signal) {
             sunlight.target.position.copy(lightCenter);
             sunlight.position.copy(lightCenter).addScaledVector(dir,50);
             lights[1].position.copy(dir);
-            sunlight.intensity=daylight*3.6;bounce.intensity=.58*daylight;
+            sunlight.intensity=daylight*3.6;bounce.intensity=.12+.56*clamp((1-dir.z)/2,0,1);
+            close.environmentRotation.set(0,Math.atan2(dir.x,dir.z),0);
             const stamp=(reduced?Math.floor(state.utc/500):state.utc)+'-'+tiles.map(tile=>+tile.hidden).join('');
             dirty=stamp!==shadowStamp;
             shadowStamp=stamp;
@@ -286,14 +246,14 @@ export async function createDockingRenderer(grid,invalidate,signal) {
             const aspect=width/height;
             tile.classList.toggle('dock-unavailable',i!==0&&!complete);
             if(i===0){
-                const distance=117000/Math.min(1,aspect);
+                const distance=102000/Math.min(1,aspect);
                 const radial=a?.p.clone().normalize() || vec(1,0,0);
-                const front=radial.clone().applyAxisAngle(orbitalNorth,-.82).multiplyScalar(.72).addScaledVector(orbitalNorth,.72);
+                const front=radial.clone().applyAxisAngle(orbitalNorth,-.94).multiplyScalar(.88).addScaledVector(orbitalNorth,.66);
                 moveCamera(i,origin,front.normalize().multiplyScalar(distance),51,aspect,5,480000,width,height);
                 const radius=distance*Math.tan(camera.fov*rad/2)*9/height;
                 tracks[0].update(a,state.utc,a?.p,camera,radius);
-                const other=simulation && a ? a.p.clone().addScaledVector(craft.position.clone().applyQuaternion(axes),.001) : b?.p;
-                tracks[1].update(b,state.utc,other,camera,radius*.62);
+                const other=complete ? a.p.clone().addScaledVector(craft.position.clone().applyQuaternion(axes),.001) : b?.p;
+                tracks[1].update(complete?null:b,state.utc,other,camera,radius*.62);
                 renderer.render(world,camera);
                 continue;
             }
@@ -304,22 +264,22 @@ export async function createDockingRenderer(grid,invalidate,signal) {
             let eye,pivot,fov;
             if (i===3) {
                 pivot=center;
-                const reach=Math.max(5.6,sep*.61+2.9);
-                // A slightly oblique broadside shows the separation along local Z.
-                eye=vec(.48,.77,.27).normalize().multiplyScalar(reach*2.25/Math.min(1,aspect));
+                // Broadside, with an oblique angle to separate the two pairs of wings.
+                const reach=Math.max(13.8,sep*.64+7.4);
+                eye=vec(-.68,-.86,.28).normalize().multiplyScalar(reach*2.2/Math.min(1,aspect));
                 fov=49;
             } else {
                 const fromClient=i===1;
-                const originCamera=fromClient ? vec(-.32,.78,-2.43) :
-                    vec(.44,.7,1.9).applyQuaternion(craft.quaternion).add(craft.position);
-                pivot=fromClient ? craft.position.clone() : vec();
-                if (sep<12) {
-                    const face=fromClient ? vec(0,0,frame.plane).applyQuaternion(craft.quaternion).add(craft.position) : vec(0,0,-2.405);
-                    pivot.lerp(face,.76*(1-clamp((sep-5)/7,0,1)));
-                }
+                const originCamera=fromClient?vec(.62,-.8,-3.19):
+                    vec(.94,.22,1.99).applyQuaternion(craft.quaternion).add(craft.position);
+                const target=fromClient?craft:client;
+                const port=fromClient?vec(0,0,frame.plane).applyQuaternion(craft.quaternion).add(craft.position):vec(0,0,-3.12);
+                pivot=target.position.clone().lerp(port,clamp((22-sep)/15,0,1));
                 eye=originCamera.sub(pivot);
-                const visible=clamp((sep-5)*.43+5,5,fromClient?34:47);
-                fov=clamp(2*Math.atan(visible/(2*eye.length()*Math.min(1.25,aspect)))/rad,.001,76);
+                // Optical zoom for inspection, then widen to show the interface.
+                const extent=fromClient?9:11;
+                const visible=clamp((sep-frame.distance)*.85+1.55,1.55,extent);
+                fov=clamp(2*Math.atan(visible/(2*eye.length()*Math.min(1.45,aspect)))/rad,.001,88);
             }
             const near=sep>500?sep*.01:.018;
             moveCamera(i,pivot,eye,fov,aspect,near,Math.max(250,sep*12),width,height);
@@ -338,8 +298,9 @@ export async function createDockingRenderer(grid,invalidate,signal) {
             renderer.render(background,sky);
             renderer.clearDepth();
             const fixed=controls[i].yaw===0 && controls[i].pitch===0;
-            client.visible=i!==1 || !fixed;
-            craft.visible=i!==2 || !fixed;
+            // Keep both halves of the interface in view for grapple and pull-in.
+            client.visible=i!==1 || !fixed || state.gap<=2;
+            craft.visible=i!==2 || !fixed || state.gap<=2;
             renderer.shadowMap.needsUpdate=dirty;
             renderer.render(close,camera);
             dirty=false;

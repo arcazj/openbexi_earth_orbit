@@ -1,6 +1,6 @@
 {
   "name": "openbexi_orbit",
-  "version": "2.7.4",
+  "version": "2.7.5",
   "private": true,
   "type": "module",
   "engines": {
@@ -16,6 +16,12 @@
     "build:gaia": "node scripts/build-gaia-standalone.mjs",
     "build:m31": "node scripts/build-gaia-standalone.mjs --m31",
     "prepare:gaia-fields": "node tools/generate_offline_gaia.mjs images stars && npm run build:gaia && npm run build:m31",
+    "ai:local": "node services/learning/local.mjs",
+    "ai:activate": "node scripts/activate-learning.mjs",
+    "ai:verify": "node scripts/activate-learning.mjs --check",
+    "screenshots": "node scripts/screenshots.mjs",
+    "screenshots:validate": "node scripts/screenshots.mjs --validate",
+    "screenshots:update-readme": "node scripts/screenshots.mjs --readme",
     "check": "npm run check:syntax && npm run check:python && npm run check:version && npm run check:docs && npm run check:license && npm run check:vendor && npm run check:artifact && npm run check:validation && npm run check:budgets",
     "check:license": "node scripts/check-license.mjs",
     "benchmark:v25-browser": "node scripts/python.mjs tools/prepare_v25_benchmark.py && node scripts/run-browser-tests.mjs --config playwright.performance.config.js",

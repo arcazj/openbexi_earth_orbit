@@ -150,14 +150,16 @@ assert.equal(malformedValidation.records.length, 1, 'malformed OMM is quarantine
 assert(malformedValidation.snapshot.quarantine.some(item => item.format === 'OMM'));
 
 const scene = new THREE.Scene();
+let preloadedReads = 0;
 await setupTLESatellites(scene, {
-    gpDataOverride: [newest],
+    initialGpRequest: {then(resolve){preloadedReads++;resolve([newest]);}},
     gpMetaOverride: metadata,
     gpDataSource: 'OMM integration fixture',
     referenceTime: '2026-08-22T12:00:00Z',
     satelliteMaterialOverride: new THREE.SpriteMaterial({ color: 0xffffff }),
     satelliteLib: satellite
 });
+assert.equal(preloadedReads, 1, 'startup uses the in-flight GP request exactly once');
 assert.equal(satellites.length, 1);
 assert.equal(satellites[0].norad_id, '100001');
 assert.equal(satellites[0].element_set.format, 'OMM');

@@ -33,11 +33,12 @@ def collect(root, history=False):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--git-history", action="store_true", help="Backfill earlier public releases")
+    parser.add_argument("--rebuild", action="store_true", help="Regenerate the bundle for the selected mission from source catalogs")
     parser.add_argument("--refresh-pair", action="store_true", help="Check the two public CATNR records using the server cache")
     args = parser.parse_args()
     root = Path(__file__).resolve().parents[1]
     path = root / BUNDLE
-    rows = bundled(path) if path.exists() else []
+    rows = bundled(path) if path.exists() and not args.rebuild else []
     if args.refresh_pair:
         runtime = root / "runtime"
         runtime.mkdir(exist_ok=True)

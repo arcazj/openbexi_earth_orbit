@@ -1,3 +1,4 @@
+import {selectCatalogIss} from './catalogSelection.js';
 import { expect, test } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -58,17 +59,14 @@ async function installArtifactOriginGuard(page, options = {}) {
   return { requests, externalRequests, notFoundResponses, requestFailures };
 }
 
-async function includeLeoAndEnableIssShortcut(page) {
+async function includeLeoAndSelectIss(page) {
   const meoFilter = page.locator('#orbitTypeFilter [data-orbit-filter="MEO"]');
   const leoFilter = page.locator('#orbitTypeFilter [data-orbit-filter="LEO"]');
-  const issShortcut = page.locator('#selectIssButton');
   await expect(meoFilter).toHaveAttribute('aria-pressed', 'true');
   await expect(leoFilter).toHaveAttribute('aria-pressed', 'false');
-  await expect(issShortcut).toBeEnabled();
   await leoFilter.click();
   await expect(leoFilter).toHaveAttribute('aria-pressed', 'true');
-  await expect(issShortcut).toBeEnabled({ timeout: 30_000 });
-  return issShortcut;
+  await selectCatalogIss(page);
 }
 
 test.beforeAll(async () => {
@@ -158,8 +156,7 @@ test('curated static artifact boots offline and screens the full catalog in its 
   expect(sources.satelliteUrl).toContain('/vendor/satellite.js/7.1.0/satellite.es.js');
   await expect(page.locator('body > canvas:not(#mercatorCanvas)').first()).toBeVisible();
 
-  const issShortcut = await includeLeoAndEnableIssShortcut(page);
-  await issShortcut.click();
+  await includeLeoAndSelectIss(page);
   await page.locator('#conjunctionAccordionHeader').click();
   const runButton = page.getByRole('button', { name: 'Run Screen', exact: true });
   await expect(runButton).toBeEnabled();

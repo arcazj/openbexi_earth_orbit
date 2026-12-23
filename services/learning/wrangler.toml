@@ -1,0 +1,20 @@
+name = "openbexi-learning"
+main = "worker.mjs"
+compatibility_date = "2026-12-01"
+
+[vars]
+ALLOWED_ORIGINS = "https://arcazj.github.io"
+AI_DISABLED = "0"
+MAX_OUTPUT_TOKENS = "768"
+# Personal keys are billed by their providers. Sponsorship requires a dedicated
+# D1 BUDGET binding, account secrets and positive limits for every field below.
+DAILY_REQUEST_LIMIT = "0"
+MONTHLY_REQUEST_LIMIT = "0"
+SPONSOR_REQUEST_CENTS = "0"
+DAILY_BUDGET_CENTS = "0"
+MONTHLY_BUDGET_CENTS = "0"
+
+[[ratelimits]]
+name = "RATE"
+namespace_id = "27501"
+simple = { limit = 12, period = 60 }

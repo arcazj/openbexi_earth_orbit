@@ -1,6 +1,6 @@
 # Release policy
 
-Version 2.7.4 uses the stable distribution channel and the tag `v2.7.4`. Orbital analyses remain experimental and non-operational. [Tagged source](https://github.com/arcazj/openbexi_earth_orbit/tree/v2.7.4) · [Publication scope](../../release/publication-v2.7.4.json)
+Version 2.7.5 uses the stable distribution channel and the tag `v2.7.5`. Orbital analyses remain experimental and non-operational. [Tagged source](https://github.com/arcazj/openbexi_earth_orbit/tree/v2.7.5) · [Publication scope](../../release/publication-v2.7.5.json)
 
 `release/version.json` is authoritative for version, channel, publication state, scientific maturity and safety class. Generate browser metadata with `npm run version:sync`. Package/lock, API docs and flags must agree.
 

@@ -1,6 +1,5 @@
 ﻿import { ALL_COMPANY_OPTION, createCompanyCheckbox, formatCompanyLabel, isCatalogTagOption } from './catalogTagControls.js';
 import { SPACE_STATION_FILTER } from './spaceStations.js';
-import { starlinkShortcutState, issShortcutState } from './satelliteShortcutLabels.js';
 import { createTrackedResultsController } from './trackedResultsController.js';
 import {
     createTrackedObjectCatalogLoader, mergeTrackedCatalogRecords, isCatalogResultEligible, isHistoricalTrackedRecord,
@@ -38,8 +37,6 @@ export function mountModelViewerCatalog({ onSelect, getSelectedNoradId }) {
     const tags = byId('viewerTagFilter'), history = byId('viewerHistoryFilter');
     const count = byId('viewerMatchCount');
     const loader = createTrackedObjectCatalogLoader();
-    const shortcuts = new Map();
-    let lastRequest;
     const selectedTags = new Set();
     let all = [], eligible = [], candidates = [], matches = [], availableTags = [];
     let scoped = false, pending = null;
@@ -106,15 +103,6 @@ export function mountModelViewerCatalog({ onSelect, getSelectedNoradId }) {
         showMatches(trigger);
     }
 
-    function setShortcut(button, record, describe) {
-        const { disabled, text, title, ariaLabel } = describe(record);
-        button.disabled = disabled;
-        button.textContent = text;
-        button.title = title;
-        button.setAttribute('aria-label', ariaLabel);
-        shortcuts.set(button, record);
-    }
-
     function applyElements(record, elements) {
         if (!record || isHistoricalTrackedRecord(record) || Date.parse(record.element_set?.epoch) >= Date.parse(elements.epoch)) return;
         Object.assign(record, { element_set: elements, has_current_elements: true, metadata_only: false,
@@ -140,10 +128,6 @@ export function mountModelViewerCatalog({ onSelect, getSelectedNoradId }) {
             if (tracked.status === 'fulfilled') trackedRecords = tracked.value.records;
             all = mergeTrackedCatalogRecords(orbitalRecords, trackedRecords);
             for (const [id, elements] of selectedElements) applyElements(all.find(record => record.norad_id === id), elements);
-            setShortcut(byId('viewerStarlink'), all.find(record => !isHistoricalTrackedRecord(record) &&
-                (record.company === 'STARLINK' || /^STARLINK[- ]/i.test(record.satellite_name)) &&
-                !/DEB|R\/B/i.test(record.satellite_name)), starlinkShortcutState);
-            setShortcut(byId('viewerIss'), all.find(record => String(record.norad_id) === '25544'), issShortcutState);
             updateEligibility();
             if (results.isOpen()) results.refresh(scoped ? matches : all);
             const complete = gp.status === 'fulfilled' && tracked.status === 'fulfilled';
@@ -165,34 +149,12 @@ export function mountModelViewerCatalog({ onSelect, getSelectedNoradId }) {
         showMatches(input);
     });
     history.addEventListener('change', () => { updateEligibility(); showMatches(history); });
-    for (const button of [byId('viewerStarlink'),byId('viewerIss')]) {
-        button.onclick = async () => {
-            const notice = byId('viewerShortcutStatus');
-            const request = lastRequest = Symbol();
-            notice.textContent = 'Finding ' + button.textContent + '…';
-            await load();
-            if (request !== lastRequest) return;
-            const record = shortcuts.get(button);
-            if (!record) {
-                notice.textContent = button.textContent + ' is missing from the loaded orbital catalog.';
-                return;
-            }
-            notice.textContent = '';
-            if (results.isOpen()) results.setOpen(false);
-            if (!matches.includes(record)) {
-                orbit.reset();
-                type.reset();
-                selectedTags.clear();
-                updateScope();
-            }
-            onSelect(record);
-        };
-    }
     updateScope();
     void load();
     return {
         results,
         closeResults() { results.setOpen(false); },
+        records: () => all, load,
         async find(id) {
             await load();
             const current = all.find(record => record.norad_id === id);

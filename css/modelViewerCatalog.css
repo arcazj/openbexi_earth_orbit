@@ -1,6 +1,6 @@
 :root {
     --viewer-menu-width: clamp(250px, 29vw, 350px);
-    --viewer-settings-width: clamp(254px, 25vw, 316px);
+    --viewer-settings-width: var(--viewer-menu-width);
 }
 .shell {
     grid-template-columns: var(--viewer-menu-width) var(--viewer-settings-width);
@@ -35,11 +35,8 @@
 }
 #viewerMatchCount { display: block; margin-top: 2px; color: #a21518; font-size: 14px; }
 #viewerMatchFilters { padding: 12px 9px 8px; background: linear-gradient(#2d4c52, #0e292a 40%, #081319); }
-.viewer-shortcuts, .viewer-segments { display: grid; gap: 5px; }
-.viewer-shortcuts { grid-template-columns: 1fr 1fr; margin: 9px 0; }
+.viewer-segments { display: grid; gap: 5px; }
 #viewerMatchFilters button { min-width: 0; font: inherit; }
-#viewerShortcutStatus:not(:empty) { font-size:12px; color:#ffdd9f; margin-bottom:6px; }
-.viewer-shortcuts button { min-height: 26px; padding: 2px 6px; border: 1px solid #247f81; color: #a2eee9; font-size: 12px; }
 .viewer-filter-groups { padding: 10px; border: 1px solid #214d51; border-radius: 8px; background: #05171880; }
 .viewer-segments { gap: 1px; overflow: hidden; border: 1px solid #505657; border-radius: 5px; background: #505657; }
 #viewerOrbitFilter { grid-template-columns: repeat(6, 1fr); }

@@ -1,13 +1,13 @@
 {
   "schemaVersion": 1,
   "product": "openbexi-earth-orbit",
-  "version": "2.7.4",
+  "version": "2.7.5",
   "baselineRuntimeVersion": "1.7.6",
   "channel": "stable",
   "publicationState": "released",
   "maturity": "experimental",
   "safetyClass": "non-operational",
-  "candidateAt": "2026-12-20",
-  "releasedAt": "2026-12-20",
+  "candidateAt": "2026-12-21",
+  "releasedAt": "2026-12-23",
   "runtimeVersionMigration": "complete"
 }

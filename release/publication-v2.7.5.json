@@ -1,0 +1,30 @@
+{
+  "schemaVersion": 1,
+  "version": "2.7.5",
+  "tag": "v2.7.5",
+  "previousTag": "v2.7.4",
+  "previousPublicCommit": "0d76df575de2805a7d28b0f392c64156253a3588",
+  "runtimeInventory": "release/evidence/openbexi-node-sbom-2.7.5.cdx.json",
+  "kind": "source-and-static",
+  "releasedAt": "2026-12-23",
+  "repository": "arcazj/openbexi_earth_orbit",
+  "visibility": "public",
+  "downloads": [
+    "https://github.com/arcazj/openbexi_earth_orbit/releases/download/v2.7.5/openbexi-earth-orbit-2.7.5.zip",
+    "https://github.com/arcazj/openbexi_earth_orbit/releases/download/v2.7.5/openbexi-earth-orbit-2.7.5.tar.gz",
+    "https://github.com/arcazj/openbexi_earth_orbit/releases/download/v2.7.5/openbexi-node-sbom-2.7.5.cdx.json",
+    "https://github.com/arcazj/openbexi_earth_orbit/releases/download/v2.7.5/release-verification.json",
+    "https://github.com/arcazj/openbexi_earth_orbit/releases/download/v2.7.5/SHA256SUMS.txt"
+  ],
+  "limitations": [
+    "Experimental and non-operational.",
+    "Hosted AI and sponsored access are disabled. Offline lessons remain available.",
+    "Software-rendered performance targets remain open.",
+    "Independent scientific, security, accessibility and physical-device review pending.",
+    "Legacy asset provenance review incomplete."
+  ],
+  "sourceArchives": [
+    "https://github.com/arcazj/openbexi_earth_orbit/archive/refs/tags/v2.7.5.zip",
+    "https://github.com/arcazj/openbexi_earth_orbit/archive/refs/tags/v2.7.5.tar.gz"
+  ]
+}

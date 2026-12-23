@@ -1,7 +1,5 @@
 import copy
 import json
-import sqlite3
-from contextlib import closing
 from datetime import datetime, timedelta
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -22,7 +20,7 @@ class DockingStartupTest(TestCase):
             worker = DockingHistory(root, root, lambda: root, selection)
             self.assertEqual(worker.read(), snapshot([]))
             stamp = "2026-12-01T00:00:00.000Z"
-            row = sample("36581", stamp, "Public operator OEM", "OEM", [stamp, 42000, 0, 0, 0, 3, 0])
+            row = sample("28358", stamp, "Public operator OEM", "OEM", [stamp, 42000, 0, 0, 0, 3, 0])
             worker.save([row])
             reopened = DockingHistory(root, root, lambda: root, selection)
             self.assertEqual(reopened.read(), snapshot([row]))
@@ -72,7 +70,7 @@ class DockingArchiveTest(TestCase):
             matches = [other for other in self.base if other["kind"] == "TLE" and matching_lines(other["data"], lines)]
             self.assertEqual(len(matches), 1)
             self.assertLessEqual(matches[0]["retrieved"], row["retrieved"])
-        older = self.current["44625"]
+        older = self.current["46113"]
         later = datetime.fromisoformat(older["retrieved"].rstrip("Z")) + timedelta(seconds=1)
         newer = dict(older, retrieved=later.isoformat(timespec="milliseconds") + "Z")
         self.assertEqual(snapshot([newer, older])["records"], [older])
@@ -81,20 +79,22 @@ class DockingArchiveTest(TestCase):
     def test_backfilled_capture_dates_survive_reopening_a_preexisting_archive(self):
         selection = SelectedElements(self.data, online=False)
         worker = DockingHistory(self.data, ROOT, lambda: self.data, selection)
-        with closing(sqlite3.connect(worker.database)) as db, db:
-            for row in self.base:
-                if row.get("captures"):
-                    old = {k: v for k, v in row.items() if k != "captures"}
-                    db.execute("UPDATE samples SET payload=? WHERE sha=?", (json.dumps(old), row["sha256"]))
-        result = DockingHistory(self.data, ROOT, lambda: self.data, selection).read()
-        self.assertEqual(result, snapshot(self.base))
-        for day in ["2026-12-11", "2026-12-12"]:
-            captures = [(row, c) for row in result["records"] for c in row.get("captures", [])
-                        if c["at"].startswith(day)]
-            for kind in ("OMM", "TLE"):
-                self.assertEqual({row["id"] for row, _ in captures if row["kind"] == kind}, {"36581", "44625"})
-            self.assertEqual({row["epoch"] for row, _ in captures if row["id"] == "44625"},
-                             {"2026-12-08T22:39:28.321Z"})
+        # An existing database can contain earlier targets and records that
+        # predate publication receipts. Keep both on disk, expose this pair only.
+        other = dict(self.base[0], id="12345", sha256="fixture")
+        worker.save([other])
+        self.assertEqual(worker.read(), snapshot(self.base))
+        records = copy.deepcopy(self.base)
+        records[0]["captures"] = [{
+            "at": records[0]["retrieved"],
+            "url": "https://github.com/example/project/blob/" + "a"*40 + "/json/gp/GP.json"
+        }]
+        path = self.data / BUNDLE
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps(snapshot(records)))
+        result = DockingHistory(self.data, self.data, lambda: self.data, selection).read()
+        self.assertEqual(result, snapshot(records))
+        self.assertEqual({r["id"] for r in result["records"]}, {"28358", "46113"})
         bad = next(r for r in result["records"] if r.get("captures"))
         bad["captures"][0]["url"] = "file:///invalid"
         result["revision"] = digest(result["records"])
@@ -107,17 +107,17 @@ class DockingArchiveTest(TestCase):
         from tools.satellite_data_tools import omm_to_tle
         tle = self.data / "json/tle"
         tle.mkdir()
-        old = self.current["44625"]
+        old = self.current["46113"]
         omm = dict(old["data"], EPOCH="2026-12-12T11:01:52.000Z")
         a, b = omm_to_tle(omm)
-        (tle / "TLE.json").write_text(json.dumps([dict(norad_id="44625", tle_line1=a, tle_line2=b)]))
+        (tle / "TLE.json").write_text(json.dumps([dict(norad_id="46113", tle_line1=a, tle_line2=b)]))
         (tle / "TLE.meta.json").write_text(json.dumps({"fetched_at": old["retrieved"]}))
         self.source.unlink()
         selection = SelectedElements(self.data, online=False)
         worker = DockingHistory(self.data, ROOT, lambda: self.data, selection)
         worker.check()
         worker = DockingHistory(self.data, ROOT, lambda: self.data, selection)
-        self.assertIn(sample("44625", old["retrieved"], "Compatibility TLE", "TLE", [a, b]), worker.read()["records"])
+        self.assertIn(sample("46113", old["retrieved"], "Compatibility TLE", "TLE", [a, b]), worker.read()["records"])
         self.assertTrue(set(r["sha256"] for r in self.base).issubset(
             {r["sha256"] for r in worker.read()["records"]}))
 
@@ -130,7 +130,8 @@ class DockingArchiveTest(TestCase):
         self.assertEqual(before, worker.read())
         self.assertEqual(selection.lookup.call_count, 2)
         corrupted = copy.deepcopy(before)
-        corrupted["records"][0]["data"]["NORAD_CAT_ID"] = "12345"
+        next(r for r in corrupted["records"] if r["kind"] == "OMM")["data"]["NORAD_CAT_ID"] = "12345"
+        corrupted["revision"] = digest(corrupted["records"])
         path = self.data / "invalid.json"
         path.write_text(json.dumps(corrupted))
         with self.assertRaises(ValueError):
@@ -140,7 +141,7 @@ class DockingArchiveTest(TestCase):
         path = self.data / "test.oem"
         headers = """CCSDS_OEM_VERS = 2.0
 META_START
-OBJECT_ID = 2010-021A
+OBJECT_ID = 2004-022A
 CENTER_NAME = EARTH
 REF_FRAME = TEME
 TIME_SYSTEM = UTC
@@ -149,19 +150,19 @@ META_STOP
         path.write_text(headers + "2026-12-01T00:00:00 42000 0 0 0 3 0\n" +
                         headers + "2026-12-01T00:01:00 42000 180 0 0 3 0\n")
         rows = oem_samples(path)
-        self.assertEqual(rows[1]["id"], "36581")
+        self.assertEqual(rows[1]["id"], "28358")
         self.assertNotEqual(rows[0]["segment"], rows[1]["segment"])
         path.write_text(path.read_text().replace("TEME", "GCRF"))
         with self.assertRaises(ValueError):
             oem_samples(path)
         with self.assertRaises(ValueError):
-            sample("44625", self.base[-1]["retrieved"], "source", "OMM", self.current["36581"]["data"])
+            sample("46113", self.base[-1]["retrieved"], "source", "OMM", self.current["28358"]["data"])
 
     def test_tle_fallback_validates_identity_checksums_and_time(self):
         from tools.satellite_data_tools import omm_to_tle
-        a, b = omm_to_tle(self.current["36581"]["data"])
+        a, b = omm_to_tle(self.current["28358"]["data"])
         retrieved = self.base[-1]["retrieved"]
-        self.assertEqual(sample("36581", retrieved, "source", "TLE", [a, b])["frame"], "TEME")
-        for key, line in [("36581", a[:68] + str((int(a[68]) + 1) % 10)), ("44625", a)]:
+        self.assertEqual(sample("28358", retrieved, "source", "TLE", [a, b])["frame"], "TEME")
+        for key, line in [("28358", a[:68] + str((int(a[68]) + 1) % 10)), ("46113", a)]:
             with self.assertRaises(ValueError):
                 sample(key, retrieved, "source", "TLE", [line, b])

@@ -1,19 +1,33 @@
-import {approachWindow,minimumLabel,periods,rangeControls} from './dockingApproach.js';
-import {archiveView, autoRate, clamp, duration, phases, phaseAt, profile, reference, sliderAt, timeAt, tick,version} from './dockingMission.js';
+import {archiveView, autoRate, clamp, duration, phases, phaseAt, profile, ids, reference, sliderAt, timeAt, tick,version} from './dockingMission.js';
 import {createDockingRenderer} from './dockingRenderer.js';
 import {resolveApiBaseUrl} from './serverConnection.js';
 
-const names=['Full orbit','From ASTRA 3B','From MEV-1','Side view'];
-const views=['Position markers enlarged','MEV-1 · front','ASTRA 3B · aft','External camera'];
-const modes={approach:'Closest pass',sim:'Simulated docking',history:'Historical replay',live:'Live tracking'};
+const names=['Full orbit','From IS-1002','From MEV-2','External view'];
+const views=['Enlarged markers','MEV-2 · capture face','Intelsat 10-02 · engine bell','External camera'];
+const modes={sim:'Historic replay',history:'Orbit archive',live:'Live orbit'};
+const lessons=[
+    'MEV-2 finds Intelsat 10-02 against the star field. Narrow-angle cameras track the target.',
+    'The solar wings become distinct as the servicer approaches. A second sensor measures range.',
+    'The servicing vehicle inspects the client and locates its aft end.',
+    'MEV-2 moves around the client. Look for Earth appearing behind Intelsat as the line of sight turns.',
+    'The central engine bell faces away from Earth. The ring surrounding it will support three contact pads.',
+    'The wide-angle cameras take over at about 15 m. MEV-2 lines up with the liquid apogee engine.',
+    'The probe remains stowed while MEV-2 closes along the engine axis.',
+    'The docking cameras monitor the nozzle opening and the adapter ring.',
+    'The servicer holds position for ground clearance before extending its capture mechanism.',
+    'A probe enters the engine bell and grips inside. Internal latch geometry is illustrative.',
+    'The probe draws the two vehicles together until the three pads bear on the launch adapter ring.',
+    'MEV-2 takes over pointing and station keeping. Intelsat keeps its communications payload in service.'
+];
 const colors=['#67e6db','#f5bf74','#9eafff'];
-const plots=['Interface gap','Closing speed','Alignment error'];
-const metrics=['Relative X / Y / Z','Roll / pitch / yaw','Client altitude','Longitude','Orbit source'];
+const plots=['Range to seat','Closing speed','Axis error'];
+const metrics=['Offset X / Y / Z','Rotation X / Y / Z','Client altitude','Longitude','Orbit source'];
 const html = `
 <header class="dock-head">
  <div class="dock-title"><svg width="34" height="34" viewBox="0 0 36 36" fill="none" stroke="currentColor" aria-hidden="true"><circle cx="18" cy="18" r="11"/><ellipse cx="18" cy="18" rx="18" ry="5" transform="rotate(-33 18 18)"/><path d="M18 2v8m0 16v8M2 18h8m16 0h8"/><circle cx="18" cy="18" r="2" fill="currentColor"/></svg>
- <div><small>DOCKING REPLAY</small><h2 id="dockName">ASTRA 3B <span>/</span> MEV-1</h2></div></div>
+ <div><small>HISTORIC DOCKING REPLAY</small><h2 id="dockName">IS-1002 <span>/</span> MEV-2</h2></div></div>
  <div class="dock-modes" role="group" aria-label="Replay mode">${Object.entries(modes).map(([id,title])=>`<button data-mode="${id}">${title}</button>`).join('')}</div>
+ <button data-learn hidden>AI Support</button>
  <button data-home>Back to model</button>
  <button data-exit>Exit replay <span aria-hidden="true">×</span></button>
 </header>
@@ -23,20 +37,22 @@ const html = `
  <div class="dock-cap"><b>0${i+1}</b> ${title}<div>
  <button data-reset aria-label="Reset ${title}" title="Reset camera">↺</button>
  <button data-max aria-label="Maximize ${title}" title="Maximize or restore">⛶</button></div></div>
- ${i===0?'<span class="dock-key">● ASTRA 3B <em>● MEV-1</em></span>':''}
- <div class="dock-data"><span class="dock-badge"></span><small class="dock-note">${views[i]}</small>
+ ${i===0?'<span class="dock-key">● IS-1002 <em>● MEV-2</em></span>':''}
+ <div class="dock-data"><span class="dock-badge"></span>
  <strong class="dock-range"></strong><output></output></div>
  <span class="dock-gap">Position unavailable for this interval</span>
  </section>`).join('')}
  </div>
  <aside aria-label="Mission telemetry">
  <div class="dock-state"><b data-phase></b><span data-quality></span></div>
- <p data-source></p>
+ <p data-source></p><p data-explain></p>
  <div class="dock-readings">${plots.map((label,i)=>`<div><label>${label}</label><strong>—</strong><svg viewBox="0 0 170 32" preserveAspectRatio="none" aria-hidden="true"><path stroke="${colors[i]}" fill="none" stroke-width="1.5"/></svg></div>`).join('')}</div>
  <dl>${metrics.map(x=>`<div><dt>${x}</dt><dd>—</dd></div>`).join('')}</dl>
- <details><summary>Evidence &amp; orbit epochs</summary><div data-evidence></div>
- <a target="_blank" rel="noopener" href="https://docs.fcc.gov/public/attachments/DOC-425160A1.pdf#page=4">Rendezvous request ↗</a>
- <a target="_blank" rel="noopener" href="https://amostech.com/TechnicalPapers/2021/Poster/Pyrak.pdf#page=6">Earlier MEV imagery ↗</a></details>
+ <details><summary>Flight imagery &amp; sources</summary><div data-evidence></div>
+ <a target="_blank" rel="noopener" href="https://media.northropgrumman.com/8d693698-865e-45f2-8d44-b385002ff011/MEV2-dock2_Original%20file.jpg">Northrop Grumman · approach photo ↗</a>
+ <a target="_blank" rel="noopener" href="https://amostech.com/TechnicalPapers/2021/Poster/Pyrak.pdf#page=6">Flight cameras · figures 5–9, 13 ↗</a>
+ <a target="_blank" rel="noopener" href="https://investor.northropgrumman.com/node/37941/pdf">Northrop Grumman · docking report ↗</a>
+ <a target="_blank" rel="noopener" href="https://spaceflightnow.com/2021/04/13/northrop-grumman-servicer-docks-with-active-satellite-in-geosynchronous-orbit/">Event time · 17:34 UTC ↗</a></details>
  <label class="dock-exposure">Exposure <input type="range" min=".45" max="2" step=".05" value="1.1" aria-label="Exposure"></label>
  <p class="dock-tips">Drag to rotate · Scroll to zoom · Shift-drag to pan · Home resets a camera</p>
  </aside>
@@ -53,7 +69,7 @@ const html = `
  <div><button data-mark>Bookmark</button><select aria-label="Go to bookmark" hidden></select><button data-share>Copy link</button><button data-live>Live</button></div>
  </div>
 </footer>
-<div class="dock-load" role="status">Loading flight models and orbit archive…</div>`;
+<div class="dock-load" role="status">Loading Intelsat 10-02 and MEV-2…</div>`;
 
 const fmt=(n,d=1)=>Number.isFinite(n)?n.toFixed(d):'—';
 const iso=t=>new Date(t).toISOString().replace('T',' ').replace('Z',' UTC');
@@ -67,10 +83,14 @@ async function readArchive(signal,revision) {
             const response=await fetch(url,{signal,cache:'no-cache'});
             if(!response.ok)continue;
             const data=await response.json();
-            if(data.schema===1 && (!revision || data.revision===revision))return archiveView(data);
+            if(data.schema===1 && (!revision || data.revision===revision) && ids.every(id=>data.records.some(r=>r.id===id))){
+                const book=archiveView(data);
+                if(book.dates.length)return book;
+            }
         }catch(error){if(signal.aborted)throw error;}
     }
-    throw Error(revision?'This archived revision is unavailable. Open a new replay.':'The orbit archive could not be loaded.');
+    if(revision)throw Error('This archived revision is unavailable. Open a new replay.');
+    return archiveView({records:[],revision:''});
 }
 
 function leaseSlider(container,signal) {
@@ -110,21 +130,13 @@ export async function showReplay(params) {
     const exposure=one('.dock-exposure input');
     const loader=one('.dock-load');
     const originUrl=new URL(location.href);
-    let display,book,mode='approach',t=0,direction=0,maximum=-1,last=0,raf=0,previous=-1;
+    let display,book,mode='sim',t=0,direction=0,maximum=-1,last=0,raf=0,previous=-1;
     let frameDue=true, active=false, lastText=-1;
     const invalidate=()=>{frameDue=true;if(active&&!raf)raf=requestAnimationFrame(draw);};
     const isSim=()=>mode==='sim', live=()=>mode==='live';
-    let arc;
-    const pass=()=>mode==='approach';
-    const limit=()=>isSim()?duration:pass()?arc?.duration||0:book.dates.length-1;
-    const instant=()=>isSim()?t:live()?Date.now():pass()?(arc?.start||reference)+1000*t:book.dates[Math.round(t)];
-    function speedFor(){
-        if(isSim())return Number(speed.value)||autoRate(profile(t).gap);
-        if(!pass())return 1;
-        if(Number(speed.value))return Number(speed.value);
-        if(arc?.key!=='pass')return 3600;
-        return Math.abs(t-arc.closest)<600?60:360;
-    }
+    const limit=()=>isSim()?duration:book.dates.length-1;
+    const instant=()=>isSim()?t:live()?Date.now():book.dates[Math.round(t)];
+    const speedFor=()=>isSim()?Number(speed.value)||autoRate(profile(t).gap):1;
     function expand(index){
         maximum=maximum===index?-1:index;
         grid.classList.toggle('is-expanded',maximum>=0);
@@ -152,104 +164,87 @@ export async function showReplay(params) {
         t=clamp(value,0,limit());lastText=-1;
         invalidate();
     }
-    function selectMode(next,value,period='pass') {
+    function selectMode(next,value) {
         mode=next;
-        arc=pass()?approachWindow(book.rows,period):null;
         dialog.dataset.mode=mode;
         all('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.mode===mode)));
-        for (const name of ['play','prev','next','start','reverse','mark'])element(name).disabled=live();
-        speed.disabled=!isSim()&&!pass();slider.disabled=live()||(pass()&&!arc);
+        for(const name of ['play','prev','next','start','reverse','mark'])element(name).disabled=live();
+        speed.disabled=!isSim();slider.disabled=live();
         const marks=one('.dock-marks');marks.replaceChildren();
-        const labels=isSim()?phases.map(([name,time])=>({name,time})) :
-            live()||pass()?[]:book.dates.map((ms,i)=>({name:iso(ms).slice(5,16),time:i}));
+        const labels=isSim()?phases.map(([name,time])=>({name,time})):
+            live()?[]:book.dates.map((ms,i)=>({name:iso(ms).slice(5,16),time:i}));
         for(const {name,time} of labels){
             const b=document.createElement('button');b.textContent=name;b.onclick=()=>seek(time);
-            b.title=isSim()?name+' · simulated':iso(book.dates[time]);b.dataset.time=time;
-            marks.append(b);
+            b.title=isSim()?name+' · '+iso(reference+(time-duration)*1000).slice(11,16)+' UTC (model)':iso(book.dates[time]);
+            b.dataset.time=time;marks.append(b);
         }
-        if(pass()){
-            rangeControls(marks,arc,key=>selectMode('approach',undefined,key),seek);
-            if(!arc)for(const n of ['play','prev','next','start','reverse','mark'])element(n).disabled=true;
-        }
-        const track=one('.dock-slider');
-        if(arc && !arc.minimum.edge)track.style.setProperty('--minimum',100*arc.closest/arc.duration+'%');
-        else track.style.removeProperty('--minimum');
         marks.hidden=live();
-        element('quality').textContent=isSim()?'SIMULATION':'PROPAGATED';
+        element('quality').textContent=isSim()?'RECONSTRUCTION':'PROPAGATED';
         element('source').textContent=isSim()?
-            'Illustrative timing and motion. No confirmed capture or flight telemetry.':
-            'Catalog estimates. Orientation is illustrative. Close-range alignment is unknown.';
-        if(pass())element('source').textContent=!arc?'Insufficient orbital data for these dates.':
-            'Retrospective SGP4. '+(arc.minimum.edge?'Minimum at range '+arc.minimum.edge+'. ':'')+
-            arc.spread+'No contact telemetry. Through '+iso(arc.end).slice(0,16)+' UTC.';
-        one('.dock-readings label').textContent=isSim()?'Interface gap':'Centre separation';
-        one('.dock-readings>div:last-child').hidden=!isSim();
-        seek(value??(isSim()?45894:pass()?arc?.initial||0:limit()));
+            'Docking confirmed · 12 Apr 2021, 17:34 UTC. Intermediate times, motion and readings are modeled.':
+            'Catalog orbit of the client. Assembly pose follows the dated mission record. No relative telemetry.';
+        one('.dock-readings').hidden=!isSim();
+        seek(value??(isSim()?10290:limit()));
     }
 
     function telemetry(state,rate) {
         const sim=isSim(), index=sim?state.index:Math.round(t);
-        const shown=sim?state.phase:live()?'Current UTC':pass()?'Closest pass':'Archived snapshot';
+        const shown=sim?state.phase:live()?'Current UTC':'Archived orbit';
         element('phase').textContent=shown;
+        element('explain').textContent=sim?lessons[index]:state.attached?lessons.at(-1):'No client position for this interval.';
         element('rate').textContent=live()?'':mode==='history'?'1 snapshot / 2 s':fmt(rate,rate%1?2:0)+'×';
-        one('time').textContent=pass()&&!arc?'Data unavailable':iso(state.utc);
-        element('elapsed').textContent=sim?'Reference UTC · '+(t>=46080?'Contact':'T−'+fmt(46080-t,1)+' s'):live()?'Elements propagated to now':pass()?'Orbital estimate':'Snapshot '+(index+1)+' / '+book.dates.length;
-        if(arc?.key==='pass')element('elapsed').textContent=minimumLabel(t-arc.closest);
+        one('time').textContent=sim?iso(state.utc).slice(0,t===duration?16:19)+' UTC':iso(state.utc);
+        const remaining=Math.max(0,duration-t);
+        const interval=remaining>=3600?fmt(remaining/3600,1)+' h':remaining>=120?fmt(remaining/60,1)+' min':fmt(remaining,1)+' s';
+        element('elapsed').textContent=sim?(remaining?'Model clock · T−'+interval:'Confirmed docking minute'):
+            live()?'Propagated to now':'Snapshot '+(index+1)+' / '+book.dates.length;
         slider.value=100000*(sim?sliderAt(t):t/(limit()||1));
         slider.setAttribute('aria-valuetext',shown+' '+one('time').textContent);
         all('.dock-marks [data-time]').forEach((b,i)=>b.setAttribute('aria-pressed',String(i===index)));
         const read=all('.dock-readings strong');
-        read[0].textContent=sim?distance(state.gap):Number.isFinite(state.range)?'≈ '+fmt(state.range,1)+' km':'Unavailable';
-        read[1].textContent=Number.isFinite(state.closing)?(sim?fmt(state.closing,3):'≈ '+fmt(state.closing,1))+' m/s':'—';
+        read[0].textContent=sim?distance(state.gap):'—';
+        read[1].textContent=sim?fmt(state.closing,3)+' m/s':'—';
         read[2].textContent=sim?fmt(state.error,2)+'°':'—';
         const labels=all('dd');
-        const long=!sim || state.gap>=1000;
-        labels[0].textContent=state.offset?state.offset.toArray().map(n=>fmt(n/(long?1000:1),long?1:2)).join(' / ')+(long?' km':' m'):'—';
-        labels[1].textContent=state.angles?state.angles.map(n=>fmt(n)).join(' / ')+'°':'Unknown';
+        const long=state.gap>=1000;
+        labels[0].textContent=sim?state.offset.toArray().map(n=>fmt(n/(long?1000:1),long?1:2)).join(' / ')+(long?' km':' m'):'—';
+        labels[1].textContent=sim?state.angles.map(n=>fmt(n)).join(' / ')+'°':'—';
         labels[2].textContent=state.a?fmt(state.altitude,0)+' km':'—';
         labels[3].textContent=state.a?fmt(Math.abs(state.longitude),2)+'° '+(state.longitude<0?'W':'E'):'—';
-        // Keep one independent, meaningful measurement in each camera.
-        const trend=!sim && Math.abs(state.closing)<.05?'Near zero':state.closing>0?'Closing':state.closing<0?'Separating':'Holding';
-        const range=sim?'Gap '+read[0].textContent:state.a&&state.b?
-            'Relative speed ≈ '+fmt(1000*state.a.u.distanceTo(state.b.u))+' m/s':'Speed unavailable';
-        const centres=sim?distance(display.centreDistance()):read[0].textContent;
-        const remaining=Math.max(0,phases[phases.length-2][1]-t);
-        const interval=remaining>=3600?fmt(remaining/3600,1)+' h':remaining>=120?fmt(remaining/60,1)+' min':fmt(remaining,1)+' s';
+        const rows=[state.a?.row,state.b?.row].filter(Boolean);
+        labels[4].textContent=sim?'Nominal GEO':state.a?(state.a.row.kind==='OEM'?'Operator OEM':state.a.row.kind+' · SGP4'):'Unavailable';
         const overlays=[
-            state.a?'GEO · '+labels[2].textContent+' · '+labels[3].textContent:'Client position unavailable',
-            range,
-            Number.isFinite(state.closing)?trend+' · '+read[1].textContent.replace('−','').replace('-',''):'Rate unavailable',
-            sim?'Axis '+read[2].textContent+' · '+(state.gap===0?'In contact':'Offset '+distance(Math.hypot(state.offset.x,state.offset.y))):'Attitude unknown'
+            state.a?'GEO · '+labels[2].textContent+' · '+labels[3].textContent:'Position unavailable',
+            sim?'Range to seat · '+read[0].textContent:'Launch adapter ring',
+            sim?'Closing · '+read[1].textContent:'Capture mechanism',
+            sim?'Axis error · '+read[2].textContent:'Shared orbit'
         ];
         tiles.forEach((tile,i)=>{
-            tile.querySelector('.dock-range').textContent='Distance '+centres;
-            tile.querySelector('output').textContent=overlays[i];
-            if (i===3) tile.querySelector('.dock-note').textContent=sim?
-                (remaining?'Simulated contact in '+interval:'Rigid pair · external view'):'External view · independent orbits';
-            tile.querySelector('.dock-badge').textContent=sim?'SIM · '+shown:live()?'LIVE · Estimate':'HISTORY · Estimate';
+            tile.querySelector('.dock-range').textContent=overlays[i];
+            tile.querySelector('output').textContent=i===3&&sim?
+                (remaining?'T−'+interval:'Three pads seated'):views[i];
+            tile.querySelector('.dock-badge').textContent=sim?'MODEL · '+shown:live()?'LIVE · Estimate':'ARCHIVE · Estimate';
         });
-        const rows=[state.a?.row,state.b?.row].filter(Boolean);
-        labels[4].textContent=[...new Set(rows.map(r=>r.kind==='OEM'?'Operator OEM':r.kind+' · SGP4'))].join(' / ')||'Unavailable';
         const evidence=element('evidence');
-        evidence.textContent=['ASTRA 3B','MEV-1'].map((name,i)=>{
-            const r=[state.a?.row,state.b?.row][i];
-            if(!r)return name+' · '+(sim?'Simulated pose':'Unavailable');
-            const age=(state.utc-r.at)/3600000;
-            return name+' · '+r.source+'\nEpoch '+iso(r.at)+'\nFirst archived '+iso(r.published)+'\n'+fmt(Math.abs(age))+' h from epoch'+(age<0?' · Propagated backwards':age>72?' · Older elements':'');
-        }).join('\n\n')+'\nArchive '+book.revision.slice(0,10)+' · Scenario '+version;
+        evidence.textContent=sim?
+            'IS-1002 · 28358 / MEV-2 · 46113\nNominal 1° W orbit. Model cameras, attitudes and surface finishes approximate the mission photographs. Photographed ranges guide the sequence. The three-hour timeline is illustrative.':
+            ['IS-1002','MEV-2'].map((name,i)=>{
+                const r=[state.a?.row,state.b?.row][i];
+                return name+' · '+(r?r.source+'\nEpoch '+iso(r.at)+'\nFirst archived '+iso(r.published):'Unavailable');
+            }).join('\n\n')+'\nArchive '+book.revision.slice(0,10);
+        if(state.a){
+            const elevation=Math.asin(clamp(state.sun.dot(state.a.p.clone().normalize()),-1,1))*180/Math.PI;
+            evidence.textContent+='\nSun above local horizontal · '+fmt(elevation,1)+'°';
+        }
         if(!sim){
             const stale=rows.some(r=>state.utc-r.at>72*3600000);
-            element('quality').textContent=rows.length<2?'DATA GAP':stale?'OLDER ELEMENTS':rows.some(r=>r.kind==='OEM')?'EPHEMERIS':'PROPAGATED';
+            element('quality').textContent=!state.a?'DATA GAP':stale?'OLDER ELEMENTS':state.a.row.kind==='OEM'?'EPHEMERIS':'PROPAGATED';
+            return;
         }
         const lines=all('.dock-readings path');
-        const curve=sim?Array.from({length:52},(_,i)=>{
+        const curve=Array.from({length:52},(_,i)=>{
             const step=profile(timeAt(clamp(sliderAt(t)-(51-i)/300,0,1)));
             return [step.gap,step.closing,step.error];
-        }):pass()?(arc?arc.curve??=Array.from({length:52},(_,i)=>{
-            const step=book.state('approach',arc.start+arc.duration*1000*i/51,arc.pair);
-            return [step.range,step.closing];
-        }):[]):book.dates.slice(Math.max(0,index-51),index+1).map(date=>{
-            const step=book.state('history',date);return [step.range,step.closing];
         });
         lines.forEach((path,i)=>{
             const values=curve.map(row=>row[i]);
@@ -274,12 +269,11 @@ export async function showReplay(params) {
                 t=clamp(t+dt*direction*rate,0,duration);
                 if(!Number(speed.value) && direction>0 && phaseAt(t)>before)t=phases[before+1][1];
                 if(!Number(speed.value) && direction<0 && t<phases[before][1] && phaseAt(t)<before-1)t=phases[before][1];
-            }else if(pass())t=clamp(t+dt*direction*rate,0,limit());
-            else if((previous+=dt)>=2){previous=0;t=clamp(t+direction,0,limit());}
+            }else if((previous+=dt)>=2){previous=0;t=clamp(t+direction,0,limit());}
             if(t===0 && direction<0 || t===limit() && direction>0)setPlaying(0);
         }
         if(frameDue || direction || live()){
-            const state=book.state(mode,instant(),arc?.pair);
+            const state=book.state(mode,instant());
             display.draw(state,Number(exposure.value),!!direction||live());
             if(lastText<0 || now-lastText>=100 || frameDue){
                 telemetry(state,rate);lastText=now;
@@ -289,6 +283,14 @@ export async function showReplay(params) {
         if((direction||live())&&!raf)raf=requestAnimationFrame(draw);
     }
     function bind(){
+        if(window===window.top){
+            element('learn').hidden=false;
+            element('learn').onclick=()=>{
+                const view=new URL('index.html',location.href);
+                view.search=new URLSearchParams({scene:'docking-replay',learn:'1',frame:String(isSim()?t:duration)});
+                location.assign(view.href);
+            };
+        }
         tiles.forEach((tile,i)=>tile.querySelector('[data-max]').onclick=()=>expand(i));
         all('[data-mode]').forEach(b=>b.onclick=()=>selectMode(b.dataset.mode));
         element('live').onclick=()=>selectMode('live');
@@ -297,8 +299,8 @@ export async function showReplay(params) {
             setPlaying(direction?0:1);
         };
         element('reverse').onclick=()=>{if(!t)t=limit();setPlaying(-1);};
-        element('prev').onclick=()=>seek(t-(isSim()?tick:pass()?60:1));
-        element('next').onclick=()=>seek(t+(isSim()?tick:pass()?60:1));
+        element('prev').onclick=()=>seek(t-(isSim()?tick:1));
+        element('next').onclick=()=>seek(t+(isSim()?tick:1));
         element('start').onclick=()=>seek(0);
         slider.addEventListener('input',e=>{
             e.stopImmediatePropagation();
@@ -308,20 +310,20 @@ export async function showReplay(params) {
         exposure.oninput=invalidate;speed.onchange=invalidate;
         const bookmarks=[];
         element('mark').onclick=()=>{
-            bookmarks.push({mode,t,period:arc?.key});
+            bookmarks.push({mode,t});
             saved.hidden=false;
             if(bookmarks.length===1)saved.add(new Option('Bookmarks',''));
             saved.add(new Option(isSim()?profile(t).phase+' · '+fmt(t)+' s':iso(instant()).slice(0,16),bookmarks.length-1));
         };
         saved.onchange=()=>{
             const mark=bookmarks[saved.value];
-            if(mark)selectMode(mark.mode,mark.t,mark.period);
+            if(mark)selectMode(mark.mode,mark.t);
             saved.value='';
         };
         element('share').onclick=async()=>{
             const url=new URL('index.html',location.href);
-            url.search=new URLSearchParams({replay:'docking',mode,rev:book.revision,v:version,frame:String(t)});
-            if(arc)url.searchParams.set('range',arc.key);
+            url.search=new URLSearchParams({replay:'docking',mode,v:version,frame:String(t)});
+            if(!isSim())url.searchParams.set('rev',book.revision);
             try{await navigator.clipboard.writeText(url.href);element('share').textContent='Copied';}
             catch{window.prompt('Replay link',url.href);}
         };
@@ -329,15 +331,20 @@ export async function showReplay(params) {
     async function start(){
         try {
             if(params.has('v') && params.get('v')!==version)throw Error('Scenario version unavailable.');
-            book=await readArchive(signal,params.get('rev'));
-            if(signal.aborted)return;
-            display=await createDockingRenderer(grid,invalidate,signal);
-            if(signal.aborted){display.dispose();return;}
+            const catalog=readArchive(signal,params.get('rev'));
+            const model=createDockingRenderer(grid,invalidate,signal);
+            const [data,view]=await Promise.allSettled([catalog,model]);
+            if(view.status==='rejected')throw view.reason;
+            display=view.value;
+            if(signal.aborted){display?.dispose();return;}
+            if(data.status==='rejected')throw data.reason;
+            book=data.value;
+            const available=book.dates.length>0;
+            for(const control of all('[data-mode=history],[data-mode=live],[data-live]'))control.disabled=!available;
             bind();
-            const next=Object.hasOwn(modes,params.get('mode'))?params.get('mode'):'approach';
+            const next=available&&Object.hasOwn(modes,params.get('mode'))?params.get('mode'):'sim';
             const input=parseFloat(params.get('frame'));
-            selectMode(next,Number.isFinite(input)?(next==='history'?Math.round(input):input):undefined,
-                Object.hasOwn(periods,params.get('range'))?params.get('range'):'pass');
+            selectMode(next,Number.isFinite(input)?(next==='history'?Math.round(input):input):undefined);
             active=true;
             invalidate();loader.hidden=true;
             dialog.dataset.ready='true';

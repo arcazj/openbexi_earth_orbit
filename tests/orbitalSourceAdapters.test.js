@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
+import {stableFingerprint} from '../js/domain/objectIdentity.js';
 import {
+    createOmmCatalogReader,
     ORBITAL_SOURCE_ERROR_CODE,
     OrbitalSourceAdapterError,
     parseCcsdsOemKvn,
@@ -16,6 +18,11 @@ const SOURCE = Object.freeze({
     source_uri: 'https://example.test/orbits',
     license_id: 'MIT'
 });
+
+// IDs from the frozen v2.7.5 reader must survive the faster catalog path.
+assert.deepEqual(['', 'ABC', '\0', '🛰️ Ω 🌍 轨道', 'A'.repeat(50000)].map(stableFingerprint), [
+    'cbf29ce484222325', 'fa2fe219a07442eb', 'af63bd4c8601b7df', '1fa5dd6cdf4d5420', 'c26aaceb86e50635'
+]);
 
 const ISS_TLE = {
     name: 'ISS (ZARYA)',
@@ -57,6 +64,19 @@ assert.deepStrictEqual(tleBundle.records[0].original_record, ISS_TLE);
 assert(Object.isFrozen(tleBundle.records[0].original_record));
 
 const mutableOmm = structuredClone(OMM_JSON);
+const catalogSource = {...SOURCE, dataset_hash: 'sha256:' + 'd'.repeat(64)};
+const readOmm = createOmmCatalogReader(catalogSource);
+assert.throws(() => createOmmCatalogReader(SOURCE));
+for (const row of [OMM_JSON, {records: [OMM_JSON]}, {...OMM_JSON, OBJECT_NAME: 'Ω', extra: {notes: ['A']}}]) {
+    const parsed = readOmm(row);
+    assert.deepEqual(parsed, parseCcsdsOmmJson(row, {source: catalogSource}).records[0]);
+    assert(Object.isFrozen(parsed));
+}
+for (const invalid of [null, {...OMM_JSON, REF_FRAME: 'GCRF'}, {...OMM_JSON, EPOCH: 'invalid'}]) {
+    let expected;
+    assert.throws(() => parseCcsdsOmmJson(invalid, {source: catalogSource}), error => !!(expected = error.code));
+    assert.throws(() => readOmm(invalid), {code: expected});
+}
 const ommBundle = parseCcsdsOmmJson(mutableOmm, {
     source: SOURCE,
     satcat_records: [{

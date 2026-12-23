@@ -73,18 +73,17 @@ STATIC_ROOT_FILE_ALLOWLIST = frozenset(
         "solarsystemoverview.html",
     }
 )
-STATIC_DOCUMENT_FILE_ALLOWLIST = frozenset(
+# Only versioned JPEGs explicitly named by the public artifact can be added by the gallery generator.
+STATIC_GALLERY_IMAGES = frozenset(
+    PurePosixPath(name).parts
+    for name in json.loads((ROOT / "release" / "static-artifact.json").read_text(encoding="utf-8"))["files"]
+    if re.fullmatch(r"images/v[0-9]+\.[0-9]+\.[0-9]+/(?:thumbs/)?[a-z0-9-]+\.jpg", name)
+)
+STATIC_DOCUMENT_FILE_ALLOWLIST = STATIC_GALLERY_IMAGES | frozenset(
     {
         ("docs", "release_notes.md"),
         ("docs", "user_guide.md"),
-        ("images", "v2.7.4", "hubble.jpg"),
-        ("images", "v2.7.4", "thumbs", "hubble.jpg"),
-        ("images", "v2.7.4", "webb.jpg"),
-        ("images", "v2.7.4", "thumbs", "webb.jpg"),
-        ("images", "v2.7.4", "gaofen-7.jpg"),
-        ("images", "v2.7.4", "thumbs", "gaofen-7.jpg"),
-        ("images", "v2.7.4", "qianfan-17.jpg"),
-        ("images", "v2.7.4", "thumbs", "qianfan-17.jpg"),
+        ("docs", "spacecraft", "docking_replay.md"),
         ("images", "v2.7.1", "andromeda.jpg"),
         ("images", "v2.7.1", "encke-orbit.jpg"),
         ("images", "v2.7.1", "euclid-l2.jpg"),
@@ -115,36 +114,6 @@ STATIC_DOCUMENT_FILE_ALLOWLIST = frozenset(
         ("images", "v2.7.1", "thumbs", "webb-model.jpg"),
         ("images", "v2.7.1", "tiangong-station.jpg"),
         ("images", "v2.7.1", "webb-model.jpg"),
-        ("images", "v2.7.0", "encke-orbit.jpg"),
-        ("images", "v2.7.0", "euclid-l2.jpg"),
-        ("images", "v2.7.0", "gaia-explorer.jpg"),
-        ("images", "v2.7.0", "galileo-catalog.jpg"),
-        ("images", "v2.7.0", "geo-comparison.jpg"),
-        ("images", "v2.7.0", "hipparcos-1991.jpg"),
-        ("images", "v2.7.0", "hubble-in-orbit.jpg"),
-        ("images", "v2.7.0", "inner-planets.jpg"),
-        ("images", "v2.7.0", "iss-ground-track.jpg"),
-        ("images", "v2.7.0", "launch-timeline.jpg"),
-        ("images", "v2.7.0", "pleiades-maia.jpg"),
-        ("images", "v2.7.0", "reentry-timeline.jpg"),
-        ("images", "v2.7.0", "starlink-v1-in-orbit.jpg"),
-        ("images", "v2.7.0", "tiangong-station.jpg"),
-        ("images", "v2.7.0", "webb-model.jpg"),
-        ("images", "v2.7.0", "thumbs", "encke-orbit.jpg"),
-        ("images", "v2.7.0", "thumbs", "euclid-l2.jpg"),
-        ("images", "v2.7.0", "thumbs", "gaia-explorer.jpg"),
-        ("images", "v2.7.0", "thumbs", "galileo-catalog.jpg"),
-        ("images", "v2.7.0", "thumbs", "geo-comparison.jpg"),
-        ("images", "v2.7.0", "thumbs", "hipparcos-1991.jpg"),
-        ("images", "v2.7.0", "thumbs", "hubble-in-orbit.jpg"),
-        ("images", "v2.7.0", "thumbs", "inner-planets.jpg"),
-        ("images", "v2.7.0", "thumbs", "iss-ground-track.jpg"),
-        ("images", "v2.7.0", "thumbs", "launch-timeline.jpg"),
-        ("images", "v2.7.0", "thumbs", "pleiades-maia.jpg"),
-        ("images", "v2.7.0", "thumbs", "reentry-timeline.jpg"),
-        ("images", "v2.7.0", "thumbs", "starlink-v1-in-orbit.jpg"),
-        ("images", "v2.7.0", "thumbs", "tiangong-station.jpg"),
-        ("images", "v2.7.0", "thumbs", "webb-model.jpg"),
         ("images", "openbexi_earth_orbit_ex1.png"),
         ("images", "openbexi_earth_orbit_starlink.png"),
         ("images", "openbexi_earth_orbit_oneweb.png"),
@@ -2123,18 +2092,36 @@ class StatusReader:
         self.pending = None
         self.root = None
 
+    @staticmethod
+    def _load(root):
+        status = _cached_data_update_status(root)
+        return status, time.monotonic()
+
     def read(self, root):
         with self.lock:
-            if self.pending is None or self.pending.done():
+            if self.pending is not None and self.pending.done():
+                # A slow scan can finish between polls. Deliver it once before starting another
+                # scan, even when the browser's 2 s retry has outlasted the HTTP cache.
+                completed, self.pending = self.pending, None
+                if self.root == root and not completed.exception():
+                    status, finished = completed.result()
+                    if time.monotonic() - finished < 10:
+                        return status
+            if self.pending is None:
                 self.root = root
-                self.pending = self.executor.submit(_cached_data_update_status, root)
+                self.pending = self.executor.submit(self._load, root)
             future = self.pending if self.root == root else None
         if future is not None:
             try:
-                return future.result(timeout=0.15)
+                status, _ = future.result(timeout=0.15)
             except FutureTimeoutError:
                 if future.done():
-                    return future.result()
+                    return future.result()[0]
+            else:
+                with self.lock:
+                    if self.pending is future:
+                        self.pending = None
+                return status
         with DATA_UPDATE_STATUS_LOCK:
             status = {key: DATA_UPDATE_STATUS.get(key) for key in ("enabled", "running", "state", "worker_alive")}
         return {**status, "catalog_state": "validating", "data_revision": None,

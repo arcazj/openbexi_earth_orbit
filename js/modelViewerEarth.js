@@ -1,3 +1,4 @@
+import {earthBearing} from './learning/earth.js';
 import * as THREE from 'three';
 import { lightLeoModel } from './leoLighting.js';
 import { createComparisonOrbitLayer } from './comparisonOrbitLayer.js';
@@ -119,7 +120,7 @@ export function poseFromState(state, date, id, orbit, orientation = {}) {
     return {position, velocity, attitude, rotation, geodetic:eciToGeodetic(state.position,rotation)};
 }
 
-export function createModelEarthView({scene, camera, controls, axes, grid, viewportWidth, redraw, studioLights}) {
+export function createModelEarthView({scene, camera, controls, playback, axes, grid, viewportWidth, redraw, studioLights}) {
     const earthBox = document.getElementById('modelEarth');
     const footprint = document.getElementById('modelFootprint');
     const notice = document.getElementById('modelBeamNotice');
@@ -135,7 +136,7 @@ export function createModelEarthView({scene, camera, controls, axes, grid, viewp
     const cameraButtons = [behindEarth, fullOrbit, ...cameras.querySelectorAll('[data-earth-camera]')];
     const studioButtons = ['toggleAxesBtn','toggleGridBtn'].map(id => document.getElementById(id));
     const atlasFacingCamera = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0), -Math.PI/2);
-    let earth, marker, layer, active, timer, serial = 0, cameraMode = 'inspect', followBehind = false;
+    let earth, marker, layer, active, serial = 0, cameraMode = 'inspect', followBehind = false;
     let wantsFootprint = false;
     function objects() {
         if (earth) return;
@@ -183,7 +184,6 @@ export function createModelEarthView({scene, camera, controls, axes, grid, viewp
         fullOrbit.disabled = orbitBox.disabled = false;
         fullOrbit.title = orbitBox.title = '';
         manualView();
-        clearInterval(timer);
         if (active) {
             const {root, saved} = active;
             active.lighting?.dispose();
@@ -209,6 +209,7 @@ export function createModelEarthView({scene, camera, controls, axes, grid, viewp
         updateFootprint();
         cameras.hidden = true;
         status.textContent = '';
+        delete status.dataset.orbit;
         status.hidden = true;
         locationText.hidden = tleDetails.hidden = true;
         cameraDistance.hidden = true;
@@ -290,6 +291,16 @@ export function createModelEarthView({scene, camera, controls, axes, grid, viewp
             const limb = Math.asin(radius/earth.position.length());
             const limbFraming = Math.min(active.diameter*6, active.diameter/(1.65*Math.tan(limb)));
             const distance = Math.max(limbFraming, active.diameter*.66/(tan*Math.min(1,aspect)),1);
+            // A fixed gallery snapshot can use a three-quarter view above the limb.
+            // Move only the camera. Preserve attitude, illumination and the propagated position.
+            if (cameraMode === 'limb') {
+                const tangent = (active.lightState?.sun || active.pose.velocity).clone().projectOnPlane(radial);
+                if (tangent.lengthSq() < 1e-8) tangent.copy(active.pose.velocity).projectOnPlane(radial);
+                tangent.applyAxisAngle(radial, Number(active.azimuth || 0));
+                camera.up.copy(radial);
+                const angle = limb - .025;
+                radial.multiplyScalar(Math.cos(angle)).addScaledVector(tangent.normalize(), Math.sin(angle));
+            }
             camera.position.copy(radial).multiplyScalar(distance);
             camera.near = Math.max(.005,distance/2000);
             camera.far = earth.position.length()+radius*3+distance;
@@ -328,6 +339,14 @@ export function createModelEarthView({scene, camera, controls, axes, grid, viewp
         earth.position.copy(radial).multiplyScalar(-(radius+altitudeKm*1000));
         earth.quaternion.copy(camera.quaternion).multiply(atlasFacingCamera);
         preset('inspect');
+        if (new URLSearchParams(location.search).get('framing') === 'limb') {
+            // A reference has no propagated location. Keep the catalog camera and place
+            // the illustrative globe below the model, at the labeled center distance.
+            const distance = earth.position.length();
+            const angle = Math.asin(radius / distance) - .025;
+            earth.position.set(0, -Math.sin(angle), -Math.cos(angle)).applyQuaternion(camera.quaternion).multiplyScalar(distance);
+            manualView();
+        }
         updateFootprint();
         const label = asset === 'geo/mep.glb' ? 'The standalone pod' : 'This model';
         status.textContent = 'True-scale Earth · Reference altitude '+altitudeKm.toLocaleString('en')+
@@ -361,6 +380,7 @@ export function createModelEarthView({scene, camera, controls, axes, grid, viewp
                 showReference(root,scaleInfo,entry);
                 status.textContent = message+' '+status.textContent;
             } else status.textContent = message;
+            status.dataset.orbit = 'unavailable';
         }
         if (member?.record && (isHistoricalTrackedRecord(member.record) || (!selectedSet?.omm && member.record.metadata_only))) {
             unavailable('Position unavailable for this catalog record.');
@@ -378,7 +398,7 @@ export function createModelEarthView({scene, camera, controls, axes, grid, viewp
         status.textContent = 'Loading orbital elements for NORAD '+id+'…';
         try {
             const fixedUtc = params.get('at');
-            const date = new Date(fixedUtc || Date.now());
+            const date = new Date(playback ? playback.clock.state().timeMs : fixedUtc || Date.now());
             if (!Number.isFinite(date.getTime())) throw Error('Invalid orbit time.');
             const orientation = {};
             for (const axis of ['yawDeg','pitchDeg','rollDeg']) {
@@ -398,50 +418,67 @@ export function createModelEarthView({scene, camera, controls, axes, grid, viewp
             if (token !== serial) return;
             activate(root, scaleInfo, selected || id, view);
             active.elements = elements;
+            const azimuth = Number(params.get('azimuth'));
+            if (Number.isFinite(azimuth)) active.azimuth = THREE.MathUtils.degToRad(azimuth);
             root.position.set(0,0,0);
             if (root.userData.leoExterior) active.lighting = lightLeoModel(scene,earth,active,studioLights);
             earth.name = 'Earth at propagated UTC';
             applyPose(pose,date);
             setLayers();
-            preset(requested || cameraMode);
+            preset(requested || (fixedUtc && params.get('framing') === 'limb' ? 'limb' : cameraMode));
             tleDetails.hidden = false;
             tleDetails.querySelector('summary').textContent = elements.line1 ? 'Position TLE' : 'Position OMM';
             tleDetails.querySelector('pre').textContent = elements.line1 ? elements.line1+'\n'+elements.line2 : JSON.stringify(elements.omm, null, 2);
-            const timeLabel = fixedUtc ? 'Orbit snapshot '+date.toISOString().slice(0,19).replace('T',' ')+' UTC' : 'Live SGP4 orbit';
             const reference = attachment && (id===attachment.host.key ? attachment.host.name : attachment.vehicle.name);
-            status.textContent = 'NORAD '+id+' · '+timeLabel+(reference ? ' · Assembly orbit from '+reference : '')+' · True-scale WGS84 Earth · '+elements.source+(elements.line1 ? ' · TLE epoch ' : ' · OMM epoch ')+elements.epoch+
+            const details = (reference ? ' · Assembly orbit from '+reference : '')+' · True-scale WGS84 Earth · '+elements.source+(elements.line1 ? ' · TLE epoch ' : ' · OMM epoch ')+elements.epoch+
                 (root.userData.leoExterior ? ' · '+root.userData.referenceStatus+'. Simulated pointing.' :
                 root.isPoints ? ' · Position marker.' : Object.keys(orientation).length
                     ? ' · Modeled attitude with app rotation offsets.' : ' · Modeled Earth-pointing attitude.');
-            if (!fixedUtc) timer = setInterval(() => {
-                if (token !== serial) return;
-                try {
-                    const now = new Date();
-                    const next = orbitalPose(elements,now,id,orientation);
-                    const delta = active.pose.position.clone().sub(next.position);
-                    applyPose(next,now);
-                    if (cameraMode === 'orbit') {
-                        controls.target.add(delta);
-                        camera.position.add(delta);
-                        controls.update();
-                    }
-                    if (orbitBox.checked) setLayers();
-                    if (followBehind) {
-                        const direction = cameraMode==='sunward' ? active.lightState.sun : next.position;
-                        camera.position.copy(direction.clone().setLength(camera.position.distanceTo(controls.target)));
-                        controls.update();
-                    }
-                    redraw();
-                } catch (error) {
-                    reset();
-                    unavailable(error.message);
-                }
-            }, 1000);
+            let lastMode;
+            active.updateStatus = () => {
+                const state = playback?.clock?.state();
+                const mode = state ? (state.live ? 'live' : state.rate) : (fixedUtc ? 0 : 'live');
+                if (mode === lastMode) return;
+                lastMode = mode;
+                const label = mode === 'live' ? 'Live SGP4 orbit' : mode ? 'SGP4 playback '+mode+'×'
+                    : 'Orbit snapshot '+new Date(active.timeMs).toISOString().slice(0,19).replace('T',' ')+' UTC';
+                status.textContent = 'NORAD '+id+' · '+label+details;
+            };
+            active.updateStatus();
+            active.propagate = date => orbitalPose(elements,date,id,orientation);
         } catch (error) {
             if (token === serial) {
                 reset();
                 unavailable(error.message);
             }
+        }
+    }
+    // Keep rendering at the last covered instant when propagation runs out of data.
+    function advance(ms) {
+        if (!active?.propagate) return;
+        active.updateStatus();
+        if (Math.abs(ms-active.timeMs)<16) return;
+        try {
+            const date=new Date(ms);
+            const next=active.propagate(date);
+            const delta=active.pose.position.clone().sub(next.position);
+            applyPose(next,date);
+            if(cameraMode==='orbit'){
+                controls.target.add(delta);
+                camera.position.add(delta);
+                controls.update();
+            }
+            if(orbitBox.checked)setLayers();
+            if(followBehind){
+                const direction=cameraMode==='sunward'?active.lightState.sun:next.position;
+                camera.position.copy(direction.clone().setLength(camera.position.distanceTo(controls.target)));
+                controls.update();
+            }
+        }catch(error){
+            playback.seek(active.timeMs);
+            active.updateStatus();
+            status.textContent='Playback paused · '+error.message;
+            return error.message;
         }
     }
     footprint.addEventListener('change', () => {
@@ -453,8 +490,10 @@ export function createModelEarthView({scene, camera, controls, axes, grid, viewp
         if (button) preset(button.dataset.earthCamera);
     });
     return {
-        refresh, reset, preset, setLayers,
+        refresh, reset, preset, setLayers, advance,
+        get propagated(){return !!active?.propagate;},
         get lighting() { return active?.lighting; },
+        get bearing() {return active && earthBearing(camera,earth,.001,radius,!active.id);},
         inspectDetail() { manualView(); cameraMode = 'inspect'; },
         get active() { return Boolean(active); }
     };

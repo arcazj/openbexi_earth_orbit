@@ -1,6 +1,6 @@
 # Rebuilding and reviewing the GEO exteriors
 
-[ASTRA 3B](ASTRA_3B.md) · [MEV-1](MEV_1.md) · [Before and after](MODEL_VALIDATION.md) · [Catalog refresh](ORBITAL_DATA_UPDATE.md)
+[IS-1002 / MEV-2](INTELSAT_10_02_MEV_2.md) · [Before and after](MODEL_VALIDATION.md) · [Catalog refresh](ORBITAL_DATA_UPDATE.md)
 
 ## What the geometry can establish
 

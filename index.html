@@ -12,6 +12,7 @@
     <link rel="stylesheet" href="css/observatories.css">
     <link rel="stylesheet" href="css/spacecraftComparison.css">
     <link rel="stylesheet" href="css/dockingReplay.css">
+    <link rel="stylesheet" href="css/learning.css">
     <script src="./js/dependencyBootstrap.js"></script>
 </head>
 
@@ -108,6 +109,7 @@
         checkFileExists
     } from './js/SatelliteConfigurationLoader.js';
 
+    import { earthBearing } from './js/learning/earth.js';
     import { satelliteMenuLoader, syncSelectedModelPreview, updateSelectedModelPreview } from './js/SatelliteMenuLoader.js';
     import {mountObservatoryMain} from './js/observatoryMain.js';
 
@@ -221,16 +223,13 @@
     } from './js/startupPerformance.js';
     import { createAnimationTimer } from './js/animationTimer.js';
     import {timeControls, sliderValueToTimeWarp, mountTimeNavigation} from './js/timeNavigation.js';
+    import { mountLiveButtons } from './js/livePlayback.js';
     import { createSimulationClock, simulationRateLabel, simulationRateDescription } from './js/simulationClock.js';
     import {
         createSatelliteMotionController,
         satelliteMarkerDiagnostics,
         satelliteMarkerState
     } from './js/orbit/satelliteMotionInterpolator.js';
-    import {
-        issShortcutState,
-        starlinkShortcutState
-    } from './js/satelliteShortcutLabels.js';
     import { SPACE_STATION_FILTER, spaceStation } from './js/spaceStations.js';
     import {
         DEFAULT_TRACKED_FACETS,
@@ -257,7 +256,6 @@
         toggleTrackedFacetSelection,
         toggleTrackedOrbitSelection,
         trackedObjectMatchesFilters,
-        trackedObjectMatchesOrbitSelection, trackedObjectMatchesTypeSelection, trackedOrbitClass,
         trackedTagOptions,
         trackedObjectType
     } from './js/trackedObjectCatalog.js';
@@ -548,8 +546,7 @@
     let starsMilkyWayToggleElement, starsMilkyWayOptionsElement, showRaDecGridToggleElement;
     let showBrightStarLabelsToggleElement, showStarAtmosphereToggleElement, starCatalogSummaryElement;
     let satelliteSelectDropdown;
-    let catalogLoading = true, pendingShortcut = null;
-    let selectFirstStarlinkButton, selectIssButton, showOnlySelectedSatelliteCheckbox, selectedSatelliteControls;
+    let showOnlySelectedSatelliteCheckbox, selectedSatelliteControls;
     let filterEmptyState, resetFiltersEmptyButton, selectedSatelliteDetailPanel;
     let selectedDetailMarkup = '';
     let mapComparison;
@@ -1888,6 +1885,7 @@
 
     function selectMapTrackedObject(record) {
         if (!record) return false;
+        window.dispatchEvent(new Event('orbit-picked'));
         selectSatelliteViaShortcut(record);
         return true;
     }
@@ -1930,7 +1928,6 @@
             satelliteSelectDropdown.innerHTML = `<option value="None">${text}</option>`;
             satelliteSelectDropdown.value = 'None';
         }
-        catalogLoading = true;
         document.getElementById('satelliteSelectionContent').setAttribute('aria-busy','true');
     }
 
@@ -2229,63 +2226,8 @@
         updateSatelliteList();
     }
 
-    // Shortcuts address the catalog, independently of the current results list.
-    function findFirstStarlinkSatellite() {
-        return satellites.find(s => !isHistoricalTrackedRecord(s) &&
-            (/STARLINK/i.test(s.satellite_name || s.name || '') || String(s.company).toUpperCase()==='STARLINK') &&
-            trackedObjectType(s) === TRACKED_OBJECT_TYPE.PAYLOAD) || null;
-    }
-
-    function findIssSatellite() {
-        return satellites.find(s => String(s.norad_id) === ISS_NORAD_ID && !isHistoricalTrackedRecord(s)) ||
-            satellites.find(s => /^ISS(?:\s*\(ZARYA\))?$/i.test(s.satellite_name || s.name || '') &&
-                !isHistoricalTrackedRecord(s)) || null;
-    }
-
-    function finishShortcutLoad() {
-        catalogLoading = false;
+    function finishCatalogLoad() {
         document.getElementById('satelliteSelectionContent').setAttribute('aria-busy','false');
-        if (pendingShortcut) activateShortcut(pendingShortcut);
-    }
-
-    function activateShortcut(name) {
-        const notice = document.getElementById('shortcutStatus');
-        pendingShortcut = catalogLoading ? name : null;
-        if (catalogLoading) {
-            notice.textContent = 'Loading ' + name + '…';
-            return;
-        }
-        const target = name === 'ISS' ? findIssSatellite() : findFirstStarlinkSatellite();
-        if (!target) {
-            notice.textContent = name + ' is missing from the loaded orbital catalog. Retry after a catalog refresh.';
-            return;
-        }
-        notice.textContent = '';
-        if (trackedResultsController?.isOpen()) trackedResultsController.setOpen(false);
-        if (!trackedObjectMatchesOrbitSelection(target, simParams.orbitTypeFilter)) {
-            applyOrbitSelectionToUI([trackedOrbitClass(target)]);
-        }
-        if (!trackedObjectMatchesTypeSelection(target, simParams.objectTypeFilter)) {
-            applyObjectTypeSelectionToUI(DEFAULT_OBJECT_TYPE_FILTER);
-        }
-        if (!trackedObjectMatchesFilters(target,{tagSelection:simParams.companyFilter})) {
-            applyCompanySelectionToUI(DEFAULT_COMPANY_FILTER);
-        }
-        updateSatelliteList();
-        selectSatelliteViaShortcut(target);
-    }
-
-    function setShortcutButtonState(button, state) {
-        if (!button) return;
-        button.disabled = !!state.disabled;
-        button.textContent = state.text;
-        button.title = state.title;
-        button.setAttribute('aria-label', state.ariaLabel);
-    }
-
-    function updateViewShortcutButtonsState() {
-        setShortcutButtonState(selectFirstStarlinkButton, starlinkShortcutState(findFirstStarlinkSatellite()));
-        setShortcutButtonState(selectIssButton, issShortcutState(findIssSatellite()));
     }
 
     function setOpenBexiServerRuntime(connected) {
@@ -2515,7 +2457,8 @@
         const clockRight = clockRect ? Math.max(0, window.innerWidth - clockRect.right) : 16;
         const panelAnchorBottom = Math.max(clockRect?.bottom || 0, timeControlsRect?.bottom || 0);
         const panelTop = panelAnchorBottom ? Math.ceil(panelAnchorBottom + 14) : 52;
-        if (clockWidth && clockEl.textContent) document.body.style.setProperty('--catalog-panel-width', `${clockWidth}px`);
+        const menuWidth = document.getElementById('controlsContainer')?.offsetWidth;
+        if (clockWidth && clockEl.textContent) document.body.style.setProperty('--catalog-panel-width', `${menuWidth || clockWidth}px`);
         document.body.style.setProperty('--catalog-panel-right', `${clockRight}px`);
         document.body.style.setProperty('--catalog-panel-top', `${panelTop}px`);
         // The clock occupies the catalogue column. Only the time slider sits above the camera toolbar.
@@ -3398,9 +3341,17 @@
     const timeWarpNow = document.getElementById('timeWarpNow');
     const timeWarpStatus = document.getElementById('timeWarpStatus');
 
+    const syncLiveButtons = mountLiveButtons(simulationClock, rate => {
+        // Run from the displayed instant, including a historical ephemeris.
+        simulationClock.setTimeScale(1000);
+        setTimeWarpFromSliderValue(rate);
+        solarSystemTimeControls?.sync();
+    });
+
     function updateTimeWarpControls() {
         const clockState = simulationClock.state();
         simParams.timeWarp = clockState.rate;
+        syncLiveButtons();
         const sliderValue = String(sliderValueToTimeWarp(simParams.timeWarp));
         const pct = Number(sliderValue) / 1.2;
         timeWarpSlider.style.setProperty('--rate-from', (50 + Math.min(0,pct))+'%');
@@ -4090,7 +4041,6 @@
         }
         setSolarSystemEarthLayerVisibility(simParams.solarSystemOverview);
         syncSolarSystemControlsState();
-        updateViewShortcutButtonsState();
         if (view3DToggle) view3DToggle.checked = simParams.view3D;
         if (viewMercatorToggle) viewMercatorToggle.checked = simParams.viewMercator;
         if (showOrbitToggle) showOrbitToggle.checked = simParams.showOrbit;
@@ -4140,7 +4090,7 @@
         clearDetailedSatelliteView();
         removeAllGeometry(scene);
         flyCameraToObject(moon, 1500, {
-            distanceMultiplier: 4,
+            distanceMultiplier: 1.85,
             minContextDistance: EARTH_SCENE_RADIUS * 0.6
         });
         const bodyRadius = moon?.userData?.radiusScene || moon?.geometry?.parameters?.radius || EARTH_SCENE_RADIUS * 0.27;
@@ -4245,8 +4195,16 @@
                         : serverConnectionState
                 ]);
                 if (session !== gaiaSession) return;
+                const live = new URLSearchParams(location.search).get('skyData') !== 'saved';
+                if (!live) {
+                    const connect = document.createElement('button');
+                    connect.type = 'button';
+                    connect.id = 'gaiaConnect';
+                    connect.textContent = 'Load online data';
+                    document.getElementById('gaiaNavigation').parentElement.after(connect);
+                }
                 gaiaExplorer = new GaiaExplorer(connection.connected ? connection.baseUrl : '', () => simulationClock.state().timeMs,
-                    {tiles:standaloneTiles,extraDestinations});
+                    {tiles:standaloneTiles,extraDestinations,live});
             }
             gaiaExplorer.open();
             gaiaExplorer.savedCatalogueReady=gaiaExplorer.loadSavedCatalogue();
@@ -4500,7 +4458,7 @@
             await syncConjunctionCatalog();
             await refreshAuxiliaryCatalogs();
             if (selectedNorad) restoreCatalogSelection(selectedNorad);
-            finishShortcutLoad();
+            finishCatalogLoad();
             setServerConnectionState({ dataSource: 'live server', lastSync: new Date() });
             startCatalogRevisionWatcher(serverConnectionState.baseUrl);
         });
@@ -4612,8 +4570,6 @@
         starCatalogSummaryElement = document.getElementById('starCatalogSummary');
         showOrbitToggle = document.getElementById('showOrbitToggle');
         selectedEarth.addEventListener('change', () => setSelectedEarth(selectedEarth.checked));
-        selectFirstStarlinkButton = document.getElementById('selectFirstStarlinkButton');
-        selectIssButton = document.getElementById('selectIssButton');
 
         satelliteSelectDropdown = document.getElementById('satelliteSelect');
         filterEmptyState = document.getElementById('filterEmptyState');
@@ -4879,14 +4835,6 @@
             });
         }
 
-        selectFirstStarlinkButton?.addEventListener('click', () => {
-            activateShortcut('Starlink');
-        });
-        selectIssButton?.addEventListener('click', () => {
-            activateShortcut('ISS');
-        });
-        updateViewShortcutButtonsState();
-
         if (showOrbitFrameToggleElement) {
             showOrbitFrameToggleElement.addEventListener('change', e => {
                 simParams.showOrbitFrame = e.target.checked;
@@ -5129,6 +5077,7 @@
         }
 
         currentSelectedSatellite = tleSatData;
+        window.dispatchEvent(new Event('orbit-selection'));
         if (!event.detail?.elementsReady) void refreshSelectedOrbit(tleSatData);
         simParams.selectedSatelliteNoradId = tleSatData.norad_id?.toString() || null;
         if (!hasActiveSatelliteSceneRecord(tleSatData)) {
@@ -6037,6 +5986,20 @@
             disableSelectedModelTracking();
         } else {
             enableSelectedModelTracking(targetObject);
+            // A portrait viewport leaves only the gap between the toolbar and bottom panel.
+            // Increase camera distance to fit it, keeping the spacecraft's scale and pointing.
+            if (window.innerWidth <= 900 && modelDiameter && selectedOrbitView) {
+                const angle = selectedOrbitView.prepareCameraView(targetObject);
+                const distance = .55 * modelDiameter / Math.sin(angle);
+                if (endCamPos.distanceTo(endTarget) < distance) {
+                    endCamPos.sub(endTarget).setLength(distance).add(endTarget);
+                    if (selectedObserverFrame) {
+                        selectedModelTracking.localCameraOffset = cameraOffsetToSelectedFrameLocal(
+                            endCamPos, endTarget, selectedTrackingBasis(selectedObserverFrame));
+                    }
+                    millis = 0;
+                }
+            }
         }
         animateCameraTo(endCamPos, endTarget, millis);
     }
@@ -6225,7 +6188,6 @@
                 renderCompanyFilter([], simParams.companyFilter);
             }
             renderTrackedDebrisFacetPanel([]);
-            updateViewShortcutButtonsState();
             return;
         }
 
@@ -6317,7 +6279,6 @@
         } else {
             satelliteSelectDropdown.value = 'None';
         }
-        updateViewShortcutButtonsState();
         refreshShareControls();
 
         if (reentryTimelineHandle?.requestRedraw) {
@@ -6326,6 +6287,10 @@
     }
 
     function selectSatelliteSprite(tleSatData) {
+        if (tleSatData && simParams.otherSelection === 'Moon') {
+            simParams.otherSelection = 'Earth';
+            restoreEarthControlLimits();
+        }
         satellites.forEach(s => {
             if (s.mesh && s.isSelected) {
                 s.isSelected = false;
@@ -6720,10 +6685,16 @@
                 error: null
             });
             let defaultMeoPublished = false;
+            const firstCatalog = initialGpRequest;
+            initialGpRequest = null;
             await setupTLESatellites(scene, {
+                initialGpRequest: firstCatalog,
                 tleDataSource: 'local files',
                 allowRemoteCatalogFallback: !['127.0.0.1', 'localhost', '[::1]'].includes(location.hostname),
-                chunkSize: SATELLITE_SETUP_CHUNK_SIZE,
+                // Validation has already initialized these records. Keep yielding
+                // to input and rendering without waiting a frame per 1,000 rows.
+                chunkSize: SATELLITE_SETUP_CHUNK_SIZE * 2,
+                schedulerOptions: { timeout: 8 },
                 priorityRecordPredicate: record => String(
                     record?.orbit_class ?? record?.type ?? record?.catalogObject?.orbit_class ?? ''
                 ).trim().toUpperCase() === 'MEO',
@@ -6743,9 +6714,11 @@
             updateSatelliteList();
             await syncConjunctionCatalog();
             await applyPendingShareStateAfterSatelliteLoad();
-            finishShortcutLoad();
+            finishCatalogLoad();
             if (pendingShareState && startWithList && !currentSelectedSatellite &&
                 !trackedResultsController.isOpen() && !simParams.solarSystemOverview) showInitialResults();
+            if(params.get('demo')==='moon')window.orbitFocusBody('Moon');
+            if(params.get('demo')==='mars')window.orbitFocusBody('Mars');
             void openGalleryScene(async()=>{
                 await setGaiaActive(true);
                 return gaiaActive && gaiaExplorer;
@@ -6778,9 +6751,65 @@
         }
     }
 
+    function leaveAlternateView() {
+        observatories?.leaveCatalog();
+        if (gaiaActive) void setGaiaActive(false);
+        if (mapComparison?.active) mapComparison.end();
+        document.querySelector('#dockReplay[open]')?.close();
+        hideTimelineById('launchTimelineToggle');
+        hideTimelineById('reentryTimelineToggle');
+        exitFullscreenMercator();
+        if (simParams.solarSystemOverview || simParams.otherSelection !== 'Earth') activateEarthFromSolarSystemSelection();
+        simParams.view3D = view3DToggle.checked = true;
+        simParams.viewMercator = viewMercatorToggle.checked = false;
+    }
+
+    window.orbitFocusBody = name => {
+        if (!moon || !mars || !['Earth','Moon','Mars'].includes(name)) return false;
+        if (trackedResultsController?.isOpen()) trackedResultsController.setOpen(false);
+        leaveAlternateView();
+        focusSolarSystemPlanetInMode(name);
+        return true;
+    };
+    window.orbitCatalog = allTrackedDisplayRecords;
+    window.orbitLoadCatalog = () => ensureTrackedCatalogLoaded({browse:true});
+    window.orbitOpen = ({norad}) => {
+        const record=allTrackedDisplayRecords().find(row=>String(row.norad_id)===String(norad));
+        if(!record || !satelliteSelectDropdown || !view3DToggle)return false;
+        leaveAlternateView();
+        // A subsequent list refresh drops any selection excluded by the current filters.
+        if(!catalogMatches.some(row=>String(row.norad_id)===String(norad))){
+            const orbit = record.orbit_class || record.orbitType;
+            applyOrbitSelectionToUI([ORBIT_FILTER_OPTIONS.includes(orbit) ? orbit : ORBIT_ALL_OPTION]);
+            applyObjectTypeSelectionToUI(DEFAULT_OBJECT_TYPE_FILTER);
+            applyCompanySelectionToUI(DEFAULT_COMPANY_FILTER);
+            simParams.trackedFacets = normalizeTrackedFacets(DEFAULT_TRACKED_FACETS);
+            if(isHistoricalTrackedRecord(record)){
+                simParams.includeHistoricalTrackedObjects = true;
+                if(includeHistoricalTrackedObjectsCheckbox)includeHistoricalTrackedObjectsCheckbox.checked = true;
+            }
+            updateSatelliteList();
+        }
+        selectSatelliteViaShortcut(record);
+        return true;
+    };
+    window.orbitCompare = item => mapComparison?.compareWith(item);
+    window.orbitPairLink = () => mapComparison?.link();
+    window.orbitLesson = () => ({
+        ...mapComparison?.lessonData(),
+        body: !currentSelectedSatellite && simParams.otherSelection !== 'Earth' ? simParams.otherSelection : null,
+        name: currentSelectedSatellite?.satellite_name,
+        norad: currentSelectedSatellite?.norad_id,
+        time: new Date(simulationClock.state().timeMs).toISOString(),
+        bearing: observatories?.active ? observatories.bearing : mapComparison?.active ? mapComparison.bearing
+            : simParams.view3D && currentSelectedSatellite && !simParams.solarSystemOverview
+                ? earthBearing(camera,earthMesh,1/KM_TO_SCENE_UNITS,EARTH_SCENE_RADIUS) : null
+    });
+    if (window === window.top) import('./js/learning/workspace.js');
     start();
 </script>
 <script>
+    let initialGpRequest;
     const startupFailure = document.getElementById('startupFailure');
     // The bootstrap may replace this handler after a dependency failure.
     // Use one handler so Retry cannot trigger competing reloads.
@@ -6790,29 +6819,38 @@
     } else if (typeof window.openbexiBootFromTemplate !== 'function') {
         startupFailure.hidden = false;
         console.error('OpenBEXI dependency bootstrap did not load.');
-    } else window.openbexiBootFromTemplate({
-        templateId: 'openbexi-main-module',
-        moduleLabel: 'index.inline.js',
-        errorTargetId: 'startupFailure',
-        timeoutMs: 2500,
-        three: {
-            cdn: {
-                core: 'https://unpkg.com/three@0.187.0/build/three.module.js',
-                addons: 'https://unpkg.com/three@0.187.0/examples/jsm/'
+    } else if (new URLSearchParams(location.search).has('scene') && window === window.top) {
+        import('./js/learning/workspace.js');
+    } else {
+        // Only the actual globe loads the catalog. Gallery shells can contain a
+        // standalone model or a second instance of this document.
+        initialGpRequest = fetch('json/gp/GP.json', {priority:'low'})
+            .then(response => response.ok ? response.json() : null)
+            .catch(() => null);
+        window.openbexiBootFromTemplate({
+            templateId: 'openbexi-main-module',
+            moduleLabel: 'index.inline.js',
+            errorTargetId: 'startupFailure',
+            timeoutMs: 2500,
+            three: {
+                cdn: {
+                    core: 'https://unpkg.com/three@0.187.0/build/three.module.js',
+                    addons: 'https://unpkg.com/three@0.187.0/examples/jsm/'
+                },
+                local: {
+                    core: './vendor/three/0.187.0/build/three.module.js',
+                    addons: './vendor/three/0.187.0/examples/jsm/'
+                },
+                probePaths: [
+                    'controls/OrbitControls.js'
+                ]
             },
-            local: {
-                core: './vendor/three/0.187.0/build/three.module.js',
-                addons: './vendor/three/0.187.0/examples/jsm/'
-            },
-            probePaths: [
-                'controls/OrbitControls.js'
-            ]
-        },
-        satellite: {
-            cdn: 'https://cdn.jsdelivr.net/npm/satellite.js@7.1.0/+esm',
-            local: './vendor/satellite.js/7.1.0/satellite.es.js'
-        }
-    });
+            satellite: {
+                cdn: 'https://cdn.jsdelivr.net/npm/satellite.js@7.1.0/+esm',
+                local: './vendor/satellite.js/7.1.0/satellite.es.js'
+            }
+        });
+    }
 </script>
 </body>
 </html>

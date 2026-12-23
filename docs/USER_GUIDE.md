@@ -4,8 +4,10 @@
 
 The left menu opens with **Views & Time** and **Tracked Objects - Matches** expanded. Views & Time stays open as you switch between the other sections.
 
+The right panel starts with **Catalog and object information** open. Select any orbit, object type or tag on the left to return to it. **Interactive Demos** contains the first 24 [gallery views](../README.md#explore-openbexi-earth-orbit). **Interactive lessons**, **More ways to explore**, and **Playback and hands-on learning** each offer four more views. Open a section and choose a thumbnail. Only one section opens at a time.
+
 - Globe and Mercator views show positioned spacecraft, orbital paths, launches and confirmed decays. Choose **View full orbit** on the globe to see the spacecraft’s icon on its path. Use the top toolbar to fit Earth or inspect the spacecraft from its Earth-facing side, from the side, or from the front of a reflector when the model includes that view. Drag, pan, scroll or pinch to adjust the camera. **Behind Earth · Locate** brings an obscured spacecraft into view. **Back to model** centers the selection with Earth behind it. Use **More views** to reveal additional camera angles on narrow screens.
-- The globe opens with **MEO** and all object types selected. The right-hand results list fills the space above the timeline or status bar. Search here by name or NORAD ID. After closing it, choose **Browse catalog results** to reopen it. **Starlink** and **ISS** also work while the catalog loads and adjust conflicting filters automatically. Selecting a tag opens its matches immediately. Choose **All** under orbit to browse every orbit. **All matches** includes current records without a position, and **Include history** adds decayed objects. Current spacecraft include those still in orbit after their mission ends.
+- The globe opens with **MEO** and all object types selected. The right-hand results list fills the space above the timeline or status bar. Search here by name or NORAD ID. After closing it, choose **Browse catalog results** to reopen it. Choose **All** under orbit and search for **Starlink** or **25544** (ISS). Selecting a tag opens its matches immediately. **All matches** includes current records without a position, and **Include history** adds decayed objects. Current spacecraft include those still in orbit after their mission ends.
 - On selection, the Python server checks the object's saved orbital elements. It requests only that NORAD ID from CelesTrak when due and saves newer validated elements in the runtime database. A newer epoch from an incremental catalog update is saved on selection, including during the two-hour provider interval. Use `--selection-refresh-hours` to increase it or `--no-selection-refresh` for offline browsing.
 - **Satellite Model Viewer** starts collapsed above **Catalog data** in the right panel. Expand it to rotate the selected spacecraft or open the full viewer. **OMM details** starts closed on each selection. **Tracked record summary** contains coverage, counts and the map legend.
 - Expand **REST API** below **Timelines** for the offline endpoint reference and OpenAPI schema. With the local Python server running, scripts can search tracked objects, read their current orbital elements and download a shared spacecraft model. [Catalog API walkthrough](SWAGGER.md#catalog-and-models)
@@ -90,6 +92,69 @@ To prepare another area before disconnecting, add its name and ICRS coordinates 
 - While comparing spacecraft, **Lock selection** keeps a selected service vehicle visible when other missions are in its history. The comparison uses a common UTC for both spacecraft. **Valid** indicates usable orbital inputs. **Estimated** marks historical or backward propagation. **Unavailable** identifies a coverage gap. **Return to data** jumps to the time shown on the held scene.
 - A bottom data-health disclosure shows source checks, content ages, partial coverage and update failures. The Python server checks for updates in the background; static hosting uses packaged snapshots.
 - Experimental browser and authenticated server close-approach screening. No operational collision-risk or collision-probability claim.
+
+## Historic docking replay
+
+Open [IS-1002 / MEV-2](../index.html?scene=docking-replay) or search for **Intelsat 10-02**, **28358**, **MEV-2** or **46113** and choose **Docking replay**. The four cameras share a clock. Choose **Flyaround**, **Align** or **Grapple**, then press **Play**. **Auto** slows the approach. Use reverse, step, restart or a bookmark to revisit a detail. Expand any camera to inspect the mechanism.
+
+The confirmed event occurred on April 12, 2021 at 17:34 UTC. The model estimates motion and intermediate times. Open **Flight imagery & sources** to compare the animation with Northrop Grumman images. **AI Support** explains capture and life extension. **Orbit archive** and **Live orbit** use separate, later catalog data. See the [replay guide](spacecraft/DOCKING_REPLAY.md) for the evidence and assumptions.
+
+## Learning with a scene
+
+Choose an object in the catalog or select a thumbnail in the [gallery](../README.md#explore-openbexi-earth-orbit). Standard examples open **Catalog and object information**. Learning examples open **AI Support**. Opening another section keeps the simulation running.
+
+Use **Scene controls** on the left to return Home, reset the camera, copy a starting link with Share, enter Fullscreen or bookmark a view. Previous and Next revisit scenes or recent selections.
+
+- Select **Live** on the camera toolbar below the slider to play at 1× from the displayed time. This keeps historical examples at their original date. On the globe, **UTC** jumps to the current time.
+- Choose **1×**, **10×** or **60×** beside Live. On a narrow toolbar, use the speed menu. At 60×, one real second advances an orbit by one simulated minute. Selecting a preset also starts a paused scene.
+- Use **Follow object** to center a moving spacecraft against Earth. On a narrow toolbar the button reads **Follow**. Select it again to switch to the full orbit. The control requires an available orbit and a compatible camera. Use **More views** if the toolbar is crowded.
+- Drag the slider right to speed up, left past the center to reverse, or to the center to pause. Live focuses the slider so the arrow keys also work. Green indicates normal playback, blue indicates faster playback and amber indicates reverse. The rate is shown beside the slider.
+- In the model viewer, **Orbit** advances a spacecraft using its orbital elements. **Rotation** turns the camera around a model for inspection, including a design such as Starlink V3 with no selected satellite. The Earth behind a design is a visual reference.
+- Select **AI Support** at the top of the right panel. Set your expertise level and choose a suggested question. Answers appear directly below the suggestions. A 3D request keeps the assistant open while changing the scene.
+- In **Interactive lessons**, choose **Guided lesson**, **Quiz me** or **Guided tour**. Use **Undo view** in **Scene controls** to restore a camera preset.
+- A locator appears when the camera points away from Earth in supported orbital views. Select it to bring Earth behind the object. Distances are measured from the camera to Earth’s center. Reference Earth is illustrative. The star atlas, studio and comparison grids can show objects without any physical Earth position.
+- The offline guide matches local lessons and simple requests such as “show the ground track”. It needs no credentials. It can only answer topics covered by these lessons.
+
+### Try a guided lesson
+
+Open [Starlink V3](../index.html?scene=starlink-v3) with **AI Support** open. Choose **Show me in 3D** to try a camera angle. The suggested questions change when you switch objects, move the camera or change playback. A labeled example opens a separate scene.
+
+Open **Interactive lessons** and select **Guided lesson**. It starts with an observation, introduces a more technical explanation and asks you to predict an outcome. Feedback explains each attempt. Choose the correct answer to unlock the final exercise, then apply what you learned by changing the view. **Expertise level** sets the depth of individual answers. The lesson progresses through its own four levels. All steps work offline.
+
+### Compare spacecraft
+
+1. Open [Tiangong at a fixed UTC](../display_satellite.html?norad=48274&earth=1&at=2026-12-20T02:30:00Z). In **Scene controls**, select **Pin this object**.
+2. Select **ISS** in the same catalog. Choose **Compare in 3D** or ask the suggested comparison question. The pin lasts until you clear it or load a new page.
+3. Compare the two altitude readings with the estimated separation. The viewer calculates these from one simulation instant. A small altitude difference can coexist with a large separation. Inspect both models to compare their shapes. For model-only designs, the comparison uses the inspection view. Held or unavailable positions cannot establish a current separation.
+4. Choose **End comparison**, then **Clear pin** to start a new comparison.
+
+### Optional AI connection
+
+Try typing **show me the Moon** and pressing **Enter**. This opens the [3D Moon](../index.html?scene=moon) locally. Direct requests for Mars, Earth, the ISS, Starlink V3 and named gallery views work the same way. The **Show Moon in 3D** button and the form’s submit button also open the view without spending a question. A model’s suggested action still requires a click.
+
+The amber badge shows **Connecting** during sign-in, **Ready** after the model list loads and **Thinking** while the model replies. Green **Connected** confirms a usable reply from the selected model. Red **Disconnected** means the offline guide is active. Amber **Check AI** points to an error in the panel. You can read a local explanation and retry the same question after resolving the problem. To check a hosted connection, select **How far away is the Moon?** and click **Ask AI**. This can incur a provider charge. Look for **1 reply received** and read the reply below **Suggested questions**. The assistant displays token usage and an estimated cost when the service provides those figures.
+
+Try **Show me MEV-1** from the Chandra lesson. The viewer closes the telescope, switches to 3D and adjusts any filters that exclude the object. Use **Show NORAD 44625** to select by number. **Show me its full orbit**, **Show Earth behind the spacecraft** and **Accelerate time by 60 times** use the camera and playback controls. Availability depends on the selected object and its orbital data. **Compare MEV-1 and MEV-2** opens the comparison viewer. The historical approach replay covers MEV-2 and Intelsat 10-02.
+
+Open **Connect an AI model** to see the options for this browser and site.
+
+- **In this browser** uses a compatible built-in model without a key. If a download is needed, review the prompt before connecting. The app sends no questions to a hosted provider in this mode. A browser without a compatible model can still use **Ask guide**.
+- **OpenAI**, **Anthropic** and **Google Gemini** appear when a hosted service is configured or you are running locally. For local use, run `npm run ai:local` in a second terminal with the app on port 8000. Verify the service address and enter a personal provider key. Sponsored pilots use an access code.
+- For a local model, run the bridge and [a local chat server](engineering/AI_LEARNING.md#local-chat-servers), then choose **llama.cpp on this device** or **Ollama on this device**. Neither option needs a provider key.
+
+Select **Connect** and choose a model. The app hides the key field and clears its contents. Leave **Reconnect automatically on this device** checked on a private, trusted device. The next time you open the same site in this browser profile, the app checks the model list and restores your choice. If the service or browser cannot save the connection, the settings show a warning. On shared devices, clear the checkbox before connecting.
+
+- **Disconnect** ends the current session, clears the conversation and pauses automatic sign-in. **Reconnect** uses the saved connection again.
+- **Change API key** lets you validate a replacement. The old saved connection remains paused until the new key succeeds.
+- **Forget credentials** removes the connection from this browser profile. To revoke a key everywhere, use the provider’s dashboard.
+
+There is no per-connection question cap. **Ask AI** submits the selected question. Automatic sign-in and clicking suggestions do not generate answers. Provider quotas, service rate limits and sponsored budgets still apply. Set billing limits with your provider.
+
+The [Hubble example](../index.html?scene=ai-assistant) shows a labeled, recorded answer from a local model. You can open it without connecting. The guide suggests questions immediately. After a reply, **Suggested questions · AI** includes follow-ups from the model. Changing the expertise level or object clears previous follow-ups.
+
+Only use a service you trust. The indicated service receives the key to list models and on each request. **Ask AI** sends the current scene summary, learning level, available actions, question and up to three prior exchanges about the same subject. The provider may retain data and charge for use. Avoid sensitive questions. Verify answers against the displayed data, dates and sources. A model can offer a demonstration. You choose whether to run it.
+
+Use **Forget credentials** to remove a saved connection. **Clear conversation** keeps the connection. Closing the panel keeps the session available while you explore. See [service configuration](engineering/AI_LEARNING.md) for setup, limits and validation.
 
 ## Images
 

@@ -16,6 +16,7 @@ HELP_ROOT_PATHS = (
     "/markdown_viewer.html",
     "/README.md",
     "/docs/USER_GUIDE.md",
+    "/docs/spacecraft/DOCKING_REPLAY.md",
     "/docs/RELEASE_NOTES.md",
     "/LICENSE.md",
     "/LICENSE",
@@ -89,6 +90,7 @@ class StaticPathPolicyTests(unittest.TestCase):
             "/index.html",
             *SUPPORTED_STANDALONE_PATHS,
             *HELP_ROOT_PATHS,
+            *("/" + "/".join(parts) for parts in server.STATIC_GALLERY_IMAGES),
             "/images/openbexi_earth_orbit_ex1.png",
             "/images/openbexi_earth_orbit_STARLINK.PNG",
             "/images/openbexi_earth_orbit_ONEWEB.PNG",
@@ -131,6 +133,8 @@ class StaticPathPolicyTests(unittest.TestCase):
             "/json/display_satellite_models.json",
             "/json/stars/catalog.json",
             "/images/unlisted.png",
+            f"/images/v{server.APP_VERSION}/thumbs/unlisted.jpg",
+            f"/images/v{server.APP_VERSION}/private.txt",
             "/js/serverConnection.js.map",
             "/data/stars/catalog.json",
             "/json/tle/TLE.json.bak-20260701",
@@ -161,7 +165,7 @@ class StaticPathPolicyTests(unittest.TestCase):
             with self.subTest(href=href):
                 self.assertIn(href, menu_source)
 
-        for source in ("README.md", "docs/USER_GUIDE.md", "docs/RELEASE_NOTES.md", "LICENSE.md", "docs/SWAGGER.md"):
+        for source in ("README.md", "docs/USER_GUIDE.md", "docs/spacecraft/DOCKING_REPLAY.md", "docs/RELEASE_NOTES.md", "LICENSE.md", "docs/SWAGGER.md"):
             with self.subTest(source=source):
                 self.assertIn(f"['{source}'", viewer_source)
         for denied_source in ("ROADMAP.md", "PROMPT_History.md", "ROADMAP.md"):

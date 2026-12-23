@@ -15,7 +15,7 @@ from tools.satellite_data_tools import (
     tle_epoch_datetime, validate_tle_pair,
 )
 
-TARGETS = {"36581": "2010-021A", "44625": "2019-067B"}
+TARGETS = {"28358": "2004-022A", "46113": "2020-056B"}
 BUNDLE = Path("json/servicing/history.json")
 
 
@@ -176,7 +176,8 @@ class DockingHistory:
             rows = [json.loads(row[0]) for row in db.execute("SELECT payload FROM samples")]
         # An older installation may already have the same hash without its
         # historical receipts. Prefer the public evidence on equal dates.
-        return snapshot([*self.public, *rows])
+        # Existing installations can also contain samples of retired replay targets.
+        return snapshot([*self.public, *(r for r in rows if r.get("id") in TARGETS)])
 
     def check(self):
         root = self.reader()

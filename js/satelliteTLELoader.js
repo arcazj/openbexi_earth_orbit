@@ -21,7 +21,7 @@ import {
     normalizeUtcInstant
 } from './domain/orbitalPolicy.js';
 import { validateCatalog } from './domain/catalogValidation.js';
-import { parseCcsdsOmmJson } from './domain/orbitalSourceAdapters.js';
+import { createOmmCatalogReader } from './domain/orbitalSourceAdapters.js';
 import { trackedObjectVisual } from './trackedObjectCatalog.js';
 
 export let satellites = [];
@@ -740,6 +740,7 @@ export async function validateGpCatalogForDisplay(records, metadata, options = {
         reference_time: referenceTime
     });
     const satelliteLib = options.satelliteLib ?? options.satellite_lib ?? globalThis.satellite;
+    const readOmm = createOmmCatalogReader(provenance);
     const accepted = [];
     const quarantine = [];
 
@@ -770,8 +771,7 @@ export async function validateGpCatalogForDisplay(records, metadata, options = {
                 new Error('satellite.js with json2satrec is required for OMM.'),
                 { code: 'OMM_LIBRARY_UNAVAILABLE' }
             );
-            const bundle = parseCcsdsOmmJson(canonicalOmmInput(record), { source: provenance });
-            const catalogObject = inheritDisplayClassifications(bundle.records[0], record);
+            const catalogObject = inheritDisplayClassifications(readOmm(canonicalOmmInput(record)), record);
             const satrec = satelliteLib.json2satrec(catalogObject.element_set.omm);
             if (!validInitializedSatrec(satrec)) {
                 throw Object.assign(new Error('OMM SGP4 initialization failed.'), { code: 'OMM_SGP4_INITIALIZATION_FAILED' });
@@ -1384,7 +1384,10 @@ export async function setupTLESatellites(scene, options = {}) {
                 const path = prefix + (gp ? 'json/gp/GP' : 'json/tle/TLE');
                 const override = gp ? gpDataOverride : tleDataOverride;
                 const meta = gp ? gpMetaOverride : tleMetaOverride;
-                const records = !prefix && available(override) ? override : fetchJSON(path + '.json', fetchOptions);
+                // A server selected during startup must supply both data and metadata.
+                const initial = gp && !prefix && !options.forceCatalogRefresh &&
+                    !globalThis.window?.openbexiServerConnection?.connected ? options.initialGpRequest : null;
+                const records = !prefix && available(override) ? override : initial ?? fetchJSON(path + '.json', fetchOptions);
                 const metadata = (!prefix && meta != null) ? meta : fetchJSON(path + '.meta.json', fetchOptions);
                 const [data, sidecar] = await Promise.all([records, metadata]);
                 if (!available(data)) continue;

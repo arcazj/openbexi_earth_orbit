@@ -121,9 +121,9 @@ function run() {
   assert(!html.includes('starMagnitudeLimitValue'), 'main menu no longer exposes a Magnitude limit value');
   assert(html.includes('view-control-row view-control-row-three'), 'View sub-option rows keep three-column CSS');
   assert(!html.includes('view-control-row view-shortcut-row'), 'View menu no longer has a satellite shortcut row');
-  assert(html.includes('class="satellite-shortcut-row"'), 'Satellite Selection has a shortcut button row');
-  assert(html.includes('aria-label="Select Starlink"') && html.includes('aria-label="Select ISS"'));
-  assert(!/class="satellite-shortcut-button"[^>]*disabled/.test(html), 'shortcuts accept requests before loading');
+  assert(!html.includes('satellite-shortcut-row'), 'catalog starts with the filters');
+  assert(!html.includes('selectIssButton') && !html.includes('selectFirstStarlinkButton'));
+  assert(!html.includes('id="demoAccordionHeader"'), 'demo sections belong to the right panel');
 
   assert(indexHtml.includes('DEFAULT_EXPANDED_ACCORDION_SECTIONS = new Set(['), 'required accordion sections are forced open on page load');
   assert(indexHtml.includes('DEFAULT_COLLAPSED_ACCORDION_SECTIONS'), 'other accordion defaults are explicit');
@@ -225,18 +225,14 @@ function run() {
 
   const satelliteSelection = indexOfOrFail(html, 'Tracked Objects - Matches', 'tracked-object selection section exists');
   const browse = indexOfOrFail(html, 'id="openTrackedResults"', 'catalog browse button exists');
-  const satelliteShortcutRow = indexOfOrFail(html, 'class="satellite-shortcut-row"', 'satellite shortcut row exists');
-  const starlinkShortcut = indexOfOrFail(html, 'id="selectFirstStarlinkButton"', 'Starlink shortcut exists');
-  const issShortcut = indexOfOrFail(html, 'id="selectIssButton"', 'ISS shortcut exists');
   const satelliteFilterPanel = indexOfOrFail(html, 'class="satellite-filter-panel filters-panel"', 'filter panel is inside Satellite Selection');
   const orbitFilter = indexOfOrFail(html, 'id="orbitTypeFilter"', 'orbit filter exists');
   const objectFilter = indexOfOrFail(html, 'id="objectTypeFilter"', 'object filter exists');
   const companyFilter = indexOfOrFail(html, 'id="companyFilter"', 'tag filter exists');
   assert(
-    satelliteSelection < satelliteShortcutRow && satelliteShortcutRow < starlinkShortcut &&
-      starlinkShortcut < issShortcut && issShortcut < satelliteFilterPanel && satelliteFilterPanel < orbitFilter &&
+    satelliteSelection < satelliteFilterPanel && satelliteFilterPanel < orbitFilter &&
       orbitFilter < objectFilter && objectFilter < companyFilter && companyFilter < html.indexOf('id="conjunctionAccordionSection"'),
-    'shortcuts appear above the orbit, type and tag filters'
+    'tracked-object filter order is preserved'
   );
   const catalogPanel = html.slice(indexOfOrFail(html, 'id="catalogPanel"', 'the catalog panel exists'));
   assert(browse > companyFilter && catalogPanel.includes('id="openTrackedResults"'), 'Browse belongs to the right-hand catalog panel');
@@ -441,8 +437,7 @@ function run() {
   assert(css.includes('.star-catalog-summary'), 'bundled star catalog summary has dedicated CSS');
   assert(!css.includes('.star-magnitude-control'), 'removed Magnitude limit control CSS is gone');
   assert(css.includes('font-size: 13px'), 'Stars & Milky Way controls use readable menu text');
-  assert(css.includes('.satellite-shortcut-row'), 'Satellite shortcut row has dedicated CSS');
-  assert(css.includes('.satellite-shortcut-button'), 'Satellite shortcut buttons have dedicated CSS');
+  assert(css.includes('.catalog-browse-button'), 'Browse catalog results has dedicated CSS');
 
   assert(indexHtml.includes('MENU_COLLAPSE_STORAGE_KEY'), 'index persists collapsed accordion sections');
   assert(!indexHtml.includes('menuTimeWarpSlider'), 'index no longer reads the removed menu Time x slider');
@@ -524,14 +519,8 @@ function run() {
   assert(indexHtml.includes('satelliteSelectDropdown.selectedIndex = Array.from(satelliteSelectDropdown.options).indexOf(option)'), 'satellite selection targets the exact NORAD option');
   assert(indexHtml.includes('enableHighDefForSelectedSatelliteIfNeeded(tleSatData)'), 'non-MEO/GEO selections auto-enable High Def Earth');
   assert(indexHtml.includes("orbitType === 'MEO' || orbitType === 'GEO'"), 'MEO and GEO selections do not force High Def on');
-  assert(indexHtml.includes('finishShortcutLoad()'), 'early shortcut selections are applied after catalog loading');
-  assert(indexHtml.includes('findFirstStarlinkSatellite'), 'Satellite Selection shortcut can locate the first Starlink satellite');
-  assert(indexHtml.includes('findIssSatellite'), 'Satellite Selection shortcut can locate ISS/ZARYA');
-  assert(indexHtml.includes('trackedObjectMatchesOrbitSelection(target,') && indexHtml.includes('trackedObjectMatchesTypeSelection(target,'), 'shortcuts reconcile incompatible filters');
-  assert(indexHtml.includes('selectSatelliteViaShortcut'), 'Satellite Selection shortcuts use the normal satellite selection path');
-  assert(indexHtml.includes('starlinkShortcutState(findFirstStarlinkSatellite())'), 'Starlink shortcut uses dynamic state helper');
-  assert(indexHtml.includes('issShortcutState(findIssSatellite())'), 'ISS shortcut uses dynamic state helper');
-  assert(indexHtml.includes("String(s.norad_id) === ISS_NORAD_ID"), 'ISS shortcut prefers NORAD 25544');
+  assert(indexHtml.includes('finishCatalogLoad()'), 'catalog loading still updates the busy indicator');
+  assert(indexHtml.includes('selectSatelliteViaShortcut'), 'selection keeps the normal orbital camera path');
   assert(indexHtml.includes('iss-velocity-pitch-nadir-frame'), 'ISS selected model uses pitch-nadir orbital-frame orientation mode');
   assert(indexHtml.includes("const ISS_MODEL_AXIS_MAPPING = 'x-velocity-y-nadir-z-negative-crosstrack'"), 'ISS model maps pitch axis to nadir');
   assert(indexHtml.includes('ISS_MODEL_EARTH_FACING_AXIS = { x: 0, y: 1, z: 0 }'), 'ISS fallback nadir orientation uses pitch axis as Earth-facing');

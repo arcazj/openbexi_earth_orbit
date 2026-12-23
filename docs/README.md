@@ -1,17 +1,19 @@
 # Documentation
 
-Current guides for **2.7.4 stable / experimental / non-operational**. Historical architecture decisions and frozen validation records retain the context of their original releases.
+Current guides for **2.7.5 stable / experimental / non-operational**. Historical architecture decisions and frozen validation records retain the context of their original releases.
 
-The user guide covers catalog search, spacecraft controls and model comparisons. The v2.7.4 source includes the viewer, local server and [runtime dependency inventory](../release/evidence/openbexi-node-sbom-2.7.4.cdx.json). [User guide](USER_GUIDE.md) · [v2.7.4 source](https://github.com/arcazj/openbexi_earth_orbit/tree/v2.7.4) · [Roadmap](../ROADMAP.md)
+The user guide covers catalog search, spacecraft controls and model comparisons. The v2.7.5 release includes the viewer, local server and [runtime dependency inventory](../release/evidence/openbexi-node-sbom-2.7.5.cdx.json). [User guide](USER_GUIDE.md) · [Previous release source](https://github.com/arcazj/openbexi_earth_orbit/tree/0d76df575de2805a7d28b0f392c64156253a3588) · [Roadmap](../ROADMAP.md)
 
 - [Contributing](CONTRIBUTING.md)
+- [v2.7.5 pre-release review](engineering/V2_7_5_REVIEW.md)
+- [Using the Learning Assistant](USER_GUIDE.md#learning-with-a-scene) and [service configuration](engineering/AI_LEARNING.md)
 - [Satellite facts and coverage](USER_GUIDE.md#satellite-facts)
 - [Server startup and local catalog recovery](engineering/DATA_MAINTENANCE.md#startup-and-recovery)
 - [Release notes](RELEASE_NOTES.md)
 - [Security](SECURITY.md)
 - [OpenBEXI Earth Orbit Swagger API](SWAGGER.md)
 - [Catalog and model OpenAPI contract](catalog-api.openapi.json)
-- [ASTRA 3B antenna geometry](spacecraft/ASTRA_3B.md) and [MEV-1 optical and docking assemblies](spacecraft/MEV_1.md)
+- [IS-1002 / MEV-2 historic docking replay](spacecraft/DOCKING_REPLAY.md) and [spacecraft geometry](spacecraft/INTELSAT_10_02_MEV_2.md)
 - [Model comparisons](spacecraft/MODEL_VALIDATION.md), [rebuild instructions](spacecraft/MODELING_METHODOLOGY.md) and [orbital data checks](spacecraft/ORBITAL_DATA_UPDATE.md)
 - [Testing and evidence](TESTING.md)
 - [Third-party notices](THIRD_PARTY_NOTICES.md)

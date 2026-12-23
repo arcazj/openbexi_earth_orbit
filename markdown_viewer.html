@@ -197,6 +197,24 @@
             overflow-wrap: normal;
         }
 
+        .markdown-table:has(img[src*="/thumbs/"]) table {
+            table-layout: fixed;
+        }
+
+        /* Keep each gallery title, screenshot and caption together in two columns. */
+        @media (max-width: 760px) {
+            .markdown-table:has(img[src*="/thumbs/"]) table {
+                display: grid;
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+            .markdown-table:has(img[src*="/thumbs/"]) :is(thead, tbody, tr) { display: contents; }
+            .markdown-table:has(img[src*="/thumbs/"]) thead tr { --row: 1; }
+            .markdown-table:has(img[src*="/thumbs/"]) tbody tr:first-child { --row: 2; }
+            .markdown-table:has(img[src*="/thumbs/"]) tbody tr:last-child { --row: 3; }
+            .markdown-table:has(img[src*="/thumbs/"]) :is(th, td) { grid-row: var(--row); }
+            .markdown-table:has(img[src*="/thumbs/"]) :is(th, td):nth-child(n+3) { grid-row: calc(var(--row) + 3); }
+        }
+
         .markdown-document hr {
             border: 0;
             border-top: 1px solid var(--line);
@@ -239,6 +257,7 @@
     const ALLOWED_MARKDOWN_SOURCES = new Map([
         ['README.md', 'README'],
         ['docs/USER_GUIDE.md', 'User guide'],
+        ['docs/spacecraft/DOCKING_REPLAY.md', 'IS-1002 / MEV-2 · Historic Docking Replay'],
         ['docs/RELEASE_NOTES.md', 'Releases History'],
         ['LICENSE.md', 'Licenses'],
         ['docs/THIRD_PARTY_NOTICES.md', 'Third-party notices'],
@@ -278,6 +297,11 @@
         try {
             const root = new URL('./', window.location.href);
             const url = new URL(href, new URL(source, root));
+            // The bundled gallery stays on this installation, including offline previews.
+            if (source === 'README.md' && url.origin === 'https://arcazj.github.io' &&
+                    url.pathname === '/openbexi_earth_orbit/index.html' && /^\?scene=[a-z0-9-]+$/.test(url.search)) {
+                return new URL('index.html' + url.search, root).href;
+            }
             if (!['http:', 'https:', 'mailto:'].includes(url.protocol)) return '';
             if (url.origin === root.origin && url.pathname.startsWith(root.pathname)) {
                 const relative = decodeURIComponent(url.pathname.slice(root.pathname.length));
@@ -308,6 +332,7 @@
         html = html.replace(/\[([^\]]+)\]\(([^)]+)\)/g, (match, label, href) => {
             const safeHref = safeMarkdownHref(href.replace(/&amp;/g, '&'));
             if (!safeHref) return label;
+            if (/^#[a-z0-9_-]+$/i.test(href)) return `<a href="${href}">${label}</a>`;
             return `<a href="${escapeHtml(safeHref)}" target="_blank" rel="noopener noreferrer">${label}</a>`;
         });
         html = html.replace(/`([^`]+)`/g, '<code>$1</code>');
@@ -372,6 +397,7 @@
             }
 
             const trimmed = line.trim();
+            if (/^<!-- \/?gallery -->$/.test(trimmed)) continue;
             if (!trimmed) {
                 flushParagraph();
                 closeList();
@@ -454,6 +480,12 @@
             if (!response.ok) throw new Error(`HTTP ${response.status}`);
             const markdown = await response.text();
             markdownContent.innerHTML = renderMarkdown(markdown);
+            // The document loads after the browser's initial fragment navigation.
+            for (const heading of markdownContent.querySelectorAll('h1,h2,h3,h4,h5,h6')) {
+                const slug = heading.textContent.trim().toLowerCase().replace(/[^\p{L}\p{N}\s_-]/gu, '').replace(/\s/g, '-');
+                if (slug && !document.getElementById(slug)) heading.id = slug;
+            }
+            if (location.hash) document.getElementById(location.hash.slice(1))?.scrollIntoView();
             viewerStatus.textContent = `Rendered ${source}.`;
         } catch (err) {
             markdownContent.innerHTML = `<p>Unable to load <code>${escapeHtml(source)}</code>: ${escapeHtml(err.message || String(err))}.</p><p>Open the raw Markdown link above or serve the project through a local HTTP server.</p>`;

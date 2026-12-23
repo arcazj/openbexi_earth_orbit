@@ -107,9 +107,7 @@ export function mountObservatoryMenu({viewer = false, choose, leave, results, se
     for (const group of [orbit, types]) group.addEventListener('click', event => {
         if (event.target.closest('button:not([data-observatory])')) close();
     }, true);
-    for (const id of viewer ? ['viewerStarlink','viewerIss'] : ['resetFiltersEmptyButton','selectIssButton','selectFirstStarlinkButton']) {
-        byId(id)?.addEventListener('click', close, true);
-    }
+    if(!viewer)byId('resetFiltersEmptyButton')?.addEventListener('click', close, true);
     for (const id of viewer ? ['viewerTagFilter','viewerHistoryFilter'] : ['companyFilter','includeHistoricalTrackedObjects']) {
         byId(id)?.addEventListener('change', close, true);
     }

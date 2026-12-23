@@ -460,14 +460,32 @@ function canonicalOmmFields(record) {
     return deepFreeze({ fields: canonical, frame, timeScale, theory, epoch, noradId });
 }
 
-function parseOmmRecord(record, provenance, sourceFormat, originalRecord) {
+// Display catalogs already have a dataset identity and validate each object
+// independently so that one bad row can be quarantined. Keep one immutable
+// copy per row and reuse its exact serialization for both checks.
+export function createOmmCatalogReader(source) {
+    if (!source?.dataset_hash) throw new TypeError('Catalog provenance requires a dataset hash.');
+    const provenance = normalizeSourceProvenance(source, null);
+    const limits = mergedLimits();
+    return record => {
+        if (!isRecord(record) || Object.hasOwn(record, 'records')) {
+            return parseCcsdsOmmJson(record, { source: provenance }).records[0];
+        }
+        const original = exactJsonCopy(record);
+        const serialized = JSON.stringify(original);
+        enforceInputBound(serialized, limits);
+        return parseOmmRecord(original, provenance, ORBITAL_SOURCE_FORMAT.CCSDS_OMM_JSON, original, serialized);
+    };
+}
+
+function parseOmmRecord(record, provenance, sourceFormat, originalRecord, serialized) {
     const omm = canonicalOmmFields(record);
     const internationalDesignator = normalizedInternationalDesignator(omm.fields.OBJECT_ID);
     const objectId = identityFor(omm.fields, provenance, {
         noradId: omm.noradId,
         internationalDesignator
     });
-    const rawFingerprint = `fnv1a64:${stableFingerprint(inputText(originalRecord))}`;
+    const rawFingerprint = `fnv1a64:${stableFingerprint(serialized ?? inputText(originalRecord))}`;
     const setId = elementSetId({
         object_id: objectId,
         format: 'OMM',

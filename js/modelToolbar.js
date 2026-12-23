@@ -1,5 +1,7 @@
+import {addLiveButton} from './livePlayback.js';
 // The same controls work in a single row or in the expanded overflow panel.
 export function setupModelToolbar(bar) {
+    addLiveButton(bar);
     const presets = bar.querySelector('.pair-main-presets');
     const actions = bar.querySelector('.pair-main-actions');
     const rail = document.createElement('div');
@@ -34,7 +36,7 @@ export function setupModelToolbar(bar) {
     }
     const size = new ResizeObserver(measure);
     size.observe(rail);
-    // Keep partial controls out of the compact row while allowing swipe and Tab.
+    // Soften partial controls while keeping them clickable and keyboard accessible.
     const edges = new IntersectionObserver(entries=>{
         for (const e of entries) e.target.classList.toggle('rail-clipped',e.intersectionRatio<.97);
     },{root:rail,threshold:.97});

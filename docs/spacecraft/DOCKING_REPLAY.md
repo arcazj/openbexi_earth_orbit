@@ -1,66 +1,41 @@
-# Docking replay controls
+# IS-1002 / MEV-2 — Historic Docking Replay
 
-[Open the interactive replay](https://arcazj.github.io/openbexi_earth_orbit/index.html?replay=docking) · [Catalog coverage](ORBITAL_DATA_UPDATE.md)
+[Open the four cameras](../../index.html?scene=docking-replay) · [Inspect the aft approach](../../index.html?scene=closest-pass) · [Explore the spacecraft models](INTELSAT_10_02_MEV_2.md)
 
-## Simulation and archived data
+On April 12, 2021, Northrop Grumman’s Mission Extension Vehicle 2 docked with Intelsat 10-02 in operational geostationary orbit. MEV-2 assumed pointing and station keeping so the communications satellite could stay in service. [Northrop Grumman and Intelsat mission announcement](https://investor.northropgrumman.com/node/37941/pdf)
 
-**Simulated docking** opens paused at a 13.49 m interface gap. Its entire relative path, durations, hold points and attitudes are illustrative. The orbit of the client is propagated to the reference UTC. That reference is an archive timestamp, chosen solely to give the animation a repeatable daylight and orbit context.
+## Watch the capture
 
-**Historical replay** steps between archive snapshots. Public elements cannot validate a docking alignment or establish physical contact. Time gaps between archived records are real. The timeline advances one snapshot every two seconds and does not draw an invented route between them.
+1. Select **Restart** to acquire the target at a modeled 33 km, or choose **Flyaround** to see MEV-2 move toward the engine end of the client.
+2. Choose **Align** for the 15 m reference view. Look through the MEV-2 camera for the wide reflector blankets, central engine bell and circular launch adapter.
+3. Choose **Grapple** and press **Play**. The probe extends into the liquid apogee engine. At **Pull in**, it draws the spacecraft together. Three pads seat on the adapter ring at **Docked**.
+4. Use **AI Support** for a guided explanation. **Filters** returns to the catalog. **Back to model** opens model inspection. **Exit replay** restores the original time controls.
 
-**Live tracking** evaluates available orbital data at the current time. Open the evidence section to see how old each source is. Earth-orbit positions use TEME kilometres and UTC. OMM and compatibility TLE records are propagated with SGP4. Elements older than 72 hours are flagged. The replay suppresses propagation beyond 14 days and does not extrapolate operator vectors. An unavailable position leaves the affected cameras unpopulated. The two close views use illustrative camera placements, pointing and magnification even when the orbits are derived from published elements.
+Each view has its own zoom, rotation, pan, reset and expand controls. Drag to orbit, use the wheel to zoom and Shift-drag to pan. With a camera focused, use the arrow keys, plus, minus and Home. Escape restores the four views before exiting. The two onboard viewpoints are virtual inspection cameras. The overview enlarges the position markers because the spacecraft are much smaller than a pixel on the orbital scale.
 
-**Docked satellites** uses the dated [attachment catalog](../../js/lifeExtensionCatalog.js) at the selected time. Enable history to include concluded pairings. A reported end date marks the known reporting boundary if the physical release time was unavailable. Select either member to inspect the pair. Simulated contact never adds a confirmed relationship.
+## Evidence and reconstruction
 
-## Operating the cameras
-
-Search for either spacecraft by name or NORAD number. Choose **Docking replay** above the main scene. Play or reverse the approach, jump to a phase, drag the time slider, or use the single-step controls. The slider allocates equal space to each phase for precise changes near contact. Auto changes the rate of playback with distance. Bookmarks last for the open session. A copied replay link specifies the mode, frame, archive revision and simulation version. A live link follows the current clock. Exit restores the underlying instruments.
-
-Drag a view to rotate, use Shift-drag or two fingers to pan, and use the wheel or pinch to zoom. Arrow keys rotate a focused view. Home resets it. The corner controls reset or expand just one camera. Escape restores the grid before exiting. On a phone, scroll the data strip horizontally. [Phone view](views/replay/phone.jpg).
-
-| Readout | Interpretation |
+| Feature | Basis and limits |
 | --- | --- |
-| Full orbit | Altitude above the reference ellipsoid and Earth-fixed longitude of the client. Enlarged symbols can coincide at GEO scale. |
-| From the client | Gap between the two nominal contact planes in simulation. The estimated distance between centres replaces this in the other modes. |
-| From the servicer | Positive closing speed means decreasing separation. Negative values in the side panel indicate increasing separation. |
-| Side view | Time until illustrative contact, lateral displacement and relative axis error. The orbit-only modes omit unknown attitude and interface details. |
+| Completion time | The [mission announcement](https://investor.northropgrumman.com/node/37941/pdf) prints 1:34 p.m. with the label EST. [Spaceflight Now’s contemporary report](https://spaceflightnow.com/2021/04/13/northrop-grumman-servicer-docks-with-active-satellite-in-geosynchronous-orbit/) explicitly gives 1:34 p.m. EDT and 17:34 GMT. The clock uses **17:34 UTC**, to the published minute. |
+| Approach | [Pyrak and Anderson, AMOS 2021](https://amostech.com/TechnicalPapers/2021/Poster/Pyrak.pdf#page=6) show visible-camera frames at several ranges from 33 km through 15 m, 6 m and 2 m in figures 2–8. Figure 13 shows the aft flyaround. Figure 9 shows the ready position. The range landmarks guide the animation. Exact camera poses, the modeled 48 cm hold and intermediate times are estimates. |
+| Appearance | Compare the [Northrop Grumman approach image](https://media.northropgrumman.com/8d693698-865e-45f2-8d44-b385002ff011/MEV2-dock2_Original%20file.jpg) with the simulated view from MEV-2. The original textured GLBs include the reflectors, photovoltaic cells, thruster booms, optical benches and capture hardware. Colors, blanket folds and reflections are illustrative. The flight photography remains on the source sites. |
+| Orbit and light | The reconstruction uses the [nominal 359° east slot](https://space.skyrocket.de/doc_sdat/intelsat-10-02.htm), equivalent to 1° west, and a circular equatorial orbit of radius 42,164.17 km. Greenwich sidereal rotation positions Earth. Apparent solar longitude and obliquity set the sunlight direction at each UTC. The model computes Earth occultation, casts shadows and points each array about its drive axis. Earthshine, background stars and exposure are visual approximations. |
+| Motion | The three-hour schedule is a teaching model. Polar interpolation describes the turn around the satellite. Each segment eases between landmarks. The displayed closing rate is the derivative of the modeled range. The simulation uses one clock and 50 ms steps for reversible playback. The landing orientation, latch internals, contact forces and controller behavior are not flight measurements. |
 
-X follows the orbit normal, Z points toward Earth and Y completes the right-handed local frame. The simulated offsets are measured from the contact pose. The two orbit modes show centre offsets in this frame. Each small graph uses its own vertical range. Simulation plots sample the preceding part of the phase slider. Historical charts show successive archive samples.
+**Range to seat** measures displacement from the final seated pose. **Axis error** is the angle between the two mating axes. **Auto** slows near contact. The slider gives each chapter equal space so the short capture sequence is easy to inspect. **Bookmark** saves an instant for the current session. **Copy link** encodes the replay version and position.
 
-## Visual comparison
+## Orbit archive and live orbit
 
-[Pyrak and Anderson, AMOS 2021](https://amostech.com/TechnicalPapers/2021/Poster/Pyrak.pdf#page=5) show MEV-2 approaching Intelsat 10-02. Their flight images establish a useful sequence of scales. The different client, camera positions and lighting prevent a pixel-by-pixel fit. These independent renders show how the target grows from the full spacecraft to the central interface.
+The April 2021 reconstruction works without an archive. **Orbit archive** and **Live orbit** use separate dated orbital fits for the client. The documented attachment determines the assembled pose. Later orbital elements are never propagated back to reconstruct the docking. The archive contains public samples for NORAD 28358 and 46113. The [server](../../services/docking_history.py) can supply cached data or public Earth-centered TEME/UTC OEM segments. Live orbit uses recent elements and the current UTC. Data gaps stay visible.
 
-| 100 m · compare figure 6 | 15 m · compare figure 7 |
-| --- | --- |
-| ![Longer range with the solar arrays visible](views/replay/100m.jpg) | ![Close inspection at the hold](views/replay/15m.jpg) |
-| **2 m · compare figure 8** | **Illustrative contact · compare figure 9** |
-| ![Final alignment](views/replay/2m.jpg) | ![Three pads on the ring](views/replay/contact.jpg) |
-
-## Implementation and validation
-
-- [Motion and propagation](../../js/dockingMission.js) use fixed 50 ms samples of a six-degree-of-freedom kinematic reconstruction. Quintic segments give continuous position, velocity and acceleration through holds. Quaternion interpolation follows the prescribed attitude. The model does not solve the vehicle control system, thrust, mass properties or contact forces.
-- [Rendering](../../js/dockingRenderer.js) shares one WebGL renderer. A separate sky pass preserves Earth's angular size without sacrificing contact precision. Solar illumination and eclipse attenuation are approximate. Reflections and fill light are artistic aids. All views use the same scene time. The renderer reduces resolution during sustained slow playback and restores it when paused.
-- [Geometry tests](../../tests/dockingReplay.test.js) read both flight meshes, verify all three pads against the launch adapter and check the visible probe against the closed nozzle. The probe retracts into its sleeve to avoid showing it crossing a solid surface. Internal capture mechanics and clearances are outside this model. The rigid connected pose holds after contact.
-- [Browser tests](../../tests_browser/dockingReplay.spec.js) check search, confirmed history, camera layout, controls, small screens, the static archive fallback and restoration of the map clock. [Archive tests](../../tests_python/test_docking_history.py) cover checksums, duplicate prevention, offline behavior, source failures and operator segments.
-
-A local Chromium software-rendering check used ANGLE SwiftShader while other suites were active. Each sample measured completed application draws over 5.6 seconds. The desktop viewport was 1540 × 936 and the phone-sized viewport was 390 × 844. The first implementation averaged 5.4 and 9.1 frames/s respectively. Rigid-part batching and adaptive resolution produced 6.9 and 10.5 frames/s. After three open/play/exit cycles, Three.js reported zero remaining geometries and textures for each disposed renderer. These measurements do not establish the 60 and 30 frames/s hardware targets.
-
-## Server and archive
-
-On startup the server validates the bundled history. If it is absent or fails integrity checks, the server logs a warning and uses the existing SQLite samples. With no supporting samples the historical view has no evidence for that interval. Reinstall the matching release archive in a clean copy to recover its coverage. Offline mode reads local history without starting the collection thread.
-
-Run `npm run serve` for background checks or `npm run serve -- --no-data-update --no-selection-refresh` for local offline use after installation. The [archive service](../../services/docking_history.py) checks the selected catalog and shared per-object cache once an hour. The existing provider ledger applies a [two-hour minimum](https://celestrak.org/usage-policy.php) to CelesTrak downloads. Identical records do not add history. Failures retain the prior samples. Restarting uses the same SQLite archive under the configured runtime directory.
-
-The local HTTP endpoint is `/api/docking-history`. A server operator can supply authorized public Earth-centred CCSDS OEM KVN segments in `public-docking.oem` inside that runtime directory. Supply the international designator, TEME, UTC and six Cartesian components in km and km/s. The reader accepts that subset of OEM and rejects other frames. Interpolation uses positions and velocities within one segment, over at most 900 seconds. Only use public data approved for the server's audience. No private credentials or vector files are bundled.
-
-GitHub Pages loads the [public archive](../../json/servicing/history.json) with the release. It has no background process. Refresh it with the following commands before a new deployment.
+The local service exposes `/api/docking-history`. Static hosting reads the [packaged archive](../../json/servicing/history.json). To add public GP snapshots from the checkout and validate the result, run the following from the repository root.
 
 ```sh
-node scripts/python.mjs -m tools.snapshot_docking_history --refresh-pair
+node scripts/python.mjs -m tools.snapshot_docking_history --git-history
 node tests/dockingReplay.test.js
 node scripts/python.mjs -m unittest discover -s tests_python -p test_docking_history.py
 npm run test:browser -- --project=chromium tests_browser/dockingReplay.spec.js
 ```
 
-Add `--git-history` to the snapshot command in a full checkout to recover earlier public GP records. Snapshot creation checks the content digest and each record before replacing the published file. The history command includes public CelesTrak records for these two identities only. Deployment uses the project's verified Pages workflow.
+Use `--rebuild` only when intentionally replacing the packaged series with records from the current mission’s source catalogs. Existing runtime data stays on disk. The server filters out unrelated identities before returning the archive.

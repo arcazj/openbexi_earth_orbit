@@ -1,3 +1,4 @@
+import {selectCatalogIss} from './catalogSelection.js';
 import { expect, test } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import crypto from 'node:crypto';
@@ -137,14 +138,12 @@ async function bootWithLocalDependencies(page, options = {}) {
   expect(await page.evaluate(() => window.openbexiStartupState?.phase), bootstrapErrors.join('\n')).not.toBe('error');
 }
 
-async function expectIssShortcutForInitialLeoSelection(page) {
+async function selectIssFromInitialLeoResults(page) {
   const meoFilter = page.locator('#orbitTypeFilter [data-orbit-filter="MEO"]');
   const leoFilter = page.locator('#orbitTypeFilter [data-orbit-filter="LEO"]');
-  const issShortcut = page.locator('#selectIssButton');
   await expect(meoFilter).toHaveAttribute('aria-pressed', 'true');
   await expect(leoFilter).toHaveAttribute('aria-pressed', 'true');
-  await expect(issShortcut).toBeEnabled({ timeout: 30_000 });
-  return issShortcut;
+  await selectCatalogIss(page);
 }
 
 async function setScreeningInputs(page, values) {
@@ -532,8 +531,7 @@ test('selected satellite screening runs in a Worker and renders a conjunction ev
   expect(dependencySources.threeAddonsUrl).toContain('/vendor/three/0.187.0/examples/jsm/');
   const beforeScreening = await collectBrowserEvidence(page);
 
-  const issShortcut = await expectIssShortcutForInitialLeoSelection(page);
-  await issShortcut.click();
+  await selectIssFromInitialLeoResults(page);
 
   const conjunctionHeader = page.locator('#conjunctionAccordionHeader');
   await expect(conjunctionHeader).toHaveAttribute('role', 'button');
@@ -694,8 +692,7 @@ test('mobile conjunction workflow screens, renders, and fits without horizontal 
   test.setTimeout(180_000);
   const browserErrors = monitorBrowserErrors(page);
   await bootConjunctionLayoutFixture(page);
-  const issShortcut = await expectIssShortcutForInitialLeoSelection(page);
-  await issShortcut.click();
+  await selectIssFromInitialLeoResults(page);
   await expect(page.locator('#conjunctionAccordionHeader')).toBeVisible();
   await page.locator('#conjunctionAccordionHeader').click();
   await expect(page.locator('#conjunctionContent')).toBeVisible();
@@ -757,8 +754,7 @@ test('conjunction workspace reflows at named CSS widths', async ({ page }, testI
   const browserErrors = monitorBrowserErrors(page);
   await page.setViewportSize({ width: 768, height: 1024 });
   await bootConjunctionLayoutFixture(page);
-  const issShortcut = await expectIssShortcutForInitialLeoSelection(page);
-  await issShortcut.click();
+  await selectIssFromInitialLeoResults(page);
   await page.locator('#conjunctionAccordionHeader').click();
   await setScreeningInputs(page, {
     conjunctionDurationHours: '1',
@@ -795,10 +791,9 @@ test('invalid catalog is rejected with an explicit non-runnable state', async ({
   await expect(page.locator('#conjunctionCatalogSummary')).toContainText('1 rejected');
   await expect(page.locator('#conjunctionStatus')).toContainText('Catalog unavailable: no accepted objects');
   await expect(page.locator('#conjunctionRunButton')).toBeDisabled();
-  await expect(page.locator('#selectIssButton')).toBeEnabled();
   await page.locator('#satelliteAccordionHeader').click();
-  await page.locator('#selectIssButton').click();
-  await expect(page.locator('#shortcutStatus')).toContainText('missing from the loaded orbital catalog');
+  await expect(page.locator('#satelliteSelectionContent')).toBeVisible();
+  await expect(page.locator('#selectIssButton, #selectFirstStarlinkButton')).toHaveCount(0);
   expect(browserErrors.pageErrors).toEqual([]);
   expect(browserErrors.consoleErrors).toEqual([
     new URL('js/satelliteTLELoader.js', page.url()).href +

@@ -1,3 +1,4 @@
+import {earthBearing} from './learning/earth.js';
 import * as THREE from 'three';
 import { createPhysicalEarth } from './modelViewerEarth.js';
 import { WGS84_A_KM } from './SatelliteConstantLoader.js';
@@ -52,6 +53,9 @@ async function hardware(item, library) {
     const path = manifest.basePath || 'obj/';
     const model = entry.type === 'glb-group' ? await loadGlbGroup(entry,manager,path) :
         entry.files.glb ? await loadGlb(entry,manager,path) : await loadObjMtl(entry,manager,[],path);
+    // This particular import spans 4,277 units. Treat them as inches for an
+    // approximate 109 m span alongside metre-based assets in the shared camera.
+    if (entry.files.glb === 'leo/ISS.glb') model.scale.multiplyScalar(.0254);
     return model;
 }
 
@@ -120,12 +124,14 @@ export function createComparisonScene(stage, items, onChange, library, onNotice 
         const old=meshes[index];
         if (old) {old.removeFromParent();disposeObject(old);}
         meshes[index]=null; radii[index]=1; notes[index]='';
+        stage.dataset.modelCount=String(meshes.filter(Boolean).length);
         if (!system) return;
         systemHardware(system,library).then(result=>{
             if (disposed || requests[index]!==request) {disposeObject(result.model);return;}
             notes[index]=result.note || '';
             if (result.model) {
                 meshes[index]=result.model;radii[index]=result.size;groups[index].add(result.model);
+                stage.dataset.modelCount=String(meshes.filter(Boolean).length);
                 cameraControl.refit();
             }
             draw();
@@ -357,6 +363,7 @@ export function createComparisonScene(stage, items, onChange, library, onNotice 
         cameraControl.reset(options);
     }
     return {
+        redraw:draw,
         update(value,view,earthEnabled,selectedBeam,orbitsEnabled=false) {
             if (mode && view!==mode) resetCamera();
             if (current?.shared!==value.shared) cameraControl.refit();
@@ -368,6 +375,7 @@ export function createComparisonScene(stage, items, onChange, library, onNotice 
         },
         resetCamera,
         get zoom() {return cameraControl.zoom;},
+        get bearing(){return current?.poses && !models() && earthBearing(camera,earth,.001,R);},
         get pose() {return cameraControl.pose;},
         get spin() {return [...spin];},
         dispose() {

@@ -12,8 +12,12 @@
     "js/dockingReplay.js": 21800,
     "js/dockingApproach.js": 5100,
     "js/dockingRenderer.js": 18500,
+    "js/dockingHardware.js": 5200,
     "js/dockingMission.js": 9000,
     "css/dockingReplay.css": 12500,
+    "css/learning.css": 17000,
+    "js/modelPlayback.js": 5300,
+    "js/livePlayback.js": 5800,
     "gaia-standalone.html": 68000000,
     "json/gp/GP.json": 28000000,
     "json/launches/launches.json": 10800000,
@@ -53,8 +57,20 @@
         "js/domain/index.js",
         "js/satelliteCategoryFilter.js"
       ],
-      "maxBytes": 1418000,
-      "note": "Includes UTC calendar and navigation, archived orbital playback, shared camera controls, single-object orbits, telescope and LEO lighting and solar arrays, gallery routing and the separately bounded, on-demand docking renderer, replay, closest-pass search and ephemeris modules."
+      "maxBytes": 1541000,
+      "note": "Includes the learning workspace, Live playback, UTC calendar and navigation, archived orbital playback, shared camera controls, single-object orbits, telescope and LEO lighting and solar arrays, gallery routing and the separately bounded, on-demand docking renderer, hardware, trajectory and replay modules."
+    },
+    "learningWorkspace": {
+      "roots": ["js/learning"],
+      "extensions": [".js", ".mjs"],
+      "maxBytes": 115000,
+      "note": "Includes shared sidebar galleries, catalog commands, lessons, provider error handling, browser inference and encrypted reconnection. Connection modules load on demand or for a saved profile. The seven-scene diagnostic loads only on its local test link."
+    },
+    "galleryImages": {
+      "roots": ["images/v2.7.5"],
+      "extensions": [".jpg"],
+      "maxBytes": 14000000,
+      "maxFileBytes": 1200000
     },
     "vendoredBrowserRuntime": {
       "roots": ["vendor"],

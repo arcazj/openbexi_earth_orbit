@@ -104,17 +104,22 @@ export function catalogObjectId(identity = {}) {
     throw new TypeError('Stable object identity requires an internal, NORAD, COSPAR, or provider-specific identifier.');
 }
 
+const utf8 = new TextEncoder();
+
 export function stableFingerprint(value) {
     const text = typeof value === 'string' ? value : JSON.stringify(value);
-    let hash = 0xcbf29ce484222325n;
-    const prime = 0x100000001b3n;
-    const mask = 0xffffffffffffffffn;
-    const bytes = new TextEncoder().encode(text);
-    for (const byte of bytes) {
-        hash ^= BigInt(byte);
-        hash = (hash * prime) & mask;
+    // FNV-1a record identifiers use the same 64 bits as before. Two unsigned
+    // words avoid allocating a BigInt per byte for the entire orbital catalog.
+    // The multiplier is 2^40 + 435. The low word times 435 fits exactly in a Number.
+    let high = 0xcbf29ce4, low = 0x84222325;
+    const bytes = utf8.encode(text);
+    for (let i = 0; i < bytes.length; i++) {
+        low = (low ^ bytes[i]) >>> 0;
+        const product = low * 435;
+        high = (Math.imul(high, 435) + (low << 8) + Math.floor(product / 0x100000000)) >>> 0;
+        low = product >>> 0;
     }
-    return hash.toString(16).padStart(16, '0');
+    return high.toString(16).padStart(8, '0') + low.toString(16).padStart(8, '0');
 }
 
 export function elementSetId({ object_id, objectId, format = 'TLE', line1 = '', line2 = '', source_record_id = '' } = {}) {

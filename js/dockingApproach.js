@@ -1,105 +1,59 @@
-import {orbitalState, ids} from './dockingMission.js';
+import {Euler, Quaternion, Vector3} from 'three';
 
-const day=86400000, dec13=Date.UTC(2026,11,13);
-const eastern=dec13+5*3600000; // New York was on EST on these dates.
-const focus=Date.UTC(2026,11,12,20,20), margin=3*3600000;
-// The requested time defines the viewing interval, never the calculated minimum.
-// Use the same reference epoch when comparing daily and shorter windows.
-export const periods={
-    pass: ['Dec 12 · 17:20–23:20 UTC',focus-margin,focus+margin,focus],
-    days: ['Dec 11–12 · UTC',dec13-2*day,dec13,focus],
-    earlier: ['Dec 12 · UTC',dec13-day,dec13,focus],
-    ny: ['Dec 13–14 · New York',eastern,eastern+2*day,eastern],
-    utc: ['Dec 13–14 · UTC',dec13,dec13+2*day,eastern]
-};
+// Pyrak & Anderson, AMOS 2021, figs. 2–9 and 13. These are photographic
+// range landmarks. The schedule, look angles and final ready gap are model
+// parameters. No range measurement is assigned a purported flight timestamp.
+// Columns: chapter, elapsed seconds, range to docked pose (m), bearing from
+// the aft axis (deg), elevation (deg), roll correction (deg), probe deployment.
+export const phases = [
+    ['Acquire',      0,33000, 89,  2, 21, 0],
+    ['Rendezvous',7200, 1000, 88,  1, 14, 0],
+    ['Inspect',   8400,  300, 85, -1, 10, 0],
+    ['Flyaround', 9300,  100, 73, -2,  7, 0],
+    ['Aft view',  9840,   60, 12, -1,  4, 0],
+    ['Align',    10290,   15, .4, .2, .6, 0],
+    ['Final',    10500,    6, .1, .1, .2, 0],
+    ['2 m',      10680,    2,  0,  0,  0, 0],
+    ['Hold',     10740,  .48,  0,  0,  0, 0],
+    ['Grapple',  10760,  .48,  0,  0,  0, 0],
+    ['Pull in',  10775,  .48,  0,  0,  0, 1],
+    ['Docked',   10800,    0,  0,  0,  0, 1]
+];
+export const duration=phases.at(-1)[1];
+export const tick=.05;
+export const clamp=(x,a,b)=>Math.max(a,Math.min(x,b));
+export const phaseAt=t=>Math.max(0,phases.findLastIndex(p=>p[1]<=t));
+const rad=Math.PI/180;
 
-// Check both bounds and every one-minute local minimum. Refine only bracketed
-// passes. A gap cannot qualify as an observed or estimated close encounter.
-export function closestPass(start,end,separation) {
-    if (!Number.isFinite(start+end) || end<=start || end-start>3*day) return null;
-    let best;
-    function value(utc) {
-        const km=separation(utc);
-        if (!Number.isFinite(km) || km<0) return NaN;
-        if (!best || km<best.km) best={utc,km,edge:utc===start?'start':utc===end?'end':null};
-        return km;
-    }
-    let a=start, left=value(a), b=Math.min(end,start+60000), mid=value(b);
-    if (!Number.isFinite(left+mid)) return null;
-    while (b<end) {
-        const c=Math.min(b+60000,end),right=value(c);
-        if (!Number.isFinite(right)) return null;
-        if (mid<=left && mid<=right && (mid<left || mid<right)) {
-            let lo=a,hi=c;
-            while (hi-lo>200) {
-                const part=Math.floor((hi-lo)/3);
-                const x=value(lo+part), y=value(hi-part);
-                if(!Number.isFinite(x+y))return null;
-                if (x<y) hi-=part;
-                else lo+=part;
-            }
-        }
-        a=b;left=mid;b=c;mid=right;
-    }
-    return best;
+// Polar interpolation keeps the servicer outside the client throughout the
+// flyaround. Differentiate the same curve for the displayed relative velocity.
+export function profile(time){
+    const t=clamp(Math.round(time/tick)*tick,0,duration);
+    const index=phaseAt(t),a=phases[index],b=phases[index+1]||a;
+    const span=b[1]-a[1]||1, u=(t-a[1])/span;
+    const k=u*u*u*(10+u*(6*u-15)), dk=30*u*u*(1-u)*(1-u)/span;
+    const at=i=>a[i]+(b[i]-a[i])*k, rate=i=>(b[i]-a[i])*dk;
+    const gap=at(2),bearing=at(3)*rad,elevation=at(4)*rad;
+    const c=Math.cos(bearing),s=Math.sin(bearing),h=Math.cos(elevation),v=Math.sin(elevation);
+    const axis=new Vector3(v,-s*h,-c*h);
+    const offset=axis.clone().multiplyScalar(gap);
+    const velocity=axis.multiplyScalar(rate(2))
+        .addScaledVector(new Vector3(0,-c*h,s*h),gap*rad*rate(3))
+        .addScaledVector(new Vector3(h,s*v,c*v),gap*rad*rate(4));
+    const rotation=new Quaternion().setFromEuler(new Euler(-bearing,-elevation,at(5)*rad,'XYZ'));
+    return {index,phase:a[0],offset,velocity,rotation,angles:[-at(3),-at(4),at(5)],
+        error:Math.acos(clamp(c*h,-1,1))/rad,gap,closing:-rate(2),deployment:at(6)};
 }
 
-// Retrospective calculation, distinct from the catalog as known on each date.
-// Use one pair of elements for the whole pass so an element update cannot
-// create a spurious minimum. Use native GP before its rounded TLE equivalent.
-export function approachWindow(rows,key='pass') {
-    const period=periods[key];
-    if (!Array.isArray(period)) return null;
-    const records=rows.filter(r=>['OMM','TLE'].includes(r.kind) && ids.includes(r.id) &&
-        Number.isFinite(r.published+r.at));
-    const [,start,until,anchor]=period;
-    const end=Math.min(until,Math.max(...records.map(r=>r.published)));
-    if (end<=start) return null;
-    const choices=ids.map(id=>records.filter(r=>r.id===id &&
-        Math.max(Math.abs(start-r.at),Math.abs(end-r.at))<=3*day)
-        .sort((a,b)=>Math.abs(a.at-anchor)-Math.abs(b.at-anchor))
-        .filter((row,i,list)=>row.kind!=='TLE' || !list.some(r=>r.kind==='OMM' && Math.abs(r.at-row.at)<2)));
-    const pair=choices.map(list=>list[0]);
-    if (!pair.every(Boolean)) return null;
-    function closest(x,y) {
-        return closestPass(start,end,ms=>{
-            const a=orbitalState(x,ms), b=orbitalState(y,ms);
-            return a && b ? a.p.distanceTo(b.p) : NaN;
-        });
-    }
-    const minimum=closest(...pair);
-    if(!minimum)return null;
-    // A small sensitivity check, not a confidence interval. Keep the same
-    // servicer solution and change only the client's fitted orbit.
-    const trials=[minimum,...choices[0].slice(1,6).map(r=>closest(r,pair[1])).filter(Boolean)];
-    const distances=trials.map(r=>r.km);
-    const spread=trials.length<2?'':trials.length+' ASTRA 3B fits give minima of '+
-        Math.min(...distances).toFixed(1)+'–'+Math.max(...distances).toFixed(1)+' km. ';
-    return {key,start,end,pair,minimum,spread,duration:(end-start)/1000,
-        initial:key==='earlier'?(focus-margin-start)/1000:0,closest:(minimum.utc-start)/1000};
+// A phase occupies one slider interval, even for a short mechanical event.
+export function sliderAt(t){
+    const i=phaseAt(t),a=phases[i][1],b=phases[i+1]?.[1]??a+1;
+    return (i+clamp((t-a)/(b-a),0,1))/(phases.length-1);
 }
-
-export function minimumLabel(seconds) {
-    const dt=Math.round(seconds);
-    const time=new Date(Math.abs(dt)*1000).toISOString().slice(11,19);
-    return dt?time+(dt<0?' before':' after')+' minimum':'Estimated minimum';
+export function timeAt(fraction){
+    const x=clamp(fraction,0,1)*(phases.length-1),i=Math.floor(x),a=phases[i][1];
+    return a+(x-i)*((phases[i+1]?.[1]??duration)-a);
 }
-
-export function rangeControls(container,arc,change,seek) {
-    const selector=document.createElement('select');
-    selector.setAttribute('aria-label','Replay date range');
-    for(const [key,[title]] of Object.entries(periods)) selector.add(new Option(title,key));
-    selector.value=arc?.key || 'pass';
-    selector.onchange=()=>change(selector.value);
-    container.append(selector);
-    if(!arc)return;
-    const {minimum}=arc;
-    const button=document.createElement('button');
-    button.dataset.closest='';
-    const minute=new Date(minimum.utc).toISOString().slice(5,16).replace('T',' ');
-    const label=minimum.edge?'Min at '+minimum.edge:'Closest';
-    button.textContent=label+' · '+minute+' UTC · ≈ '+minimum.km.toFixed(1)+' km';
-    button.title='Jump to the estimated minimum centre separation within the selected range';
-    button.onclick=()=>seek(arc.closest);
-    container.append(button);
+export function autoRate(gap){
+    return gap>1000?1000:gap>100?200:gap>15?60:gap>2?20:gap>.48?5:1;
 }

@@ -121,11 +121,6 @@ export function satelliteMenuLoader() {
 
         <div id="satelliteSelectionContent" class="collapsible-content" aria-labelledby="satelliteAccordionHeader">
           <select id="satelliteSelect" class="legacy-satellite-select" aria-hidden="true" tabindex="-1"><option value="None">None</option></select>
-          <div class="satellite-shortcut-row" aria-label="Satellite shortcuts">
-            <button id="selectFirstStarlinkButton" type="button" class="satellite-shortcut-button" aria-label="Select Starlink">Starlink</button>
-            <button id="selectIssButton" type="button" class="satellite-shortcut-button" aria-label="Select ISS">ISS</button>
-          </div>
-          <div id="shortcutStatus" role="status"></div>
 
           <div class="satellite-filter-panel filters-panel" aria-label="Tracked-object filters">
             <div id="filterEmptyState" class="empty-state" hidden>
@@ -472,7 +467,7 @@ export function satelliteMenuLoader() {
     </div>
   </div>
   <aside id="catalogPanel" class="selected-satellite-detail-panel catalog-panel" aria-label="Tracked object catalog">
-    <button id="openTrackedResults" class="tracked-results-open satellite-shortcut-button" type="button" aria-controls="trackedResultsDrawer" aria-expanded="false">Browse catalog results</button>
+    <button id="openTrackedResults" class="tracked-results-open catalog-browse-button" type="button" aria-controls="trackedResultsDrawer" aria-expanded="false">Browse catalog results</button>
     <button id="backTrackedResults" class="tracked-results-open" type="button" hidden>Back to results</button>
     <section id="trackedResultsDrawer" class="tracked-results-drawer" aria-labelledby="trackedResultsTitle" hidden></section>
     <div id="selectedSatelliteControls" class="satellite-option-grid" aria-label="Selected tracked-object options" aria-hidden="true" hidden>

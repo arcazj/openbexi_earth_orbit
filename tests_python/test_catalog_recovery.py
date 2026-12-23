@@ -183,6 +183,19 @@ class RecoveryTests(unittest.TestCase):
             self.assertEqual(load.call_count, 1)
             gate.set()
 
+    def test_next_poll_collects_a_slow_validation_instead_of_restarting_it(self):
+        reader = server.StatusReader()
+        self.addCleanup(reader.close)
+        gate = threading.Event()
+        self.addCleanup(gate.set)
+        expected = {"data_revision": "verified"}
+        with mock.patch.object(server, "_cached_data_update_status", side_effect=lambda root: gate.wait(5) and expected) as load:
+            self.assertEqual(reader.read(self.root)["catalog_state"], "validating")
+            gate.set()
+            reader.pending.result(timeout=3)
+            self.assertEqual(reader.read(self.root), expected)
+            self.assertEqual(load.call_count, 1)
+
     def test_occupied_port_does_not_start_services(self):
         with server.ThreadingHTTPServer(("127.0.0.1", 0), server.OpenBexiHandler) as first:
             args = server.parse_args(["--port", str(first.server_port)])

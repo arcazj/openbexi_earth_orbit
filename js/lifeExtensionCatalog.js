@@ -27,7 +27,7 @@ export const mevFlights = {
     ] },
     '46113': { name: 'MEV-2', model: 'geo/mev-2.glb', missions: [
         { norad: '28358', name: 'Intelsat 10-02', assembly: 'exports/intelsat-10-02-mev-2.glb',
-            docked: '2021-04-12T17:34:00Z', source: serviceUpdate }
+            docked: '2021-04-12T17:34:00Z', source: 'https://investor.northropgrumman.com/node/37941/pdf' }
     ] }
 };
 

@@ -253,7 +253,7 @@ export function mountSpacecraftComparison(host, options = {}) {
             'Undocking reported '+ended.releaseReport.publishedAt.slice(0,10)+'.' : '';
         el('status').textContent=[release,...(outcome.warnings || []),...(outcome.errors || []),errorMessage].filter(Boolean).join(' ');
         el('clock').textContent=time.rate!==0 ? 'Pause' : 'Go live';
-        el('clock').hidden=!!options.getClock;
+        el('clock').hidden=!!options.getClock && !options.keepClockControl;
         const positions=el('positions');
         const orbits=new Map();
         for (const system of systems || []) {
@@ -375,6 +375,8 @@ export function mountSpacecraftComparison(host, options = {}) {
             let nextCatalogCheck=Date.now()+300000;
             timer=setInterval(async()=>{
                 if (!options.getClock) update();
+                // Paused clocks skip animation frames. Paint late model and texture loads at the same UTC.
+                else if (clock().rate===0 && !document.hidden) scene?.redraw();
                 if (saved || pinError || !clock().live || Date.now()<nextCatalogCheck) return;
                 nextCatalogCheck=Date.now()+300000;
                 try {
@@ -471,5 +473,23 @@ export function mountSpacecraftComparison(host, options = {}) {
         try {await navigator.clipboard.writeText(link.href);el('copy-status').textContent='Snapshot link copied.';}
         catch {const input=el('copy-field');input.value=link.href;input.hidden=false;input.focus();input.select();el('copy-status').textContent='Snapshot link ready to copy.';}
     });
-    return {setPrimary,end,setOrbits,tick:()=>update(true),get active(){return !!secondary;}};
+    function compareWith(item) {
+        if (!primary || secondary || !item || item.key===primary.key ||
+            !/^(?:[1-9]\d{0,8}|model:[\w./-]{1,140})$/.test(item.key)) return false;
+        const studio=[primary,item].some(entry=>entry.key.startsWith('model:'));
+        const preset=new URL(studio?'?view=models':'?view=overview&orbits=1',document.baseURI);
+        void choose(comparisonObject(item.key,item.name,item.model),preset);
+        return true;
+    }
+    // Use the same propagated frame as the scene. Never subtract positions from different selections.
+    function lessonData(){
+        if(!secondary)return primary ? {target:{key:primary.key,name:primary.name,model:primary.model}} : {};
+        if(!outcome?.poses || !outcome.systems)return {};
+        const refs=outcome.systems.map(system=>system.observed.pose?system.observed:system.reference);
+        const heights=refs.map(ref=>ref.pose?.geodetic?.height);
+        if(outcome.shared||heights.length!==2||!heights.every(Number.isFinite))return {};
+        return {heights:heights.map(h=>Math.round(h*10)/10),heightLabels:refs.map(ref=>ref.item.name)};
+    }
+    return {setPrimary,end,setOrbits,compareWith,lessonData,link:()=>makeLink()?.href,
+        get bearing(){return scene?.bearing;},tick:()=>update(true),get active(){return !!secondary;}};
 }

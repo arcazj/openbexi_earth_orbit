@@ -544,18 +544,15 @@
     </style>
     <link rel="stylesheet" href="css/modelViewerCatalog.css">
     <link rel="stylesheet" href="css/observatories.css">
+    <link rel="stylesheet" href="css/learning.css">
     <script src="./js/dependencyBootstrap.js"></script>
 </head>
 <body>
 <main class="shell" aria-label="Satellite model viewer">
-    <section id="viewerSelectionPanel" class="panel" aria-labelledby="viewerMatchHeading">
-        <h1 id="viewerMatchHeading">Tracked Objects - Matches <output id="viewerMatchCount" aria-label="Matching and total tracked objects">…</output></h1>
+    <section id="viewerSelectionPanel" class="panel" aria-label="Scene controls and tracked objects">
+        <details id="viewerMatches" name="viewer-menu" open>
+        <summary id="viewerMatchHeading">Tracked Objects - Matches <output id="viewerMatchCount" aria-label="Matching and total tracked objects">…</output></summary>
         <div id="viewerMatchFilters">
-            <div class="viewer-shortcuts" aria-label="Satellite shortcuts">
-                <button type="button" id="viewerStarlink">Starlink</button>
-                <button type="button" id="viewerIss">ISS</button>
-            </div>
-            <div id="viewerShortcutStatus" role="status"></div>
             <div class="viewer-filter-groups">
                 <div id="viewerOrbitFilter" class="viewer-segments" role="group" aria-label="Orbit filter"></div>
                 <div id="viewerTypeFilter" class="viewer-segments" role="group" aria-label="Tracked object type filter"></div>
@@ -564,6 +561,7 @@
                 <div id="viewerTagFilter" role="group" aria-labelledby="viewerTagHeading"></div>
             </div>
         </div>
+        </details>
     </section>
 
     <aside class="panel diagnostics">
@@ -698,6 +696,7 @@
 <script id="display-satellite-main-module" type="text/openbexi-module">
     import * as THREE from 'three';
     import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+    import { createModelPlayback } from './js/modelPlayback.js';
     import { mountModelViewerCatalog } from './js/modelViewerCatalog.js';
     import {formatMass, loadSpacecraftFacts, missionRows} from './js/spacecraftFacts.js';
     import {mountObservatoryViewer} from './js/observatoryViewer.js';
@@ -929,9 +928,14 @@
         });
         history.replaceState(null,'',initialComparisonUrl);
     }
+    const playback = !embedded && createModelPlayback(initialComparisonUrl);
     let singleEarthPreference = false;
     const comparison = !embedded && mountSpacecraftComparison(document.getElementById('viewerComparison'), {
         library:()=>state.manifest,
+        getClock:()=>playback.clock.state(),
+        seekToUtc:ms=>playback.seek(ms),
+        changeClock:pause=>playback.transport(pause),
+        keepClockControl:true,
         stageHost:document.getElementById('comparisonStageHost'), initialUrl:initialComparisonUrl, earth:()=>earthBox.checked,
         onActive(active) {
             if (active && !document.body.classList.contains('pair-full-active')) singleEarthPreference=earthBox.checked;
@@ -1005,7 +1009,7 @@
         try {
             earthModule ??= import('./js/modelViewerEarth.js');
             const {createModelEarthView} = await earthModule;
-            earthView ??= createModelEarthView({scene, camera, controls, axes: axesHelper, grid: gridHelper, viewportWidth, studioLights,
+            earthView ??= createModelEarthView({scene, camera, controls, playback, axes: axesHelper, grid: gridHelper, viewportWidth, studioLights,
                 redraw: () => { if (embedded) drawModel(); }});
             await syncEarth();
         } catch {
@@ -2085,6 +2089,13 @@
         if (!togglePair) inspectAlone = false;
         state.selectedEntry = entry;
         state.selectedMember = member;
+        if (!embedded && entry.id === 'starlink_v3.glb' && !member && !params.has('detail') && params.get('earth') !== '0') {
+            earthBox.checked=true;
+            params.set('earth','1');
+            params.set('framing','limb');
+            if(!earthView)void changeLayers();
+        }
+        if(!embedded)window.dispatchEvent(new Event('orbit-selection'));
         state.selectedElements = member?.record?.element_set;
         if (!embedded && norad && !isHistoricalTrackedRecord(member?.record)) {
             requestSelectedElements(norad).then(elements => {
@@ -2477,11 +2488,32 @@
     function animate() {
         requestAnimationFrame(animate);
         if (document.body.classList.contains('docking-active')) return;
+        playback.tick({comparison,earthView,controls,model:state.currentModel});
         if (comparison?.active) return;
         controls.update();
         drawModel();
     }
 
+    window.orbitCatalog = viewerCatalog?.records;
+    window.orbitLoadCatalog = viewerCatalog?.load;
+    window.orbitOpen = ({norad,model}) => {
+        if(viewerCatalog)viewerCatalog.closeResults();
+        if(norad)void openNorad(String(norad));
+        else if(model)void loadSelectedModel(model);
+        else return false;
+        return true;
+    };
+    window.orbitCompare = item => comparison?.compareWith(item);
+    window.orbitPairLink = () => comparison?.link();
+    window.orbitLesson = () => ({
+        ...comparison?.lessonData?.(),
+        name: state.selectedMember?.name || state.selectedEntry?.displayName,
+        norad: state.selectedMember?.norad,
+        model: state.selectedEntry?.id,
+        time: playback?.timeLabel,
+        bearing: comparison?.active ? comparison.bearing : earthView?.bearing
+    });
+    if (!embedded && window === window.top) import('./js/learning/workspace.js');
     const initialized = init().catch(error => {
         console.error(error);
         setStatus('error', 'Error', `Viewer initialization failed: <code>${escapeHtml(error.message)}</code>`);
@@ -2505,7 +2537,9 @@
     }
 </script>
 <script>
-    window.openbexiBootFromTemplate({
+    if (new URLSearchParams(location.search).has('scene') && window === window.top) {
+        import('./js/learning/workspace.js');
+    } else window.openbexiBootFromTemplate({
         templateId: 'display-satellite-main-module',
         moduleLabel: 'display_satellite.inline.js',
         errorTargetId: 'statusMessage',

@@ -238,7 +238,7 @@
 }
 
 #backTrackedResults[hidden], #observatoryLookup[hidden] { display: none; }
-.catalog-panel:has(.tracked-results-drawer:not([hidden])) > :not(.tracked-results-drawer) { display: none; }
+.catalog-panel:has(.tracked-results-drawer:not([hidden])) > :not(.tracked-results-drawer,#rightPanels) { display: none; }
 .diagnostics:has(.tracked-results-drawer:not([hidden])) :is(.panel-body,#modelDisplayHeading,#openTrackedResults,#catalogBrowseHeading) { display: none; }
 .tracked-results-tabs button { min-width: 0; flex: 1; padding-inline: 3px; }
 .tracked-results-row span:first-child { font-size: 13px; }
@@ -246,3 +246,29 @@
 @media (max-width: 900px) {
     .tracked-results-drawer { height: min(35dvh, 320px); }
 }
+
+/* Right-panel gallery and catalog layout. */
+#rightPanels #learn {position:sticky;top:0;z-index:2}
+:where(#catalogPanel,.diagnostics,.dock-body>aside):has(>#rightPanels) {scroll-padding-top:48px}
+#rightPanels .demo-gallery {padding:0 2px 4px}
+.demo-gallery h4 {margin:12px 0 7px;font:700 13px/1.25 system-ui;color:#a5e9ff;letter-spacing:.01em}
+.demo-gallery h4:first-child {margin-top:6px}
+.demo-tiles {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;padding:4px 0}
+.demo-tiles a {
+    display:flex;flex-direction:column;gap:6px;min-width:0;padding:4px 4px 7px;
+    border:1px solid #3d6079;border-radius:8px;background:#102538;
+    font:600 12px/1.35 system-ui;color:#e6f6ff;text-align:left;
+    text-decoration:none;overflow-wrap:anywhere;cursor:pointer;
+}
+.demo-tiles a:hover {background:#1b4056;border-color:#85e6dc}
+.demo-tiles img {display:block;width:100%;aspect-ratio:1.6;border-radius:5px;background:#060f1a}
+/* Keep the actual catalog and its filter state mounted when switching sections. */
+:is(#catalogPanel,.shell>.diagnostics,#dockReplay .dock-body>aside):has(>#rightPanels:not([data-active=catalog]))>:not(#rightPanels) {display:none!important}
+body #ob_menu #catalogPanel:has(>#rightPanels),.shell>.diagnostics:has(>#rightPanels) {
+    overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;min-width:0;
+}
+body #ob_menu #catalogPanel:has(>#rightPanels:not([data-active=catalog])) {bottom:auto;max-height:calc(100dvh - var(--catalog-panel-top,52px) - var(--data-status-height,0px) - var(--timeline-height,0px) - 10px)}
+#catalogPanel #trackedResultsDrawer:not([hidden]) {min-height:245px}
+.shell>.diagnostics:has(#rightPanels)>.panel-body,.shell>.diagnostics:has(#rightPanels)>.panel-header {flex:none;overflow:visible}
+.shell>.diagnostics #trackedResultsDrawer:not([hidden]) {height:clamp(280px,42dvh,620px)}
+#dockReplay .dock-body>aside>#rightPanels {flex:none}

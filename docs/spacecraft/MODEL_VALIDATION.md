@@ -1,6 +1,6 @@
-# ASTRA 3B and MEV-1 review
+# Satellite exterior model reviews
 
-[ASTRA geometry](ASTRA_3B.md) · [MEV instruments](MEV_1.md) · [Reproduction](MODELING_METHODOLOGY.md) · [Orbit data](ORBITAL_DATA_UPDATE.md) · [Docking replay](DOCKING_REPLAY.md)
+[ASTRA geometry](ASTRA_3B.md) · [MEV instruments](MEV_1.md) · [Reproduction](MODELING_METHODOLOGY.md) · [Orbit data](ORBITAL_DATA_UPDATE.md)
 
 The 42 pairs below compare Git revision `d28b95d` with the reconstructed models. Select any image for the 960 × 600 render. The same Three.js cameras and lights are used on both sides. Full views check the span. Close-ups intentionally crop the wings.
 
