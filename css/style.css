@@ -321,6 +321,16 @@ body:has(#dataRefreshStatus:not([hidden])) #mercatorContainer.globe-overlay {
     z-index: 3150;
 }
 
+/* Leave catalog rows clickable when the map is displayed over the globe. */
+@media (min-width: 761px) {
+    body:has(#catalogPanel:not([hidden])) #mercatorContainer.globe-overlay {
+        --map-width: min(400px, calc(100vw - 2 * var(--catalog-panel-width, 380px) - 48px));
+        width: var(--map-width);
+        height: calc(var(--map-width) / 2);
+        right: calc(var(--catalog-panel-right, 16px) + var(--catalog-panel-width, 380px) + 8px);
+    }
+}
+
 #mercatorContainer.fullscreen {
     top: 0;
     left: 0;
@@ -1054,6 +1064,9 @@ body:has(#mercatorContainer.fullscreen) #controlsContainer {
     white-space: nowrap;
     cursor: pointer;
 }
+@media (min-width: 1101px) {
+    #utcClockDisplay { width: var(--catalog-panel-width, 380px); }
+}
 #utcClockTime {
     color: #97ffeb;
     font-size: 17px;
@@ -1448,6 +1461,22 @@ body:is(.solar-system-active,.gaia-active) #selectedOrbitBar:not([hidden]) {
 }
 body:is(.solar-system-active,.gaia-active) #selectedOrbitBar :is(.model-rail,.model-more,#dockingReplay) { display:none; }
 body.gaia-active #selectedOrbitBar { top:calc(var(--workspace-height, 0px) + 5px); }
+/* Reserve the sky for pointer gestures, including when the catalog is expanded. */
+@media (min-width: 761px) {
+    body.gaia-active:has(#rightPanels.floating) #gaiaViewport {
+        right: calc(var(--catalog-panel-right, 10px) + var(--catalog-panel-width, 380px) + 8px);
+    }
+}
+@media (max-width: 760px) {
+    body.gaia-active:has(#rightPanels.floating) {
+        --gaia-menu-height: clamp(104px, 27dvh, 280px);
+        --gaia-panel-height: 22dvh;
+    }
+    body.gaia-active #rightPanels.floating { max-height: var(--gaia-panel-height); }
+    body.gaia-active:has(#rightPanels.floating) #gaiaViewport {
+        bottom: calc(var(--data-status-height, 0px) + var(--gaia-panel-height) + 16px);
+    }
+}
 body.gaia-active #selectedOrbitBar.model-toolbar { visibility:visible !important; }
 @media (max-width:760px) {
     body.gaia-active #selectedOrbitBar { top:calc(var(--catalog-panel-top,100px) + var(--gaia-menu-height) + 8px); }

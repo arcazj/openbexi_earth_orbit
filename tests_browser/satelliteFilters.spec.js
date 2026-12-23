@@ -17,7 +17,10 @@ async function expectCatalogClockAlignment(page) {
   await expect.poll(() => page.evaluate(() => {
     const panel = document.getElementById('catalogPanel').getBoundingClientRect();
     const clock = document.getElementById('utcClockDisplay').getBoundingClientRect();
-    return Math.max(Math.abs(panel.width - clock.width), Math.abs(panel.right - clock.right));
+    const controls = document.getElementById('controlsContainer').getBoundingClientRect();
+    // The clock leaves room for the status controls on small screens.
+    return Math.max(Math.abs(panel.width - controls.width), Math.abs(panel.right - clock.right),
+      innerWidth > 1100 ? Math.abs(panel.width - clock.width) : 0);
   })).toBeLessThan(0.05);
 }
 

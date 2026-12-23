@@ -2457,7 +2457,7 @@
         const clockRight = clockRect ? Math.max(0, window.innerWidth - clockRect.right) : 16;
         const panelAnchorBottom = Math.max(clockRect?.bottom || 0, timeControlsRect?.bottom || 0);
         const panelTop = panelAnchorBottom ? Math.ceil(panelAnchorBottom + 14) : 52;
-        const menuWidth = document.getElementById('controlsContainer')?.offsetWidth;
+        const menuWidth = document.getElementById('controlsContainer')?.getBoundingClientRect().width;
         if (clockWidth && clockEl.textContent) document.body.style.setProperty('--catalog-panel-width', `${menuWidth || clockWidth}px`);
         document.body.style.setProperty('--catalog-panel-right', `${clockRight}px`);
         document.body.style.setProperty('--catalog-panel-top', `${panelTop}px`);

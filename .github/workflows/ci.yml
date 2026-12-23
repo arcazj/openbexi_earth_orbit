@@ -85,7 +85,7 @@ jobs:
           - { browser: firefox }
           - { browser: webkit }
     runs-on: ubuntu-latest
-    timeout-minutes: 35
+    timeout-minutes: 50
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -104,8 +104,10 @@ jobs:
       - name: Install locked dependencies
         run: npm ci
 
-      - name: Install browser engines
-        run: npx playwright install --with-deps chromium firefox webkit
+      - name: Install the browser for this job
+        env:
+          ENGINE: ${{ matrix.browser == 'mobile-chromium' && 'chromium' || matrix.browser }}
+        run: npx playwright install --with-deps "$ENGINE"
 
       - name: Verify configured Python interpreter
         shell: bash

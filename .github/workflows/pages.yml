@@ -19,7 +19,8 @@ jobs:
   validate:
     name: Validate requested commit
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    # Pages runs all three Chromium groups sequentially on one runner.
+    timeout-minutes: 75
     outputs:
       source_oid: ${{ steps.confirm.outputs.oid }}
     permissions:

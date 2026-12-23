@@ -66,6 +66,8 @@ test('Gaia keeps UTC visible and restores the time controls on every exit', asyn
 });
 
 test('an IDE preview pans beyond M101 with saved survey pixels and Gaia sources during an outage', async ({page}) => {
+    // Keep the original 880px survey crop for the pixel comparison with both sidebars visible.
+    await page.setViewportSize({width:1684,height:720});
     const proxy = [], cutouts = [];
     await page.route('**/api/health', route => route.fulfill({status:404}));
     await page.route(endpoint, route => { proxy.push(route.request().url()); return route.fulfill({status:404}); });
@@ -192,7 +194,8 @@ test('the local proxy uses the independent DR3 mirror and keeps its field visibl
         attempts.push(provider + '/' + release + '/' + op);
         if (provider === 'esa') return route.fulfill({status:503});
         if (op === 'schema') return csv(route,schema.replaceAll('gaiadr4.gaia_source', 'gaia.dr3lite'));
-        if (attempts.length === 3) return csv(route,fields.join(',')+'\n'+sourceId+',56.75,24.12,9,10,.2,1');
+        // A source at the query centre stays in the visible field after four zoom steps at any aspect ratio.
+        if (attempts.length === 3) return csv(route,fields.join(',')+'\n'+[sourceId,q.get('ra'),q.get('dec'),9,10,.2,1].join(','));
         return route.fulfill({status:503,headers:{'Retry-After':'60'}});
     });
     await openMenu(page);
@@ -470,6 +473,8 @@ test('left Gaia panel centres then orbits, loads bounded regions and enriches on
     await expect(page.locator('#gaiaViewport canvas')).toBeVisible();
     const left=await panel.boundingBox(),sky=await page.locator('#gaiaViewport').boundingBox();
     expect(left.x+left.width).toBeLessThanOrEqual(sky.x);
+    await expect(page.locator('#rightPanels.floating')).toBeVisible();
+    expect(sky.x+sky.width).toBeLessThanOrEqual((await page.locator('#rightPanels').boundingBox()).x);
     await page.locator('#gaia-dest-star-clusters').selectOption('M45');
     await expect(page.locator('#gaiaArchiveNote')).toContainText('Brightest sources shown. Zoom in for fainter sources.');
     await page.locator('#gaiaReset').click();
@@ -556,6 +561,7 @@ test('mobile reference sky survives unavailable DR4 and stale selection replies'
     const clock = await page.locator('#utcClockDisplay').boundingBox();
     expect(menu.y).toBeGreaterThanOrEqual(clock.y + clock.height - 1);
     expect(size.y).toBeGreaterThanOrEqual(menu.y + menu.height);
+    expect(size.y+size.height).toBeLessThanOrEqual((await page.locator('#rightPanels').boundingBox()).y);
     await page.locator('#gaiaClose').click();
     await expect(page.locator('#gaiaViewport')).toBeHidden();
     expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);

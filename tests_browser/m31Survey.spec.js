@@ -11,6 +11,8 @@ async function openM31(page) {
 }
 
 test('M31 frames the full disk and resolves the registered Hubble star field at maximum zoom with both providers offline', async ({page}) => {
+    // Use a landscape sky canvas so the four-degree disk fits vertically between the side panels.
+    await page.setViewportSize({width:1684,height:720});
     await page.route('**/api/gaia/tap?**',route => route.fulfill({status:503}));
     await page.route('**/hips-image-services/**',route => route.abort());
     await openM31(page);

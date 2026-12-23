@@ -237,6 +237,11 @@ export function createTrackedResultsController(options = {}) {
                 ? elements.viewport
                 : tabs.find(tab => tab.dataset.resultMode === mode) ?? elements.closeButton;
             if (!context.keepFocus) (context.featured ? elements.search : focusTarget)?.focus({ preventScroll: true });
+            // The mobile catalog shares its scroll area with the demo accordion.
+            const panel = elements.drawer.closest?.('#catalogPanel');
+            if (context.browse && panel && panel.scrollHeight > panel.clientHeight) {
+                panel.scrollTop = panel.scrollHeight;
+            }
         } else {
             options.onSearchCount?.(null);
             opener?.focus({ preventScroll: true });

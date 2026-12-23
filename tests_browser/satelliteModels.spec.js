@@ -638,7 +638,10 @@ test('catalog selections load Kuiper, AMC, Astra 3B and SES-17 with their design
         expect(meshes.y).toBe(materials.y);
         expect(meshes.right).toBeLessThan(materials.left);
         const box = await diagnostics.boundingBox();
-        expect(box.width).toBeLessThanOrEqual(316);
+        const controls = await page.locator('#viewerSelectionPanel').boundingBox();
+        expect(box.width).toBeCloseTo(controls.width, 1);
+        expect(box.width).toBeLessThanOrEqual(Math.min(350, viewport.width - 16));
+        expect(box.x).toBeGreaterThanOrEqual(0);
         expect(box.x + box.width).toBeLessThanOrEqual(viewport.width);
         expect(await diagnostics.evaluate(panel => panel.scrollWidth <= panel.clientWidth)).toBe(true);
       }
